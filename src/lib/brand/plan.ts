@@ -48,6 +48,7 @@ export const PLAN_COLUMN_LABELS: Record<PlanMoneyUnit | 'percent', string> = {
 
 export const PLAN_VIEW_LABEL = 'View'
 export const PLAN_COMPACT_LABEL = 'Compact'
+export const PLAN_LARGEST_FIRST_LABEL = 'Largest first'
 export const PLAN_COLUMNS_LABEL = 'Columns'
 export const PLAN_LOCK_LABEL = 'Lock editing'
 export const PLAN_LOCKED_NOTICE = 'Editing is locked. Tap the lock to unlock.'

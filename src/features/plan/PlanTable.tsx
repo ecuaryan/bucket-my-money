@@ -66,6 +66,11 @@ interface Props {
   onCommit: (via: 'enter' | 'blur') => void
   onCancel: () => void
   onOpenLine: (line: PlanLine) => void
+  /**
+   * Largest first (View): Income keeps its section, and every line going out
+   * shows in one list with no section headers. Nothing can be dragged.
+   */
+  sorted: boolean
   /** A finished drag: the section's line ids in their new order. */
   onReorder: (section: PlanSection, lineIds: string[]) => void
   onAdd: (section: PlanSection) => void
@@ -80,14 +85,20 @@ interface Props {
   onOpenLink: () => void
 }
 
+/** Largest first keeps only Income's section; every other line joins one list. */
+const SORTED_SECTIONS: readonly PlanSection[] = ['income']
+
 /**
  * The plan as a spreadsheet-like table: line names pinned left, the header and
  * Unplanned pinned on top, numbers scrolling both ways. Reads like a paycheck:
  * Income → Withheld → Take-home → Bills → Buckets (docs/PLAN.md § The table).
  */
 export default function PlanTable(props: Props) {
-  const { lines, totals, columns, compact, canEdit, masked } = props
+  const { lines, totals, columns, compact, canEdit, masked, sorted } = props
   const gross = totals.grossCents
+  // The sections with headers; while sorted, the rest show as one list below.
+  const sections = sorted ? SORTED_SECTIONS : PLAN_SECTIONS
+  const outLines = sorted ? lines.filter((line) => line.section !== 'income') : []
 
   // Compact fits the names plus three full money columns on a 390px phone.
   // Yearly is wider in both views so six-figure totals fit.
@@ -125,8 +136,8 @@ export default function PlanTable(props: Props) {
     // Before paint, and again in the same frame as any change in size.
     const place = () => {
       const top = wrap.getBoundingClientRect().top
-      const headers = PLAN_SECTIONS.map((section) => groupRefs.current.get(section)?.firstElementChild?.getBoundingClientRect())
-      PLAN_SECTIONS.forEach((section, i) => {
+      const headers = sections.map((section) => groupRefs.current.get(section)?.firstElementChild?.getBoundingClientRect())
+      sections.forEach((section, i) => {
         const box = copyBoxes.current.get(section)
         const header = headers[i]
         const group = groupRefs.current.get(section)
@@ -143,7 +154,7 @@ export default function PlanTable(props: Props) {
     let frame = 0
     const settle = () => {
       frame = 0
-      PLAN_SECTIONS.forEach((section) => {
+      sections.forEach((section) => {
         const copy = copies.current.get(section)
         const header = groupRefs.current.get(section)?.firstElementChild
         if (!copy || !header) return
@@ -164,7 +175,7 @@ export default function PlanTable(props: Props) {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
     }
-  }, [])
+  }, [sections])
 
   // Every sideways scroller (body, header, copies) keeps in step with the one
   // being scrolled.
@@ -173,6 +184,8 @@ export default function PlanTable(props: Props) {
     const body = bodyRef.current
     if (!head || !body) return
     const scrollers = [body, head, ...copies.current.values()]
+    // Copies just shown (Largest first turned off) start where the body is.
+    for (const copy of copies.current.values()) copy.scrollLeft = body.scrollLeft
     // A value we set on one fires its scroll event a frame later; skip that
     // echo so it never drags the others back mid-fling.
     const echo = new WeakMap<HTMLElement, number>()
@@ -195,7 +208,7 @@ export default function PlanTable(props: Props) {
     return () => {
       for (const [el, on] of listeners) el.removeEventListener('scroll', on)
     }
-  }, [])
+  }, [sections])
 
   /** Where the pinned headers end: the table's, or the section copy pinned under it. */
   const pinnedBottom = () => {
@@ -312,7 +325,7 @@ export default function PlanTable(props: Props) {
         onBlur={(e) => copyOver(e.target)?.style.removeProperty('visibility')}
       >
         <div className="w-max min-w-full">
-        {PLAN_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div
             role="rowgroup"
             key={section}
@@ -341,12 +354,25 @@ export default function PlanTable(props: Props) {
             ) : null}
           </div>
         ))}
+        {sorted && outLines.length > 0 ? (
+          <div role="rowgroup" className="mt-2.5 border-t border-zinc-800">
+            <SectionLines
+              section={null}
+              rows={outLines}
+              table={props}
+              boxRef={bodyRef}
+              pinnedBottom={pinnedBottom}
+              nameCell={nameCell}
+              numCell={lineCell}
+            />
+          </div>
+        ) : null}
         <div className="h-4" />
         </div>
       </div>
       {/* Over the body, under the table's header; only a pinned copy takes touches. */}
       <div className="pointer-events-none absolute inset-0 z-[15]">
-        {PLAN_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div
             key={section}
             ref={(el) => {
@@ -499,7 +525,7 @@ function TotalRow({
 interface RowDrag {
   /** Long-press handlers for the name button; absent when the line can't move. */
   handlers?: Record<string, unknown>
-  /** The grip column: 'none' when editing is off, 'blank' keeps names aligned. */
+  /** The grip column: 'none' when lines can't be dragged, 'blank' keeps names aligned. */
   grip: 'none' | 'blank' | 'shown'
   /** Press-and-drag-at-once handlers for the grip; absent while a cell is open. */
   gripHandlers?: Record<string, unknown>
@@ -522,7 +548,8 @@ function SectionLines({
   nameCell,
   numCell,
 }: {
-  section: PlanSection
+  /** None for the one list of lines going out (Largest first), which can't be dragged. */
+  section: PlanSection | null
   rows: PlanLine[]
   table: Props
   /** The table's sideways scroller: the drag ghost spans its visible width. */
@@ -537,7 +564,8 @@ function SectionLines({
   // can wrap, so rows differ in height, and the ghost stays inside the table.
   const [measured, setMeasured] = useState<{ heights: number[]; box: DOMRect } | null>(null)
   const ids = rows.map((line) => line.id)
-  const dragEnabled = table.canEdit && rows.length >= 2 && table.editing === null
+  const canDrag = table.canEdit && !table.sorted
+  const dragEnabled = canDrag && rows.length >= 2 && table.editing === null
 
   const { pendingBucketId, manualDragBucketId, manualDragRowHeight, manualDragOverlay, manualDragOverIndex, getRowHandlers } =
     useRowLongPressReorder({
@@ -548,7 +576,9 @@ function SectionLines({
         const line = rows.find((l) => l.id === id)
         if (line) table.onOpenLine(line)
       },
-      onDragReorder: (next) => table.onReorder(section, next),
+      onDragReorder: (next) => {
+        if (section) table.onReorder(section, next)
+      },
       onDragArmed: () => {
         const list = listRef.current
         const box = boxRef.current?.getBoundingClientRect()
@@ -578,7 +608,7 @@ function SectionLines({
           const shift = shifting ? blockShiftY(index, activeIndex, manualDragOverIndex, measured.heights) : 0
           const drag: RowDrag = {
             handlers: dragEnabled ? getRowHandlers(line.id) : undefined,
-            grip: !table.canEdit ? 'none' : rows.length >= 2 ? 'shown' : 'blank',
+            grip: !canDrag ? 'none' : rows.length >= 2 ? 'shown' : 'blank',
             gripHandlers: dragEnabled ? getRowHandlers(line.id, true) : undefined,
             pending: pendingBucketId === line.id,
             dragging: manualDragBucketId === line.id,
@@ -660,11 +690,13 @@ function LineRow({
 
   return (
     // `isolate`: the glow stays inside this row, never over the pinned header.
+    // Never a scroll anchor: a line that moves (Largest first) must not drag
+    // the page along with it; the browser anchors on a header instead.
     <div
       role="row"
       data-flip-id={line.id}
       style={drag.style}
-      className={`relative isolate flex min-h-11 items-stretch border-b border-zinc-900 ${drag.dragging ? 'opacity-40' : ''}${rowEnd(compact)}`}
+      className={`relative isolate flex [overflow-anchor:none] min-h-11 items-stretch border-b border-zinc-900 ${drag.dragging ? 'opacity-40' : ''}${rowEnd(compact)}`}
     >
       {flash ? (
         <span key={flash} aria-hidden="true" className="plan-row-flash pointer-events-none absolute inset-0 z-20 bg-emerald-500/20" />
