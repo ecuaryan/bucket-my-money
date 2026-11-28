@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { LoadErrorPanel } from '@/components/ui/LoadErrorPanel'
 import { TapHint } from '@/components/ui/TapHint'
@@ -76,7 +76,15 @@ import {
   type LineDetailsValues,
   type PlanLinkRule,
 } from './PlanSheets'
-import { cellInputText, formatCellCents, parseCellInput, type PlanCellEdit } from './planCells'
+import { prefersReducedMotion } from '@/lib/motion'
+import {
+  cellInputText,
+  formatCellCents,
+  inHeldOrder,
+  largestFirst,
+  parseCellInput,
+  type PlanCellEdit,
+} from './planCells'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
 
@@ -86,6 +94,10 @@ const FLASH_MS = 1600
 /** The bottom nav and the edit pill over it: a line under them isn't in view. */
 const BOTTOM_CHROME_PX = 150
 const SECTION_HEADER_PX = 44
+/** Largest first: how long the order holds still after the last tap or edit. */
+const SETTLE_MS = 400
+/** A re-sorted line slides to its new place in this long. */
+const SLIDE_MS = 240
 
 function lineAmount(line: PlanLine): PlanAmount {
   return { unit: line.unit, value: (line.unit === 'percent' ? line.percentBp : line.amountCents) ?? 0n }
@@ -333,6 +345,96 @@ export default function PlanSection({
   const liveEditing =
     editing && canEdit && (lines ?? []).some((l) => l.id === editing.lineId) ? editing : null
 
+  // Largest first (View). While a cell is open or a finger is on the table the
+  // order holds still, so a row never moves under a tap; a moment after, it
+  // settles and a line that moved slides to its new place.
+  const sorted = view.largestFirst
+  const [pressing, setPressing] = useState(false)
+  const busy = sorted && (liveEditing !== null || pressing)
+  const [heldIds, setHeldIds] = useState<string[] | null>(null)
+  const sortedLines = useMemo(
+    () => (lines && sorted ? largestFirst(lines, totals.grossCents) : lines),
+    [lines, sorted, totals.grossCents],
+  )
+  const shownLines = useMemo(
+    () => (sortedLines && sorted && heldIds ? inHeldOrder(sortedLines, heldIds) : sortedLines),
+    [sortedLines, sorted, heldIds],
+  )
+  const sortedIds = useRef<string[]>([])
+  useLayoutEffect(() => {
+    sortedIds.current = sortedLines?.map((l) => l.id) ?? []
+  }, [sortedLines])
+  useLayoutEffect(() => {
+    if (!sorted) {
+      setHeldIds(null)
+      return
+    }
+    if (busy) {
+      // Hold what's on screen now (nothing has moved since it was sorted).
+      setHeldIds((held) => held ?? sortedIds.current)
+      return
+    }
+    if (!heldIds) return
+    const timer = setTimeout(() => setHeldIds(null), SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [sorted, busy, heldIds])
+  useEffect(() => {
+    if (!pressing) return
+    const release = () => setPressing(false)
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+  }, [pressing])
+
+  // Where each line's row was, to slide re-sorted rows from there, and a line
+  // just changed here that should be shown where it lands.
+  const rowTops = useRef(new Map<string, number>())
+  const shownOrder = useRef('')
+  const revealWhenSorted = useRef<{ id: string; always: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const rows = sectionRef.current?.querySelectorAll<HTMLElement>('[role="row"][data-flip-id]') ?? []
+    const before = rowTops.current
+    const after = new Map<string, number>()
+    for (const row of rows) after.set(row.dataset.flipId ?? '', row.offsetTop)
+    rowTops.current = after
+    const order = shownLines?.map((l) => l.id).join(',') ?? ''
+    const reordered = order !== shownOrder.current
+    shownOrder.current = order
+    if (!sorted) return
+
+    if (reordered && !prefersReducedMotion()) {
+      const background = getComputedStyle(sectionRef.current?.querySelector('[role="rowheader"]') ?? document.body).backgroundColor
+      for (const row of rows) {
+        const id = row.dataset.flipId ?? ''
+        const dy = (before.get(id) ?? 0) - (after.get(id) ?? 0)
+        if (!before.has(id) || dy === 0) continue
+        // Opaque while sliding, so passing rows never show through each other.
+        const still = { backgroundColor: background, zIndex: id === revealWhenSorted.current?.id ? 2 : 1 }
+        row.animate(
+          [
+            { ...still, transform: `translateY(${dy}px)` },
+            { ...still, transform: 'none' },
+          ],
+          { duration: SLIDE_MS, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        )
+      }
+    }
+
+    const pending = revealWhenSorted.current
+    if (!pending || heldIds) return
+    revealWhenSorted.current = null
+    const moved = (before.get(pending.id) ?? 0) !== (after.get(pending.id) ?? 0)
+    if (moved) {
+      flash(pending.id)
+      setTimeout(() => revealLine(pending.id), SLIDE_MS)
+    } else if (pending.always) {
+      revealLine(pending.id)
+    }
+  }, [shownLines, sorted, heldIds, view.compact, flash])
+
   // Tapping a number while editing is locked says why nothing opens, in a hint
   // on what was tapped. Each tap shows it fresh (the key replays its entrance).
   const [lockedHint, setLockedHint] = useState<{ anchor: HTMLElement; key: number } | null>(null)
@@ -386,6 +488,8 @@ export default function PlanSection({
     const amount: PlanAmount = { unit: edit.column, value }
     const change: PlanAmountStep = { lineId: line.id, before: lineAmount(line), after: amount }
     setHistory((h) => recordStep(h, change))
+    // Sorted, the line may move: it glows and stays in view where it lands.
+    if (sorted) revealWhenSorted.current = { id: line.id, always: false }
     if (!(await saveAmount(line, amount))) setHistory((h) => returnStep(h, change, 'record'))
   }
 
@@ -439,7 +543,8 @@ export default function PlanSection({
     // Like a sheet moving to the undone cell: the line glows, and comes into
     // view if it's off screen, so it's clear what changed.
     flash(line.id)
-    requestAnimationFrame(() => revealLine(line.id))
+    if (sorted) revealWhenSorted.current = { id: line.id, always: true }
+    else requestAnimationFrame(() => revealLine(line.id))
     setAnnouncement('')
     requestAnimationFrame(() => setAnnouncement(planStepAnnouncement(direction, lineName(line))))
     if (!(await saveAmount(line, amount))) setHistory((h) => returnStep(h, change, direction))
@@ -595,8 +700,10 @@ export default function PlanSection({
         // the table while it runs past the screen, and parks in its spot at the
         // table's end (native sticky), never over the notes below.
         <div>
+          <div onPointerDownCapture={sorted ? () => setPressing(true) : undefined}>
           <PlanTable
-            lines={lines}
+            lines={shownLines ?? lines}
+            sorted={sorted}
             totals={totals}
             columns={columns}
             compact={view.compact}
@@ -624,6 +731,7 @@ export default function PlanSection({
             linkedRuleName={linkedRule ? autoOrganizeDisplayName(linkedRule) : null}
             onOpenLink={() => setLinkOpen(true)}
           />
+          </div>
           {isAdmin ? (
             <PlanEditBar
               // Kept in place while a cell is open, so nothing below moves.
@@ -690,8 +798,9 @@ export default function PlanSection({
           displayName={lineName(openLine)}
           displayNotes={lineNotes(openLine)}
           canEdit={canEdit}
-          canMoveUp={movedSectionIds(lines, openLine.id, 'up') !== null}
-          canMoveDown={movedSectionIds(lines, openLine.id, 'down') !== null}
+          // Largest first sets the order, so a line can't be moved by hand.
+          canMoveUp={!sorted && movedSectionIds(lines, openLine.id, 'up') !== null}
+          canMoveDown={!sorted && movedSectionIds(lines, openLine.id, 'down') !== null}
           onClose={() => setOpenLineId(null)}
           onSave={(values) => saveDetails(openLine, values)}
           onMove={(direction) => moveLine(openLine, direction)}

@@ -7,6 +7,8 @@ import {
   cellText,
   formatCellCents,
   formatPercentBp,
+  inHeldOrder,
+  largestFirst,
   parseCellInput,
 } from './planCells'
 
@@ -88,5 +90,33 @@ describe('canEditColumn', () => {
     expect(canEditColumn('income', 'percent')).toBe(false)
     expect(canEditColumn('income', 'year')).toBe(true)
     expect(canEditColumn('bills', 'percent')).toBe(true)
+  })
+})
+
+describe('largestFirst', () => {
+  const lines = [
+    line({ id: 'a', unit: 'month', amountCents: 10_000n }), // $1,200/yr
+    line({ id: 'b', unit: 'year', amountCents: 500_000n }), // $5,000/yr
+    line({ id: 'c', unit: 'percent', amountCents: null, percentBp: 500n }), // 5% of $152k
+    line({ id: 'd', unit: 'week', amountCents: 2_308n }), // ≈ $1,200/yr
+    line({ id: 'e', unit: 'month', amountCents: 10_000n }), // ties with a
+  ]
+
+  it('orders by the yearly amount, whatever unit was typed', () => {
+    expect(largestFirst(lines, GROSS).map((l) => l.id)).toEqual(['c', 'b', 'd', 'a', 'e'])
+  })
+
+  it('keeps the saved order for ties and leaves the input alone', () => {
+    const copy = [...lines]
+    largestFirst(lines, GROSS)
+    expect(lines).toEqual(copy)
+    expect(largestFirst([lines[4], lines[0]], GROSS).map((l) => l.id)).toEqual(['e', 'a'])
+  })
+})
+
+describe('inHeldOrder', () => {
+  it('keeps the held order and puts new lines after', () => {
+    const rows = ['a', 'b', 'c', 'n'].map((id) => line({ id }))
+    expect(inHeldOrder(rows, ['c', 'gone', 'a', 'b']).map((l) => l.id)).toEqual(['c', 'a', 'b', 'n'])
   })
 })

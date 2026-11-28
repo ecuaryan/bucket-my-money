@@ -115,6 +115,16 @@ than the window. The rest of the page stays narrow.
   - **Compact** (off by default): smaller type and narrower columns, so about
     four columns fit on a phone instead of two. It stands in for pinch-zoom,
     which the app disables app-wide. Rows keep their 44px touch height.
+  - **Largest first** (off by default): shows where the paycheck goes. Income
+    keeps its section; every other line (Withheld, Bills, Buckets) shows in
+    one list by yearly amount, biggest first (ties keep the saved order), with
+    no section headers and no Take-home row. View only: the saved order is
+    untouched, and turning it off brings the sections back. While it's on,
+    grips, the line sheet's Move up / Move down, and the + on every section
+    but Income are gone. While a cell is open or a finger is on the table the order
+    holds still, so a row never moves under a tap; 400ms after, it settles and
+    a line that moved slides to its place (opaque while sliding), glows, and
+    scrolls into view if it landed off screen. Undo works the same way.
   - **Column switches** (`SwitchToggle`, like Compact), all on by default. At least one column must stay
     visible. Hiding the input's column or the ⚡ column only hides it: the line
     stays editable from any visible column.
@@ -220,7 +230,7 @@ Each total appears once, and there's no Allocated row (it's Gross − Unplanned)
 ### Lines
 
 - **Fields:** section, amount + unit, sort order. New lines go to the end of
-  their section.
+  their section (under **Largest first**, an Income line goes to its place).
 - **Reorder (admins):** press a line's grip (the dots left of its name) and
   drag, or long-press the name and drag, within its section: the same gestures
   and hook as the Buckets list (`useRowLongPressReorder`; the page auto-scrolls

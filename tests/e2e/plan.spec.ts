@@ -741,3 +741,84 @@ test('the edit pill rests under the table, and scrolls away under the app header
   const onTop = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('header') !== null, { x: at.pillX, y: at.pillMid })
   expect(onTop).toBe(true)
 })
+
+test('Largest first lists every line going out together, on screen only, and holds still while a cell is open', async ({ page }) => {
+  const family = await createAdminFamily('e2e-plan-sort')
+  const vacation = await insertBucket(serviceClient(), family.familyId, 'Vacation fund', null)
+  await signIn(page, family.adminEmail, family.adminPassword)
+  const admin = await userClient(family.adminEmail, family.adminPassword)
+  await admin.rpc('add_plan_line', { p_section: 'income', p_name: 'Salary', p_unit: 'year', p_amount_cents: 12_000_000 })
+  await admin.rpc('add_plan_line', { p_section: 'withheld', p_name: 'Taxes', p_unit: 'month', p_amount_cents: 150_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Phone', p_unit: 'month', p_amount_cents: 8_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Mortgage', p_unit: 'month', p_amount_cents: 200_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Groceries', p_unit: 'week', p_amount_cents: 20_000 })
+  await admin.rpc('add_plan_line', { p_section: 'buckets', p_unit: 'month', p_amount_cents: 50_000, p_bucket_id: vacation })
+  const names = ['Salary', 'Taxes', 'Phone', 'Mortgage', 'Groceries', 'Vacation fund']
+  const shown = () =>
+    page
+      .getByRole('button', { name: /, details$/ })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!.replace(', details', '')))
+      .then((all) => all.filter((n) => names.includes(n)))
+  const saved = async () => {
+    const { data } = await serviceClient()
+      .from('plan_lines')
+      .select('name')
+      .eq('family_id', family.familyId)
+      .eq('section', 'bills')
+      .order('sort_order')
+    return (data ?? []).map((l) => l.name)
+  }
+  const headers = () =>
+    page
+      .getByRole('button', { name: /^Add line to / })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!.replace('Add line to ', '')))
+  const takeHome = page.getByRole('rowheader', { name: 'Take-home', exact: true })
+
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await expect.poll(shown).toEqual(['Salary', 'Taxes', 'Phone', 'Mortgage', 'Groceries', 'Vacation fund'])
+  expect(await headers()).toEqual(['Income', 'Withheld', 'Bills', 'Buckets'])
+  await expect(takeHome).toBeVisible()
+
+  await page.getByRole('button', { name: 'View', exact: true }).click()
+  const view = page.getByRole('dialog', { name: 'View' })
+  await view.getByRole('switch', { name: 'Largest first' }).click()
+  await view.getByRole('button', { name: 'Close' }).click()
+  // Income keeps its place; everything going out is one list, biggest first:
+  // Mortgage $24,000 a year, Taxes $18,000, Groceries $10,400, Vacation fund $6,000, Phone $960.
+  await expect.poll(shown).toEqual(['Salary', 'Mortgage', 'Taxes', 'Groceries', 'Vacation fund', 'Phone'])
+  expect(await headers()).toEqual(['Income'])
+  await expect(takeHome).toHaveCount(0)
+  // The order is set, so nothing can be dragged or moved by hand.
+  await expect(page.getByRole('table').locator('[data-reorder-grip]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Phone, details' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Edit line' })
+  await expect(sheet.getByRole('button', { name: 'Move up' })).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Close' }).click()
+
+  // A new number holds its row in place while a cell is open (here the next
+  // one tapped), then the row moves to its place.
+  await page.getByRole('button', { name: /^Phone, Monthly/ }).click()
+  await page.getByRole('textbox', { name: 'Phone, Monthly' }).fill('5000')
+  await page.getByRole('button', { name: /^Groceries, Monthly/ }).click()
+  await expect(page.getByRole('textbox', { name: 'Groceries, Monthly' })).toBeFocused()
+  await page.waitForTimeout(800)
+  expect(await shown()).toEqual(['Salary', 'Mortgage', 'Taxes', 'Groceries', 'Vacation fund', 'Phone'])
+  await page.keyboard.press('Escape')
+  await expect.poll(shown).toEqual(['Salary', 'Phone', 'Mortgage', 'Taxes', 'Groceries', 'Vacation fund'])
+
+  // Undo moves it straight back.
+  await page.getByRole('group', { name: 'Plan editing' }).getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(shown).toEqual(['Salary', 'Mortgage', 'Taxes', 'Groceries', 'Vacation fund', 'Phone'])
+
+  // Only the view changed; it's kept on this device.
+  expect(await saved()).toEqual(['Phone', 'Mortgage', 'Groceries'])
+  await page.reload()
+  await expect.poll(shown).toEqual(['Salary', 'Mortgage', 'Taxes', 'Groceries', 'Vacation fund', 'Phone'])
+  await page.getByRole('button', { name: 'View', exact: true }).click()
+  await view.getByRole('switch', { name: 'Largest first' }).click()
+  await view.getByRole('button', { name: 'Close' }).click()
+  await expect.poll(shown).toEqual(['Salary', 'Taxes', 'Phone', 'Mortgage', 'Groceries', 'Vacation fund'])
+  expect(await headers()).toEqual(['Income', 'Withheld', 'Bills', 'Buckets'])
+  await expect(takeHome).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'Phone' }).locator('[data-reorder-grip] svg')).toHaveCount(1)
+})

@@ -16,6 +16,7 @@ import {
   PLAN_COLUMN_LABELS,
   PLAN_COLUMNS_LABEL,
   PLAN_COMPACT_LABEL,
+  PLAN_LARGEST_FIRST_LABEL,
   PLAN_DELETE_BUCKET_LINE_BODY,
   PLAN_DELETE_LINE_BODY,
   PLAN_DELETE_LINE_LABEL,
@@ -558,6 +559,14 @@ export function PlanViewSheet({
           checked={prefs.compact}
           label={PLAN_COMPACT_LABEL}
           onChange={(compact) => onChange({ ...prefs, compact })}
+        />
+      </div>
+      <div className="flex min-h-12 items-center justify-between border-b border-zinc-800">
+        <span className="text-sm text-zinc-200">{PLAN_LARGEST_FIRST_LABEL}</span>
+        <SwitchToggle
+          checked={prefs.largestFirst}
+          label={PLAN_LARGEST_FIRST_LABEL}
+          onChange={(largestFirst) => onChange({ ...prefs, largestFirst })}
         />
       </div>
       <p className="mt-4 mb-1 text-xs font-medium text-zinc-400">{PLAN_COLUMNS_LABEL}</p>

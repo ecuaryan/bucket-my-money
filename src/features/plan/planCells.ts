@@ -82,3 +82,22 @@ export interface PlanCellEdit {
 export function planCellButtonId(lineId: string, column: PlanColumn): string {
   return `plan-cell-${lineId}-${column}`
 }
+
+/**
+ * Largest first: each line by its yearly amount, biggest first. Ties keep the
+ * saved order, across sections (the table keeps Income apart).
+ */
+export function largestFirst(lines: readonly PlanLine[], grossCents: bigint): PlanLine[] {
+  const yearly = new Map(lines.map((l) => [l.id, lineYearlyUnits(l, grossCents)]))
+  return [...lines].sort((a, b) => {
+    const d = yearly.get(b.id)! - yearly.get(a.id)!
+    return d > 0n ? 1 : d < 0n ? -1 : 0
+  })
+}
+
+/** Lines in an order held from before (new lines after, in the order given). */
+export function inHeldOrder(lines: readonly PlanLine[], heldIds: readonly string[]): PlanLine[] {
+  const at = new Map(heldIds.map((id, i) => [id, i]))
+  const rank = (l: PlanLine) => at.get(l.id) ?? heldIds.length
+  return [...lines].sort((a, b) => rank(a) - rank(b))
+}
