@@ -1,4 +1,4 @@
-import { PWA_ICON_192 } from '@/lib/brand'
+import { APP_LOGO } from '@/lib/brand'
 
 type BrandLogoProps = {
   /** Display width/height in CSS pixels. Defaults to 48 (auth header). */
@@ -6,11 +6,11 @@ type BrandLogoProps = {
   className?: string
 }
 
-/** App icon mark — same asset as PWA manifest icon-192. */
+/** The app's logo tile (the icon zoomed in on the bucket, so it reads small). */
 export function BrandLogo({ size = 48, className = '' }: BrandLogoProps) {
   return (
     <img
-      src={PWA_ICON_192}
+      src={APP_LOGO}
       alt=""
       width={size}
       height={size}

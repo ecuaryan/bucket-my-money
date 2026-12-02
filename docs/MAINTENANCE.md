@@ -120,6 +120,23 @@ And `public/screenshots/household-picker.png` (the `/login/family`
 picker on a fresh device; marketing site only, not in the manifest). Captured at **412×915**. Bucket names and manifest entries in
 [`scripts/seed/pwaScreenshots.ts`](../scripts/seed/pwaScreenshots.ts).
 
+## App icon and logo
+
+The masters live in [`assets/brand/`](../assets/brand/) (1024px):
+
+| Master | Used for |
+| ------ | -------- |
+| `app-icon-1024.png` | Square app icons, Apple touch icon (the OS rounds the corners) |
+| `app-icon-maskable-1024.png` | Android maskable icons: the art at 80% with the background carried to the edges |
+| `bucket-mark.png` | The bucket on transparency: favicons, `favicon.ico`, the Buckets tab |
+
+`node scripts/generate-icons.mjs` (after `npm install --no-save sharp`) writes every
+size into `public/` and `site/public/favicon.ico`, plus `icons/logo-192.png`, the
+icon zoomed in on the bucket for small in-app spots (header, sign-in, offline page,
+marketing site header). The app's header logo also appears in `site/public/og.png`
+(1200×630), which has no generator: patch the 27px tile at (787, 77) by hand if the
+logo changes, then refresh the screenshots and demo GIF (above).
+
 ## Marketing site
 
 `site/` is the public landing page — a static [Astro](https://astro.build)
