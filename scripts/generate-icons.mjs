@@ -5,8 +5,9 @@
  * - `app-icon-1024.png` — the full-bleed square icon (iOS and the OS round it).
  * - `app-icon-maskable-1024.png` — the same art at 80% with the background
  *   carried to the edges, so Android's launcher masks never clip it.
- * - `bucket-mark.png` — the bucket alone on transparency, for favicons and
- *   the Buckets tab, where a dark square would look like a box.
+ * - `bucket-mark.png` — the bucket alone on transparency, for favicons, the
+ *   Buckets tab and the logo on our own pages, where a dark square would look
+ *   like a box.
  *
  * Run after changing the masters:
  *   npm install --no-save sharp && node scripts/generate-icons.mjs
@@ -73,18 +74,14 @@ for (const { size, file } of maskable)
 for (const { size, file, fill } of mark)
   await writeFile(pub(file), await resize(brand('bucket-mark.png'), size, { alpha: true, fill }))
 
-// In-app logo (header, sign-in): the icon zoomed in on the bucket so it reads
-// at 34-48px, where the full icon's padding would leave it small.
-const ART = { left: 179, top: 146, width: 666, height: 675 } // bucket bounds in the 1024 master
-const zoom = Math.round(Math.max(ART.width, ART.height) / 0.9)
-const zx = Math.round(ART.left + ART.width / 2 - zoom / 2)
-const zy = Math.round(ART.top + ART.height / 2 - zoom / 2)
+// In-app and site logo (header, sign-in, loading, offline, site nav): the
+// bucket alone on transparency, filling its square. The pages are already
+// dark, so the icon's own dark square would just be a box around it.
+const trimmed = await sharp(brand('bucket-mark.png')).trim().png().toBuffer()
 await writeFile(
   pub('icons/logo-192.png'),
-  await sharp(brand('app-icon-1024.png'))
-    .extract({ left: zx, top: zy, width: zoom, height: zoom })
-    .resize(192, 192, { kernel: 'lanczos3' })
-    .removeAlpha()
+  await sharp(trimmed)
+    .resize(192, 192, { kernel: 'lanczos3', fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png(png)
     .toBuffer(),
 )

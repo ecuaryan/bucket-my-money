@@ -128,14 +128,15 @@ The masters live in [`assets/brand/`](../assets/brand/) (1024px):
 | ------ | -------- |
 | `app-icon-1024.png` | Square app icons, Apple touch icon (the OS rounds the corners) |
 | `app-icon-maskable-1024.png` | Android maskable icons: the art at 80% with the background carried to the edges |
-| `bucket-mark.png` | The bucket on transparency: favicons, `favicon.ico`, the Buckets tab |
+| `bucket-mark.png` | The bucket on transparency: favicons, `favicon.ico`, the Buckets tab, the logo on our own pages |
 
 `node scripts/generate-icons.mjs` (after `npm install --no-save sharp`) writes every
 size into `public/` and `site/public/favicon.ico`, plus `icons/logo-192.png`, the
-icon zoomed in on the bucket for small in-app spots (header, sign-in, offline page,
-marketing site header). The app's header logo also appears in `site/public/og.png`
-(1200×630), which has no generator: patch the 27px tile at (787, 77) by hand if the
-logo changes, then refresh the screenshots and demo GIF (above).
+bucket alone filling its square, for the logo on our own pages (header, sign-in,
+loading, offline page, marketing site). Those pages are already dark, so the logo
+never sits on the icon's dark square. The app's header logo also appears in
+`site/public/og.png` (1200×630), which has no generator: patch the 27px logo at
+(787, 77) by hand if the logo changes, then refresh the screenshots and demo GIF (above).
 
 ## Marketing site
 

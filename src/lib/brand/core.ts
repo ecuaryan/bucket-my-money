@@ -40,7 +40,7 @@ export const LOADING_STATUS_LABEL = 'Loading…'
 export const PWA_DESCRIPTION =
   'Bucket budgeting on what you really have—cash minus card balances. Solo or with your household.'
 
-/** In-app logo (header, sign-in): the app icon zoomed in on the bucket so it reads at 34–48px. */
+/** Logo on our own pages (header, sign-in): the bucket alone on transparency, filling its square. */
 export const APP_LOGO = '/icons/logo-192.png' as const
 
 /** The bucket alone, on transparency, for the Buckets nav tab (crisp up to 30px at 3x). */

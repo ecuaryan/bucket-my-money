@@ -149,7 +149,7 @@ function AppShellLayout() {
               ].join(' ')
             }
           >
-            <BrandLogo size={34} className="shrink-0 rounded-[9px] ring-1 ring-white/10" />
+            <BrandLogo size={34} className="shrink-0" />
             <span className="truncate text-sm font-medium">{memberDisplayName}</span>
           </NavLink>
           <button
