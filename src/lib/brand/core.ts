@@ -40,11 +40,11 @@ export const LOADING_STATUS_LABEL = 'Loading…'
 export const PWA_DESCRIPTION =
   'Bucket budgeting on what you really have—cash minus card balances. Solo or with your household.'
 
-/** Primary PWA icon (192×192) — also used in auth UI. */
-export const PWA_ICON_192 = '/icons/icon-192.png' as const
+/** In-app logo (header, sign-in): the app icon zoomed in on the bucket so it reads at 34–48px. */
+export const APP_LOGO = '/icons/logo-192.png' as const
 
-/** Bucket mark for the Buckets nav tab (same asset as favicon-32). */
-export const APP_ICON_NAV = '/favicon-32.png' as const
+/** The bucket alone, on transparency, for the Buckets nav tab (crisp up to 30px at 3x). */
+export const APP_ICON_NAV = '/icons/bucket-mark-96.png' as const
 
 /** Sync with index.html `<meta name="description">`. */
 export const HTML_META_DESCRIPTION = `${APP_TAGLINE} ${PWA_DESCRIPTION}`

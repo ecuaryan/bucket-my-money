@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://bucketmymoney.com">
-    <img src="public/icons/icon-192.png" alt="Bucket My Money" width="128" height="128" />
+    <img src="public/icons/icon-384.png" alt="Bucket My Money" width="128" height="128" />
   </a>
 </p>
 
