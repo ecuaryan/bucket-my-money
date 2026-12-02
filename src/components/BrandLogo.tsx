@@ -6,7 +6,7 @@ type BrandLogoProps = {
   className?: string
 }
 
-/** The app's logo tile (the icon zoomed in on the bucket, so it reads small). */
+/** The app's logo: the bucket alone on transparency, filling its square. */
 export function BrandLogo({ size = 48, className = '' }: BrandLogoProps) {
   return (
     <img
@@ -14,11 +14,7 @@ export function BrandLogo({ size = 48, className = '' }: BrandLogoProps) {
       alt=""
       width={size}
       height={size}
-      className={
-        className.includes('rounded')
-          ? className
-          : ['rounded-2xl', className].filter(Boolean).join(' ')
-      }
+      className={className || undefined}
     />
   )
 }
