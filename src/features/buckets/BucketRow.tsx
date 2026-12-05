@@ -23,6 +23,8 @@ function amountTone(bucket: Bucket, normal: string): string {
 /**
  * A bucket below $0 is a hole to fill: the whole row (grip to menu) sits on a
  * red slab whose inner glow breathes slowly. Purely visual; the amount says it.
+ * Render it first in the row: the row's other children are `relative`, so they
+ * paint above it without the row needing a stacking context.
  */
 export function BucketHoleBackdrop({ bucket }: { bucket: Bucket }) {
   if (!isBucketHole(bucket)) return null
@@ -30,11 +32,11 @@ export function BucketHoleBackdrop({ bucket }: { bucket: Bucket }) {
     <>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-1 inset-y-0.5 -z-10 rounded-xl bg-gradient-to-r from-red-600/[0.34] via-red-600/[0.16] to-red-600/[0.28] shadow-[inset_0_0_0_1px_rgba(231,0,11,0.85)]"
+        className="pointer-events-none absolute inset-x-1 inset-y-0.5 rounded-xl bg-gradient-to-r from-red-600/[0.34] via-red-600/[0.16] to-red-600/[0.28] shadow-[inset_0_0_0_1px_rgba(231,0,11,0.85)]"
       />
       <span
         aria-hidden="true"
-        className="bucket-hole-pulse pointer-events-none absolute inset-x-1 inset-y-0.5 -z-10 rounded-xl shadow-[inset_0_0_16px_rgba(231,0,11,0.6),inset_0_0_0_1.5px_rgb(251,44,54)]"
+        className="bucket-hole-pulse pointer-events-none absolute inset-x-1 inset-y-0.5 rounded-xl shadow-[inset_0_0_16px_rgba(231,0,11,0.6),inset_0_0_0_1.5px_rgb(251,44,54)]"
       />
     </>
   )
@@ -169,7 +171,7 @@ export function BucketRowContent({
   if (renaming) {
     return (
       <>
-        <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 pl-1">
+        <div className="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 pl-1">
           <ClearableInput
             wrapperClassName="min-w-0 flex-1"
             autoFocus
@@ -226,7 +228,7 @@ export function BucketRowContent({
           onMoveMoney(bucket.id)
         }}
         className={
-          'flex min-w-0 flex-1 select-none items-center justify-between gap-3 rounded-lg px-1.5 py-1 text-left transition hover:bg-zinc-800/60 focus:bg-zinc-800/60 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 [-webkit-touch-callout:none] ' +
+          'relative flex min-w-0 flex-1 select-none items-center justify-between gap-3 rounded-lg px-1.5 py-1 text-left transition hover:bg-zinc-800/60 focus:bg-zinc-800/60 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 [-webkit-touch-callout:none] ' +
           (rowTouchLocked ? 'touch-none ' : 'touch-pan-y ') +
           (rowPressPending
             ? 'bg-zinc-800/70 ring-2 ring-emerald-400/45 ring-inset'
