@@ -752,6 +752,57 @@ describe('auto_organize', () => {
     expect(await getFloatBalance(admin)).toBe(900)
   })
 
+  it('top_up refills a negative bucket to target; save_off leaves it alone', async () => {
+    const family = await createAdminFamily('ao-negative-bucket')
+    const svc = serviceClient()
+    await svc.from('accounts').insert({
+      family_id: family.familyId,
+      owner_member_id: null,
+      teller_account_id: `test-${crypto.randomUUID()}`,
+      account_type: 'checking',
+      current_balance: 1000,
+    })
+    const groceries = await insertBucket(svc, family.familyId, 'Groceries', null, -30)
+    const dining = await insertBucket(svc, family.familyId, 'Dining', null, -10)
+
+    const sweepId = await insertAutoOrganize(svc, {
+      familyId: family.familyId,
+      createdByMemberId: family.adminMemberId,
+      autoOrganizeKind: 'save_off',
+      destinationBucketId: null,
+      autoOrganizeType: 'manual',
+      lines: [{ bucketId: dining, amount: 0, sortOrder: 0 }],
+    })
+    const fillId = await insertAutoOrganize(svc, {
+      familyId: family.familyId,
+      createdByMemberId: family.adminMemberId,
+      autoOrganizeKind: 'top_up',
+      autoOrganizeType: 'manual',
+      lines: [{ bucketId: groceries, amount: 100, sortOrder: 0 }],
+    })
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    for (const id of [sweepId, fillId]) {
+      const { error } = await admin.rpc('run_auto_organize', {
+        p_auto_organize_id: id,
+        p_trigger: 'manual',
+        p_triggered_by_member_id: family.adminMemberId,
+      })
+      expect(error).toBeNull()
+    }
+
+    expect(await getBucketAllocation(svc, dining)).toBe(-10)
+    expect(await getBucketAllocation(svc, groceries)).toBe(100)
+    expect(await getFloatBalance(admin)).toBe(910)
+    const { data: txs } = await svc
+      .from('transactions')
+      .select('amount, to_bucket_balance_before, to_bucket_balance_after')
+      .eq('to_bucket_id', groceries)
+    expect(txs).toHaveLength(1)
+    expect(Number(txs![0].amount)).toBe(130)
+    expect(Number(txs![0].to_bucket_balance_before)).toBe(-30)
+  })
+
   it('run_due_auto_organizes runs save_off before top_up on the same day', async () => {
     const family = await createAdminFamily('ao-order-sweep-fill')
     const svc = serviceClient()

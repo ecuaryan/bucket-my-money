@@ -13,6 +13,7 @@ import {
   AUTO_ORGANIZE_RUN_NOW_LABEL,
   AUTO_ORGANIZE_RUN_NOW_NOTHING_TO_MOVE,
   AUTO_ORGANIZE_AT_TARGET_LABEL,
+  AUTO_ORGANIZE_SAVEOFF_NOTHING_TO_SWEEP_LABEL,
   AUTO_ORGANIZE_SAVEOFF_KEEP_LABEL,
   AUTO_ORGANIZE_SAVEOFF_SWEEP_ALL_LABEL,
   AUTO_ORGANIZE_TOPUP_FILL_TO_LABEL,
@@ -351,7 +352,7 @@ export function AutoOrganizeCard({
                           {keepLabel}
                           {move === 0 ? (
                             <span className="ml-1 text-zinc-500">
-                              · {AUTO_ORGANIZE_AT_TARGET_LABEL}
+                              · {AUTO_ORGANIZE_SAVEOFF_NOTHING_TO_SWEEP_LABEL}
                             </span>
                           ) : (
                             <span className="ml-1 font-medium text-rose-300/90">

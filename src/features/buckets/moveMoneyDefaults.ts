@@ -7,24 +7,15 @@ export function endpointKey(id: string | null): string {
 /** Default From/To when opening Move money from a tapped bucket row. */
 export function defaultMoveMoneyEndpoints(
   initialBucketId: string,
-  float: number,
   bucketBalanceById: ReadonlyMap<string, number>,
 ): { fromKey: string; toKey: string } {
-  const tappedKey = initialBucketId
-  const otherKey = FLOAT_ENDPOINT_KEY
   const tappedBalance = bucketBalanceById.get(initialBucketId) ?? 0
-  const otherBalance = float
 
-  const tappedIsZero = tappedBalance === 0
-  const otherIsZero = otherBalance === 0
-
-  if (tappedIsZero && !otherIsZero) {
-    return { fromKey: otherKey, toKey: tappedKey }
+  // A bucket with money opens as a move out of it (the usual "I spent this").
+  // An empty or overspent bucket has nothing to move: open it as a refill from
+  // Unbucketed, whatever Unbucketed holds (moving out would only dig deeper).
+  if (tappedBalance <= 0) {
+    return { fromKey: FLOAT_ENDPOINT_KEY, toKey: initialBucketId }
   }
-  if (otherIsZero && !tappedIsZero) {
-    return { fromKey: tappedKey, toKey: otherKey }
-  }
-
-  // Both zero or both non-zero — tapped bucket is usually the intent anchor.
-  return { fromKey: tappedKey, toKey: otherKey }
+  return { fromKey: initialBucketId, toKey: FLOAT_ENDPOINT_KEY }
 }

@@ -50,8 +50,11 @@ export const AUTO_ORGANIZE_ESTIMATED_TOTAL_LABEL = 'If it ran now'
 
 export const AUTO_ORGANIZE_NOTHING_TO_MOVE_NOW_LABEL = 'Nothing to move now'
 
-/** Top-up fill met, or save-off balance at/below keep amount. */
+/** Top-up fill met. */
 export const AUTO_ORGANIZE_AT_TARGET_LABEL = 'At target'
+
+/** Save-off balance at or below the keep amount (including below $0). */
+export const AUTO_ORGANIZE_SAVEOFF_NOTHING_TO_SWEEP_LABEL = 'Nothing to sweep'
 
 export const AUTO_ORGANIZE_RUN_NOW_NOTHING_TO_MOVE = AUTO_ORGANIZE_NOTHING_TO_MOVE_NOW_LABEL
 

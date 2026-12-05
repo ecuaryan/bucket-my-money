@@ -1,7 +1,7 @@
 {
   "name": "bucket-my-money",
   "private": true,
-  "version": "1.21.27",
+  "version": "1.22.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

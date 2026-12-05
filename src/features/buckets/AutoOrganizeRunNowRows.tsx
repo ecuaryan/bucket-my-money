@@ -55,13 +55,17 @@ export function RunNowAmountRow({
       }
     >
       <span className="truncate text-sm font-semibold text-zinc-300">{label}</span>
-      <span className={`${runNowAmountCellClassName} text-zinc-500`}>
+      <span
+        className={`${runNowAmountCellClassName} ${before < 0 ? 'text-red-500' : 'text-zinc-500'}`}
+      >
         {formatMoney(before)}
       </span>
       <span className={`${runNowAmountCellClassName} ${moveClassName}`}>
         {movePrefix} {formatMoney(move)}
       </span>
-      <span className={`${runNowAmountCellClassName} text-zinc-400`}>
+      <span
+        className={`${runNowAmountCellClassName} ${after < 0 ? 'text-red-500' : 'text-zinc-400'}`}
+      >
         {formatMoney(after)}
       </span>
     </Tag>

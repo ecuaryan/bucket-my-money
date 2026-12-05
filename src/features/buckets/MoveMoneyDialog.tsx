@@ -14,6 +14,8 @@ import {
   AUTO_ORGANIZE_SET_ASIDE_FLOAT_CONFIRM_TITLE,
   FLOAT_LABEL,
   autoOrganizeSetAsideFloatConfirmBody,
+  moveMoneyBucketIsAtHint,
+  moveMoneyBucketWillBeHint,
 } from '@/lib/brand'
 import {
   detectMoveMoneyIntent,
@@ -42,6 +44,9 @@ type Props = {
   open: boolean
   buckets: Bucket[]
   float: number
+  /** Household buckets may go below $0 (an overspend until refilled); a
+   *  kid's may not — the server enforces the same floor. */
+  bucketsCanGoNegative: boolean
   /** Bucket the user tapped to open the dialog. Usually pre-fills as
    *  From; if that bucket or Unbucketed is $0, the empty side defaults
    *  to To so funding an empty bucket is one less swap. */
@@ -60,6 +65,7 @@ export default function MoveMoneyDialog({
   open,
   buckets,
   float,
+  bucketsCanGoNegative,
   initialBucketId,
   preferredIntent,
   onClose,
@@ -89,7 +95,6 @@ export default function MoveMoneyDialog({
     } else {
       const { fromKey: nextFrom, toKey: nextTo } = defaultMoveMoneyEndpoints(
         initialBucketId,
-        float,
         balanceById,
       )
       setFromKey(nextFrom)
@@ -99,7 +104,7 @@ export default function MoveMoneyDialog({
     setNote('')
     setError(null)
     setTimeout(() => amountRef.current?.focus(), 0)
-  }, [open, initialBucketId, buckets, float, preferredIntent])
+  }, [open, initialBucketId, buckets, preferredIntent])
 
   const intent = detectMoveMoneyIntent({ fromKey, toKey, preferredIntent })
   const dialogTitle = moveMoneyDialogTitle(intent)
@@ -128,23 +133,60 @@ export default function MoveMoneyDialog({
   const sameEndpoint = fromKey === toKey
   const fromBalance = fromEndpoint?.balance
   const fromIsFloat = fromKey === FLOAT_ENDPOINT_KEY
+  const fromBucketBalance =
+    !fromIsFloat && fromBalance !== null && fromBalance !== undefined
+      ? fromBalance
+      : null
   const overdraft =
     amountValid &&
-    !fromIsFloat &&
-    fromBalance !== null &&
-    fromBalance !== undefined &&
-    amount > fromBalance
+    !bucketsCanGoNegative &&
+    fromBucketBalance !== null &&
+    amount > fromBucketBalance
   const overdraftMessage =
-    overdraft && fromBalance !== null && fromBalance !== undefined
-      ? `You can only move up to ${formatMoney(fromBalance)}.`
+    overdraft && fromBucketBalance !== null
+      ? `You can only move up to ${formatMoney(fromBucketBalance)}.`
+      : null
+  // A household bucket may go below $0: say where it lands, live, instead of
+  // blocking — no confirm step, the move is easy to undo.
+  const belowZeroHint =
+    fromEndpoint && bucketsCanGoNegative && fromBucketBalance !== null
+      ? amountValid && amount > fromBucketBalance
+        ? moveMoneyBucketWillBeHint(
+            fromEndpoint.label,
+            formatMoney(fromBucketBalance - amount),
+          )
+        : fromBucketBalance < 0
+          ? moveMoneyBucketIsAtHint(
+              fromEndpoint.label,
+              formatMoney(fromBucketBalance),
+            )
+          : null
+      : null
+  // Refilling an overspent bucket: say where it lands, live — red while it
+  // is still below $0, plain once the amount covers it.
+  const toBucketBalance =
+    toEndpoint && toEndpoint.id !== null ? toEndpoint.balance : null
+  const refillAfter =
+    !belowZeroHint && amountValid && toBucketBalance !== null && toBucketBalance < 0
+      ? toBucketBalance + amount
+      : null
+  const refillHint =
+    refillAfter !== null && toEndpoint
+      ? moveMoneyBucketWillBeHint(toEndpoint.label, formatMoney(refillAfter))
       : null
   const moveAvailableHint =
-    fromEndpoint &&
-    fromBalance !== null &&
-    fromBalance !== undefined &&
-    !overdraft
-      ? `${fromEndpoint.label} has ${formatMoney(fromBalance)} available.`
-      : null
+    refillAfter !== null && refillAfter >= 0
+      ? refillHint
+      : fromEndpoint &&
+          fromBalance !== null &&
+          fromBalance !== undefined &&
+          !overdraft &&
+          !belowZeroHint &&
+          refillAfter === null
+        ? `${fromEndpoint.label} has ${formatMoney(fromBalance)} available.`
+        : null
+  const redHint =
+    belowZeroHint ?? (refillAfter !== null && refillAfter < 0 ? refillHint : null)
   // Shown live as the amount crosses the float: the warning appears and
   // disappears with the amount itself, so there is no separate confirm step.
   const needsFloatConfirm =
@@ -288,7 +330,7 @@ export default function MoveMoneyDialog({
               aria-invalid={overdraft || undefined}
               aria-describedby={amountLimitDescribedBy(
                 'move-amount-hint',
-                moveAvailableHint,
+                moveAvailableHint ?? redHint,
                 overdraftMessage,
               )}
               leading={
@@ -306,6 +348,7 @@ export default function MoveMoneyDialog({
               id="move-amount-hint"
               availableHint={moveAvailableHint}
               overdraftMessage={overdraftMessage}
+              belowZeroHint={redHint}
             />
           </label>
 
@@ -418,7 +461,7 @@ function Picker({
           const key = endpointKey(e.id)
           const balance =
             e.balance !== null && e.balance !== undefined
-              ? ` — ${formatMoney(e.balance)}`
+              ? ` · ${formatMoney(e.balance)}`
               : ''
           return (
             <option key={key} value={key}>

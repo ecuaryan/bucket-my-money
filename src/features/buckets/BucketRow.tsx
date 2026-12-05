@@ -10,9 +10,35 @@ import { shouldShowGripPopoverOnFocus } from '@/features/buckets/reorderHintLogi
 import { ReorderGripPopover } from '@/features/buckets/ReorderHint'
 import { useReorderHint } from '@/features/buckets/ReorderHintContext'
 import { BUCKET_NAME_MAX_LENGTH } from '@/lib/buckets'
+import { bucketRowHoleClass, isBucketHole } from '@/features/buckets/bucketHole'
 import type { Database } from '@/types/database'
 
 export type Bucket = Database['public']['Tables']['buckets']['Row']
+
+/** A bucket below $0 is overspent until refilled: its amount reads red. */
+function amountTone(bucket: Bucket, normal: string): string {
+  return isBucketHole(bucket) ? 'text-red-500' : normal
+}
+
+/**
+ * A bucket below $0 is a hole to fill: the whole row (grip to menu) sits on a
+ * red slab whose inner glow breathes slowly. Purely visual; the amount says it.
+ */
+export function BucketHoleBackdrop({ bucket }: { bucket: Bucket }) {
+  if (!isBucketHole(bucket)) return null
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-1 inset-y-0.5 -z-10 rounded-xl bg-gradient-to-r from-red-600/[0.34] via-red-600/[0.16] to-red-600/[0.28] shadow-[inset_0_0_0_1px_rgba(231,0,11,0.85)]"
+      />
+      <span
+        aria-hidden="true"
+        className="bucket-hole-pulse pointer-events-none absolute inset-x-1 inset-y-0.5 -z-10 rounded-xl shadow-[inset_0_0_16px_rgba(231,0,11,0.6),inset_0_0_0_1.5px_rgb(251,44,54)]"
+      />
+    </>
+  )
+}
 
 type RowProps = {
   bucket: Bucket
@@ -85,9 +111,11 @@ export function SortableBucketRow(props: RowProps) {
       className={
         'flex min-w-0 items-center gap-1 px-2 py-1 ' +
         (props.cardClass ?? '') +
+        bucketRowHoleClass(bucket) +
         (dimmed ? 'opacity-40 ' : '')
       }
     >
+      <BucketHoleBackdrop bucket={bucket} />
       <div className="relative shrink-0">
         <DragHandle
           ref={setActivatorNodeRef}
@@ -156,7 +184,12 @@ export function BucketRowContent({
             onBlur={() => void onCommitRename(bucket.id)}
             inputClassName="w-full min-w-0 rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-emerald-400 focus:outline focus:outline-2 focus:outline-emerald-400"
           />
-          <p className="shrink-0 text-sm font-semibold tabular-nums text-zinc-500">
+          <p
+            className={
+              'shrink-0 text-sm font-semibold tabular-nums ' +
+              amountTone(bucket, 'text-zinc-500')
+            }
+          >
             {formatMoney(Number(bucket.allocated_amount))}
           </p>
         </div>
@@ -178,6 +211,7 @@ export function BucketRowContent({
   }
 
   const { emoji, label } = splitBucketEmoji(bucket.name)
+  const hole = isBucketHole(bucket)
 
   return (
     <>
@@ -200,7 +234,7 @@ export function BucketRowContent({
         }
       >
         <div className="flex min-w-0 flex-1 items-center gap-[clamp(8px,2.8vw,10px)]">
-          <BucketTile emoji={emoji} />
+          <BucketTile emoji={emoji} hole={hole} />
           <p className="min-w-0 truncate text-sm font-medium text-zinc-300">
             {label}
           </p>
@@ -233,7 +267,12 @@ export function BucketRowContent({
             </button>
           )}
         </div>
-        <p className="shrink-0 text-sm font-semibold tabular-nums text-zinc-300">
+        <p
+          className={
+            'shrink-0 text-sm tabular-nums ' +
+            (hole ? 'font-bold text-red-500' : 'font-semibold text-zinc-300')
+          }
+        >
           {formatMoney(Number(bucket.allocated_amount))}
         </p>
       </div>
@@ -279,7 +318,12 @@ export function BucketRowOverlay({
             {overlayName.label}
           </p>
         </div>
-        <p className="shrink-0 text-sm font-semibold tabular-nums text-zinc-300">
+        <p
+          className={
+            'shrink-0 text-sm font-semibold tabular-nums ' +
+            amountTone(bucket, 'text-zinc-300')
+          }
+        >
           {formatMoney(Number(bucket.allocated_amount))}
         </p>
       </div>

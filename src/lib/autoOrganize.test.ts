@@ -28,6 +28,29 @@ describe('computeLineMoveAmount', () => {
     expect(computeLineMoveAmount('save_off', 200, 200)).toBe(0)
   })
 
+  it('a bucket below $0: top_up refills the shortfall too, save_off skips it', () => {
+    expect(computeLineMoveAmount('top_up', 100, -30)).toBe(130)
+    expect(computeLineMoveAmount('save_off', 0, -30)).toBe(0)
+    expect(computeLineMoveAmount('organize', 100, -30)).toBe(100)
+  })
+
+  it('top_up to $0 refills an overspent bucket, like the server', () => {
+    expect(
+      autoOrganizeLineMoveAtRun('top_up', {
+        bucket_id: 'b1',
+        amount: 0,
+        bucket_allocated_amount: -30,
+      }),
+    ).toBe(30)
+    expect(
+      autoOrganizeLineMoveAtRun('top_up', {
+        bucket_id: 'b1',
+        amount: 0,
+        bucket_allocated_amount: 20,
+      }),
+    ).toBe(0)
+  })
+
   it('save_off keep-zero sweeps the full bucket balance', () => {
     expect(computeLineMoveAmount('save_off', 0, 100)).toBe(100)
     expect(

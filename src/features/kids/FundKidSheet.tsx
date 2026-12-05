@@ -19,7 +19,10 @@ import { sanitizeAmountInput } from '@/lib/amountInput'
 type FundKidSheetProps = {
   kidId: string
   kidName: string
+  /** What Give may hand out (Unbucketed minus overspent buckets). */
   available: number
+  /** Part of Unbucketed that overspent buckets hold back (0 when none). */
+  heldBack?: number
   open: boolean
   formatMoney: (amount: number) => string
   onClose: () => void
@@ -30,6 +33,7 @@ export default function FundKidSheet({
   kidId,
   kidName,
   available,
+  heldBack = 0,
   open,
   formatMoney,
   onClose,
@@ -45,10 +49,13 @@ export default function FundKidSheet({
   const overdraft = amountValid && amount > available
   // Cards can pull the pool negative — never phrase "give up to −$400".
   const availableLabel = formatMoney(Math.max(0, available))
+  const heldBackLabel = heldBack > 0 ? formatMoney(heldBack) : null
   const overdraftMessage = overdraft
-    ? kidsGiveOverdraftMessage(availableLabel)
+    ? kidsGiveOverdraftMessage(availableLabel, heldBackLabel)
     : null
-  const availableHint = !overdraft ? kidsGiveAvailableHint(availableLabel) : null
+  const availableHint = !overdraft
+    ? kidsGiveAvailableHint(availableLabel, heldBackLabel)
+    : null
 
   function handleClose() {
     if (submitting) return

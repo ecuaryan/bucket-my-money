@@ -160,6 +160,43 @@ describe('give_money RPC', () => {
     expect(await getFloatBalance(admin)).toBe(-50)
   })
 
+  it('cannot give money that only exists because a bucket is overspent', async () => {
+    const family = await createAdminFamily('send-overspent')
+    const child = await addMember(family.familyId, 'child', 'Alex')
+    const svc = serviceClient()
+    const funId = await insertBucket(svc, family.familyId, 'Fun', null)
+    await svc.from('accounts').insert({
+      family_id: family.familyId,
+      owner_member_id: null,
+      teller_account_id: `test-${crypto.randomUUID()}`,
+      account_type: 'checking',
+      current_balance: 100,
+    })
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    // Overdraw an empty bucket by $500: Unbucketed reads $600, but only $100 is cash.
+    await moveMoney(admin, { fromBucketId: funId, toBucketId: null, amount: 500 })
+    expect(await getFloatBalance(admin)).toBe(600)
+
+    const { error } = await admin.rpc('give_money', {
+      p_to_member_id: child.memberId,
+      p_amount: 150,
+    })
+    expect(error?.message).toMatch(/insufficient float/i)
+
+    const txId = await giveMoney(admin, { toMemberId: child.memberId, amount: 100 })
+    const { data: tx } = await svc
+      .from('transactions')
+      .select('float_balance_before, float_balance_after')
+      .eq('id', txId)
+      .single()
+    expect(Number(tx?.float_balance_before)).toBe(600)
+    expect(Number(tx?.float_balance_after)).toBe(500)
+
+    const childClient = await userClient(child.email, child.password)
+    expect(await getFloatBalance(childClient)).toBe(100)
+  })
+
   it('rejects send to self', async () => {
     const family = await createAdminFamily('send-self')
     const admin = await userClient(family.adminEmail, family.adminPassword)
@@ -390,6 +427,43 @@ describe('give_money RPC', () => {
         await userClient(virtualChild.email, virtualChild.password),
       ),
     ).toBe(60)
+  })
+
+  it('does not let two adults give the same Unbucketed at once', async () => {
+    const family = await createAdminFamily('give-race-adults')
+    const shared = await addMember(family.familyId, 'member', 'Partner')
+    const kids = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => addMember(family.familyId, 'child', `Kid ${i}`)),
+    )
+    const svc = serviceClient()
+    await svc.from('accounts').insert({
+      family_id: family.familyId,
+      owner_member_id: null,
+      teller_account_id: `test-${crypto.randomUUID()}`,
+      account_type: 'checking',
+      current_balance: 50,
+    })
+
+    // Different senders and recipients: only the household lock serializes
+    // them. Best-effort sentinel, like the child race below.
+    const clients = await Promise.all(
+      kids.map((_, i) =>
+        i % 2 === 0
+          ? userClient(family.adminEmail, family.adminPassword)
+          : userClient(shared.email, shared.password),
+      ),
+    )
+    const results = await Promise.allSettled(
+      kids.map((k, i) => giveMoney(clients[i], { toMemberId: k.memberId, amount: 50 })),
+    )
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        expect(r.reason?.message).toMatch(/insufficient float balance/)
+      }
+    }
+    expect(await getFloatBalance(clients[0])).toBe(0)
   })
 
   it('does not let simultaneous gives from one child overdraw them', async () => {

@@ -212,8 +212,8 @@ Unified for **manual Set aside**, **Run now**, and **automatic runs** — one RP
 | Move | Rule |
 | --- | --- |
 | **Unbucketed → bucket** | Allow even if Unbucketed goes **negative** |
-| **Bucket → anything** | Block if `allocated_amount` &lt; amount (bucket cannot go negative) |
-| **`give_money`** | Keep existing insufficient-Unbucketed check (unchanged) |
+| **Bucket → anything** | Household bucket may go **negative** (overspent); a kid's bucket blocks if `allocated_amount` &lt; amount |
+| **`give_money`** | Blocks if the amount exceeds Unbucketed minus the giver's overspent buckets (an overspend's counterweight in Unbucketed is not cash) |
 
 ### Confirm sheet (intentional friction)
 
@@ -227,9 +227,12 @@ When a **manual** Set aside would cross **Unbucketed ≥ 0 → Unbucketed &lt; 0
 Implementation notes:
 
 - **RPC:** Unbucketed → bucket must not raise insufficient Unbucketed for **any** role. Bucket-source
-  checks stay for all roles.
+  checks apply to kids' buckets only.
 - **UI:** `MoveMoneyDialog` — Set aside uses confirm sheet when crossing into red Unbucketed;
-  bucket-source insufficient still blocks inline.
+  a household bucket source past its balance just shows its resulting negative balance
+  under Amount (no confirm); a kid's bucket source past its balance blocks inline.
+- **Negative buckets in rules:** top-up fills to target from below zero (covers the
+  overspend); save-off skips a bucket at or below its keep amount ("Nothing to sweep").
 
 ---
 

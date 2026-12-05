@@ -58,7 +58,7 @@ describe('HeaderGlowProvider status bar', () => {
     document.head.appendChild(meta)
     rpc.mockResolvedValue({ data: { float: -50 }, error: null } as never)
     await render(null)
-    expect(meta.content).toBe('rgb(25 11 11)')
+    expect(meta.content).toBe('rgb(23 0 1)')
     await act(async () => root.unmount())
     expect(meta.content).toBe('#000000')
     root = createRoot(host)
@@ -70,7 +70,7 @@ describe('HeaderGlowProvider', () => {
   it('is red when the balance read on load is negative, with no page reporting', async () => {
     rpc.mockResolvedValue({ data: { float: -50 }, error: null } as never)
     await render(null)
-    expect(glow()).toBe('248 113 113')
+    expect(glow()).toBe('231 0 11')
   })
 
   it('stays default (unset) when the balance is not negative', async () => {
@@ -85,7 +85,7 @@ describe('HeaderGlowProvider', () => {
     await render(<Reporter accent="247 147 26" />)
     expect(glow()).toBe('247 147 26')
     await render(null)
-    expect(glow()).toBe('248 113 113')
+    expect(glow()).toBe('231 0 11')
   })
 
   it('does not let a slower read overwrite a balance a page reported meanwhile', async () => {
@@ -93,15 +93,15 @@ describe('HeaderGlowProvider', () => {
     rpc.mockReturnValue(new Promise((res) => (finish = res)) as never)
     await render(null)
     await render(<Reporter float={-5} />)
-    expect(glow()).toBe('248 113 113')
+    expect(glow()).toBe('231 0 11')
     await act(async () => finish({ data: { float: 10 }, error: null }))
-    expect(glow()).toBe('248 113 113')
+    expect(glow()).toBe('231 0 11')
   })
 
   it('keeps the last known glow when the read fails', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'boom' } } as never)
     await render(null)
     await render(<Reporter float={-5} />)
-    expect(glow()).toBe('248 113 113')
+    expect(glow()).toBe('231 0 11')
   })
 })

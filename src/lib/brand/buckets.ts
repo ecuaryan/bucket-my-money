@@ -16,6 +16,22 @@ export function bucketsDeleteBucketSheetBody(formattedAmount: string | null): st
     : 'Past moves stay in History.'
 }
 
+/** Delete-bucket confirm for a bucket below $0: the shortfall is settled first. */
+export function bucketsDeleteNegativeBucketSheetBody(formattedShortfall: string): string {
+  return `${formattedShortfall} comes out of ${FLOAT_LABEL} to cover it. Past moves stay in History.`
+}
+
+/** Move sheet, under Amount: what a household bucket will hold once this move
+ *  takes it below $0. */
+export function moveMoneyBucketWillBeHint(bucketName: string, formattedAfter: string): string {
+  return `${bucketName} will be ${formattedAfter}.`
+}
+
+/** Move sheet, under Amount: the source bucket is already below $0. */
+export function moveMoneyBucketIsAtHint(bucketName: string, formattedBalance: string): string {
+  return `${bucketName} is at ${formattedBalance}.`
+}
+
 export function bucketsDeleteBucketConfirm(name: string): string {
   return `Delete ${name}`
 }
@@ -188,6 +204,9 @@ export const FLOAT_MATH_SETTING_DETAIL =
 
 export const FLOAT_MATH_BUCKETS_LABEL = 'In buckets'
 
+/** Hero math: what buckets below $0 are short by (it adds back to Unbucketed). */
+export const FLOAT_MATH_OVERSPENT_LABEL = 'Overspent buckets'
+
 export const FLOAT_MATH_CHILD_BUCKETS_LABEL = 'In your buckets'
 
 export const FLOAT_MATH_KIDS_LABEL = 'Set aside for kids'
@@ -219,6 +238,8 @@ export const BUCKET_GROUP_NEW_LABEL = 'New group'
 
 export const BUCKET_GROUP_UNNAMED = 'Unnamed group'
 
+/** Screen-reader text for the red dot on a collapsed group holding an overspent bucket. */
+export const BUCKET_GROUP_HAS_OVERSPENT_SR = 'Has an overspent bucket'
 export const BUCKET_GROUP_UNGROUPED = 'Ungrouped'
 
 export const BUCKET_GROUP_NAME_LABEL = 'Group name (optional)'

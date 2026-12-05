@@ -10,7 +10,10 @@ import { useAuth } from '@/lib/auth'
 import { readKidsPageCache, writeKidsPageCache } from '@/lib/kidsPageCache'
 import { formatLoadErrorMessage, withAuthLockRetry } from '@/lib/authLockError'
 import {
+  bucketOverspentTotal,
   fetchBucketsBalanceBreakdown,
+  giveableFloat,
+  giveHeldBack,
   type BucketsBalanceBreakdown,
 } from '@/lib/availableBalance'
 import {
@@ -77,6 +80,8 @@ export default function KidsPage() {
   )
   const [balanceBreakdown, setBalanceBreakdown] =
     useState<BucketsBalanceBreakdown | null>(cached?.balanceBreakdown ?? null)
+  // Overspent buckets: their counterweight in Unbucketed isn't money to give.
+  const [overspent, setOverspent] = useState(cached?.overspent ?? 0)
   const [linkedChildIds, setLinkedChildIds] = useState<Set<string> | null>(
     cached ? new Set(cached.linkedChildIds) : null,
   )
@@ -129,13 +134,16 @@ export default function KidsPage() {
         setChildren(kids)
         setAccounts(accountRows)
         setLinkedChildIds(linkedIds)
+        const overspentNow = bucketOverspentTotal(bucketsRes.data ?? [])
         setBalanceBreakdown(breakdown)
+        setOverspent(overspentNow)
         servingCacheRef.current = false
         if (familyId && memberId) {
           writeKidsPageCache(familyId, memberId, {
             children: kids,
             accounts: accountRows,
             balanceBreakdown: breakdown,
+            overspent: overspentNow,
             linkedChildIds: [...linkedIds],
           })
         }
@@ -388,7 +396,8 @@ export default function KidsPage() {
         <FundKidSheet
           kidId={fundKid.memberId}
           kidName={fundKid.name}
-          available={available}
+          available={giveableFloat(available, overspent)}
+          heldBack={giveHeldBack(available, overspent)}
           open
           formatMoney={formatMoney}
           onClose={() => setFundKid(null)}

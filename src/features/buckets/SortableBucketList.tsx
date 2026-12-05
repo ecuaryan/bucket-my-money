@@ -49,7 +49,14 @@ import {
   type GroupAnimation,
 } from '@/lib/groupCollapseAnimation'
 import { prefersReducedMotion } from '@/lib/motion'
-import { type Bucket, SortableBucketRow, BucketRowContent, BucketRowOverlay } from '@/features/buckets/BucketRow'
+import {
+  type Bucket,
+  SortableBucketRow,
+  BucketRowContent,
+  BucketRowOverlay,
+  BucketHoleBackdrop,
+} from '@/features/buckets/BucketRow'
+import { bucketRowHoleClass } from '@/features/buckets/bucketHole'
 
 type Props = {
   /** Buckets in display sections. Without real groups: one Ungrouped section. */
@@ -335,8 +342,12 @@ export default function SortableBucketList({
     const total = sectionTotal(section)
     return bucketGroupSummary(
       section.buckets.length,
-      total > 0 ? formatMoney(total) : null,
+      total !== 0 ? formatMoney(total) : null,
     )
+  }
+
+  function hasNegativeBucket(section: BucketSection): boolean {
+    return section.buckets.some((b) => Number(b.allocated_amount) < 0)
   }
 
   function renderHeader(
@@ -353,6 +364,8 @@ export default function SortableBucketList({
         isUngrouped={section.isUngrouped}
         collapsed={section.collapsed}
         summary={summaryFor(section)}
+        summaryNegative={sectionTotal(section) < 0}
+        hasHiddenHole={section.collapsed && hasNegativeBucket(section)}
         isFirst={sectionIndex === 0}
         isLast={sectionIndex === sections.length - 1}
         manualShiftY={
@@ -418,8 +431,13 @@ export default function SortableBucketList({
               key={bucket.id}
               data-flip-id={bucket.id}
               data-section-key={item.sectionKey}
-              className={'flex min-w-0 items-center gap-1 px-2 py-1 ' + (item.card ?? '')}
+              className={
+                'flex min-w-0 items-center gap-1 px-2 py-1 ' +
+                (item.card ?? '') +
+                bucketRowHoleClass(bucket)
+              }
             >
+              <BucketHoleBackdrop bucket={bucket} />
               <BucketRowContent
                 bucket={bucket}
                 onRemoveFromGroup={removeFor(bucket.id, item.sectionKey)}
@@ -530,6 +548,8 @@ export default function SortableBucketList({
             name={manualDragSection.name}
             isUngrouped={manualDragSection.isUngrouped}
             summary={summaryFor(manualDragSection)}
+            summaryNegative={sectionTotal(manualDragSection) < 0}
+            hasHiddenHole={hasNegativeBucket(manualDragSection)}
           />
         </div>
       ) : null}

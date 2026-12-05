@@ -171,8 +171,26 @@ statement nets to zero: cash and debt fall together.
 - Every dollar spent has to come from somewhere — user decides which bucket absorbs it
 
 **Set aside (manual):** All roles may move Unbucketed → bucket even when Unbucketed would go
-red. **Bucket → anything** still requires enough in the source bucket. **`give_money`**
-unchanged. Manual **Set aside** that crosses Unbucketed from ≥ 0 to negative uses a confirm
+red. **`give_money`** caps at Unbucketed minus the giver's overspent buckets (below).
+
+**Buckets below $0 (overspent):** A household bucket may go negative — bucket → Unbucketed
+or bucket → bucket, any adult role. Recording a spend bigger than the bucket puts the
+overspend on the bucket that paid (red row; a collapsed group holding it shows a pulsing
+red dot) instead of leaving it as red Unbucketed; the next Auto-bucket top-up
+(or a move) refills it. The Move sheet doesn't block or confirm — the line under Amount
+shows the bucket's resulting balance in red ("Groceries will be -$20."); tapping an
+overspent bucket opens the sheet as a refill from Unbucketed (like an empty one), and the
+same line shows where the refill lands ("Fun will be $10.", red while still below $0). **Kids' buckets
+keep a $0 floor** for every caller (`move_money`): a kid's Unbucketed counts their buckets
+and is what they can Give, so an overdrawn kid bucket would let them give away money that
+isn't there; a bucket below $0 also can't be reassigned to a kid (trigger). The ledger
+identity is unchanged: an overspent bucket's shortfall sits in Unbucketed as its
+counterweight. That counterweight isn't cash, so **Give** only allows Unbucketed minus the
+giver's overspent buckets (`member_overspent`; both Give sheets use the same limit and
+add "$40 covers overspent buckets." to their limit line).
+Deleting a negative bucket first settles it from Unbucketed (a History row).
+Top-up rules fill to target from below zero; save-off never sweeps a bucket at or below
+its keep amount. Manual **Set aside** that crosses Unbucketed from ≥ 0 to negative uses a confirm
 sheet; automatic **Auto-bucket** runs do not. See [docs/AUTO_ORGANIZE.md](./docs/AUTO_ORGANIZE.md).
 
 ---
@@ -184,7 +202,8 @@ sheet; automatic **Auto-bucket** runs do not. See [docs/AUTO_ORGANIZE.md](./docs
 - **Kid** creates and manages only their own buckets (hidden from the shared-balance Buckets tab); moves
   money between their unbucketed cash and their own buckets only
 - See [README.md § Implementation status](./README.md) for what is shipped on `main`
-- No targets — just current allocated amounts
+- No targets — just current allocated amounts (a household bucket may be below $0 —
+  overspent until refilled; see Balance Model)
 - Buckets start at zero and are funded by moving money from unbucketed cash or via a send from another member
 
 ---
@@ -239,6 +258,11 @@ sheet; automatic **Auto-bucket** runs do not. See [docs/AUTO_ORGANIZE.md](./docs
 
 ### Buckets tab
 - Bucket list with allocated amounts per bucket (shared balance: shared set, per-person sort order)
+- **Overspent bucket** (household bucket below $0): the whole row turns red with a slow
+  pulsing glow (steady under reduced motion); a collapsed group holding one shows a pulsing
+  red dot by its summary (the summary amount is red only when the group's total is). The Unbucketed math lists **Overspent buckets** as a red
+  `+` row apart from **In buckets** — the shortfall sits in Unbucketed until refilled,
+  so Unbucketed can exceed the total balance.
 - **Unbucketed card** when at least one money source exists: green if ≥ 0, red if < 0
   (red = rebalance signal — cash dropped but bucket labels did not). Info icon opens guidance sheet.
 - **No money sources (shared balance):** “Add a money source” CTA instead of the Unbucketed card —
@@ -255,7 +279,8 @@ Two different situations — do not conflate them in UX or docs.
 **1. Budgeting gap (normal, user-facing)**  
 Bank or manual pool balance changed; bucket labels did not. Buckets shows negative Unbucketed
 (when money sources exist). The user fixes it with bucket moves. No extra
-“integrity” modal. With no money sources, Buckets shows the add-a-money-source CTA instead.
+“integrity” modal. Recording a spend bigger than its bucket leaves that bucket below $0
+(red) instead — the same gap, shown where it happened; a move or Auto-bucket top-up fills it. With no money sources, Buckets shows the add-a-money-source CTA instead.
 
 **2. System ledger gap (abnormal, operator-facing)**  
 Stored cash, allocations, and per-member math no longer form one consistent

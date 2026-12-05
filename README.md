@@ -102,7 +102,8 @@ Regenerate after significant UI changes ([docs/MAINTENANCE.md § PWA assets](./d
   Sign in with email or Google, with Apple ready to enable ([docs/OAUTH_SIGN_IN.md](./docs/OAUTH_SIGN_IN.md)),
   a 4-digit PIN on shared devices, or Face ID / Touch ID passkeys.
 - **Move and give money** — set aside from Unbucketed, cover spends, give to kids; History
-  with pagination and notes.
+  with pagination and notes. A spend bigger than its bucket takes the bucket below $0,
+  shown red until it is refilled (kids' buckets stop at $0).
 - **Read-only bank link** — SimpleFIN Bridge (user-controlled, read-only), manual money sources and card balances for onboarding; provider-swappable design ([docs/BANK_PROVIDERS.md](./docs/BANK_PROVIDERS.md)).
 - **Bucket groups and hidden amounts** — organize buckets into groups, and hide every
   amount on screen with a hold-to-peek button.

@@ -4,6 +4,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { APP_POPOVER_Z_INDEX } from '@/components/layout/navLayout'
 import DragHandle from '@/components/ui/DragHandle'
 import {
+  BUCKET_GROUP_HAS_OVERSPENT_SR,
   BUCKET_GROUP_UNGROUPED,
   BUCKET_GROUP_UNNAMED,
 } from '@/lib/brand'
@@ -18,6 +19,11 @@ type Props = {
   collapsed: boolean
   /** Pre-formatted "3 buckets · $400" (respects Hide amounts). */
   summary: string
+  /** The group's total is below $0: the summary amount reads red. */
+  summaryNegative?: boolean
+  /** A bucket inside is below $0 and hidden (collapsed): a pulsing red dot
+   *  marks the group, so the overspend still shows. */
+  hasHiddenHole?: boolean
   isFirst: boolean
   isLast: boolean
   /** Vertical shift while a bucket row is long-press dragged past this header. */
@@ -87,6 +93,8 @@ function HeaderRow({
   isUngrouped,
   collapsed,
   summary,
+  summaryNegative = false,
+  hasHiddenHole = false,
   isFirst,
   isLast,
   onToggle,
@@ -169,9 +177,11 @@ function HeaderRow({
           />
         </svg>
       </div>
-      <span className="shrink-0 pr-1 text-xs tabular-nums text-zinc-500">
-        {summary}
-      </span>
+      <GroupSummary
+        summary={summary}
+        negative={summaryNegative}
+        hole={hasHiddenHole}
+      />
       <ReorderMenu
         ariaLabel="Group options"
         isFirst={isFirst}
@@ -319,10 +329,14 @@ export function BucketGroupHeaderOverlay({
   name,
   isUngrouped,
   summary,
+  summaryNegative = false,
+  hasHiddenHole = false,
 }: {
   name: string | null
   isUngrouped: boolean
   summary: string
+  summaryNegative?: boolean
+  hasHiddenHole?: boolean
 }) {
   const label = isUngrouped
     ? BUCKET_GROUP_UNGROUPED
@@ -337,10 +351,41 @@ export function BucketGroupHeaderOverlay({
       <span className="min-w-0 flex-1 truncate px-1.5 text-sm font-semibold text-zinc-300">
         {label}
       </span>
-      <span className="shrink-0 pr-1 text-xs tabular-nums text-zinc-500">
-        {summary}
-      </span>
+      <GroupSummary
+        summary={summary}
+        negative={summaryNegative}
+        hole={hasHiddenHole}
+      />
       <div className="h-8 w-8 shrink-0" aria-hidden="true" />
     </div>
+  )
+}
+
+/** "3 buckets · $400" beside a group heading, with a red dot for a hidden hole. */
+function GroupSummary({
+  summary,
+  negative,
+  hole,
+}: {
+  summary: string
+  negative: boolean
+  hole: boolean
+}) {
+  return (
+    <span
+      className={
+        'flex shrink-0 items-center gap-1.5 pr-1 text-xs tabular-nums ' +
+        (negative ? 'font-semibold text-red-500' : 'text-zinc-500')
+      }
+    >
+      {hole && (
+        <span
+          role="img"
+          aria-label={BUCKET_GROUP_HAS_OVERSPENT_SR}
+          className="bucket-hole-pulse h-2 w-2 shrink-0 rounded-full bg-red-500 shadow-[0_0_6px_rgb(251,44,54)]"
+        />
+      )}
+      {summary}
+    </span>
   )
 }

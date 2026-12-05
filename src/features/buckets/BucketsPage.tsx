@@ -20,6 +20,7 @@ import {
   bucketsDeleteBucketConfirm,
   bucketsDeleteBucketSheetBody,
   bucketsDeleteBucketSheetTitle,
+  bucketsDeleteNegativeBucketSheetBody,
   BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_BODY,
   BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_CONFIRM_LABEL,
   BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_LOAD_FALLBACK,
@@ -45,6 +46,7 @@ import { useContentFade } from '@/hooks/useContentFade'
 import { BusyOverlay } from '@/components/ui/BusyOverlay'
 import { ClearableInput } from '@/components/ui/ClearableInput'
 import {
+  bucketOverspentTotal,
   childTotalBalance,
   type BucketsBalanceBreakdown,
 } from '@/lib/availableBalance'
@@ -982,7 +984,8 @@ export default function BucketsPage() {
         }
       }
 
-      if (Number(b.allocated_amount) > 0) {
+      // Money in it (or a shortfall, below $0) moves to Unbucketed: confirm.
+      if (Number(b.allocated_amount) !== 0) {
         setDeleteTarget(b)
         return
       }
@@ -1106,7 +1109,7 @@ export default function BucketsPage() {
   // the page matches the header glow. Only adults with nothing set up at all
   // (no sources, nothing allocated) see the CTA.
   const hasAllocations =
-    balanceBreakdown.bucketAllocated > 0 || balanceBreakdown.childrenSetAside > 0
+    balanceBreakdown.bucketAllocated !== 0 || balanceBreakdown.childrenSetAside > 0
   const coachState = getOnboardingCoachState({
     hasMoneySources,
     bucketCount: buckets.length,
@@ -1141,6 +1144,7 @@ export default function BucketsPage() {
     bankAccountsCount,
     manualAccountsCount,
     childTotal,
+    bucketOverspent: isChild ? 0 : bucketOverspentTotal(buckets),
   }
   const heroTiles = !balanceUsesFallback
     ? floatHeroTiles(balanceBreakdown, breakdownOpts, formatMoney)
@@ -1502,6 +1506,7 @@ export default function BucketsPage() {
         open={moveBucketId !== null}
         buckets={buckets}
         float={float}
+        bucketsCanGoNegative={!isChild}
         initialBucketId={moveBucketId ?? ''}
         preferredIntent={movePreferredIntent}
         onClose={() => {
@@ -1559,11 +1564,15 @@ export default function BucketsPage() {
               ? BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_LOAD_FALLBACK
               : deleteHasAutoOrganizeRefs
                 ? BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_BODY
-                : bucketsDeleteBucketSheetBody(
-                    Number(deleteTarget.allocated_amount) > 0
-                      ? formatMoney(Number(deleteTarget.allocated_amount))
-                      : null,
-                  )
+                : Number(deleteTarget.allocated_amount) < 0
+                  ? bucketsDeleteNegativeBucketSheetBody(
+                      formatMoney(-Number(deleteTarget.allocated_amount)),
+                    )
+                  : bucketsDeleteBucketSheetBody(
+                      Number(deleteTarget.allocated_amount) > 0
+                        ? formatMoney(Number(deleteTarget.allocated_amount))
+                        : null,
+                    )
           }
           confirmLabel={
             deleteHasAutoOrganizeRefs

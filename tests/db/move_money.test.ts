@@ -171,24 +171,117 @@ describe('move_money RPC', () => {
     expect(await getBucketAllocation(svc, toId)).toBe(20)
   })
 
-  it('rejects insufficient funds in source bucket', async () => {
-    const family = await createAdminFamily('move-insufficient')
+  it('lets a household bucket go below zero into another bucket', async () => {
+    const family = await createAdminFamily('move-negative-bucket')
     const svc = serviceClient()
     const fromId = await insertBucket(svc, family.familyId, 'Small', null)
     const toId = await insertBucket(svc, family.familyId, 'Other', null)
     await setBucketAllocation(svc, fromId, 10)
 
     const admin = await userClient(family.adminEmail, family.adminPassword)
-    const { error } = await admin.rpc('move_money', {
-      p_from_bucket_id: fromId,
-      p_to_bucket_id: toId,
-      p_amount: 25,
+    await moveMoney(admin, { fromBucketId: fromId, toBucketId: toId, amount: 25 })
+
+    expect(await getBucketAllocation(svc, fromId)).toBe(-15)
+    expect(await getBucketAllocation(svc, toId)).toBe(25)
+  })
+
+  it('covers an overspend: bucket → Unbucketed below zero, snapshots signed', async () => {
+    const family = await createAdminFamily('move-negative-cover')
+    const member = await addMember(family.familyId, 'member', 'Partner')
+    const svc = serviceClient()
+    await svc.from('accounts').insert({
+      family_id: family.familyId,
+      owner_member_id: null,
+      teller_account_id: `test-${crypto.randomUUID()}`,
+      account_type: 'checking',
+      // Cash was 100 with 50 in Groceries; a 70 grocery run posted: Unbucketed -20.
+      current_balance: 30,
+    })
+    const groceries = await insertBucket(svc, family.familyId, 'Groceries', null, 50)
+    const memberClient = await userClient(member.email, member.password)
+    expect(await getFloatBalance(memberClient)).toBe(-20)
+
+    const txId = await moveMoney(memberClient, {
+      fromBucketId: groceries,
+      toBucketId: null,
+      amount: 70,
     })
 
-    expect(error).not.toBeNull()
+    expect(await getBucketAllocation(svc, groceries)).toBe(-20)
+    expect(await getFloatBalance(memberClient)).toBe(50)
+    const { data: tx } = await svc
+      .from('transactions')
+      .select(
+        'from_bucket_balance_before, from_bucket_balance_after, float_balance_before, float_balance_after',
+      )
+      .eq('id', txId)
+      .single()
+    expect(Number(tx?.from_bucket_balance_before)).toBe(50)
+    expect(Number(tx?.from_bucket_balance_after)).toBe(-20)
+    expect(Number(tx?.float_balance_before)).toBe(-20)
+    expect(Number(tx?.float_balance_after)).toBe(50)
+
+    // Already below zero: a further move still works and stays exact.
+    await moveMoney(memberClient, { fromBucketId: groceries, toBucketId: null, amount: 5 })
+    expect(await getBucketAllocation(svc, groceries)).toBe(-25)
+  })
+
+  it('child cannot take their own bucket below zero', async () => {
+    const family = await createAdminFamily('move-child-floor')
+    const child = await addMember(family.familyId, 'child', 'Casey')
+    const svc = serviceClient()
+    const kidBucket = await insertBucket(svc, family.familyId, 'Toys', child.memberId, 10)
+    const kidOther = await insertBucket(svc, family.familyId, 'Books', child.memberId)
+
+    const childClient = await userClient(child.email, child.password)
+    for (const toBucketId of [null, kidOther]) {
+      const { error } = await childClient.rpc('move_money', {
+        p_from_bucket_id: kidBucket,
+        p_to_bucket_id: toBucketId,
+        p_amount: 25,
+      })
+      expect(error?.message).toMatch(/insufficient funds/i)
+    }
+    expect(await getBucketAllocation(svc, kidBucket)).toBe(10)
+    expect(await getBucketAllocation(svc, kidOther)).toBe(0)
+  })
+
+  it('a bucket below zero cannot be handed to a kid', async () => {
+    const family = await createAdminFamily('move-negative-to-kid')
+    const child = await addMember(family.familyId, 'child', 'Jo')
+    const svc = serviceClient()
+    const fun = await insertBucket(svc, family.familyId, 'Fun', null)
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    await moveMoney(admin, { fromBucketId: fun, toBucketId: null, amount: 50 })
+    expect(await getBucketAllocation(svc, fun)).toBe(-50)
+
+    // Guarded by a trigger, so it holds even for the service role (no RLS).
+    for (const client of [admin, svc]) {
+      const { error } = await client
+        .from('buckets')
+        .update({ owner_member_id: child.memberId })
+        .eq('id', fun)
+      expect(error?.message).toMatch(/below zero cannot belong to a kid/i)
+    }
+    const { data } = await svc.from('buckets').select('owner_member_id').eq('id', fun).single()
+    expect(data?.owner_member_id).toBeNull()
+  })
+
+  it('an adult cannot take a kid bucket below zero either', async () => {
+    const family = await createAdminFamily('move-kid-floor-adult')
+    const child = await addMember(family.familyId, 'child', 'Robin')
+    const svc = serviceClient()
+    const kidBucket = await insertBucket(svc, family.familyId, 'Toys', child.memberId, 10)
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    const { error } = await admin.rpc('move_money', {
+      p_from_bucket_id: kidBucket,
+      p_to_bucket_id: null,
+      p_amount: 25,
+    })
     expect(error?.message).toMatch(/insufficient funds/i)
-    expect(await getBucketAllocation(svc, fromId)).toBe(10)
-    expect(await getBucketAllocation(svc, toId)).toBe(0)
+    expect(await getBucketAllocation(svc, kidBucket)).toBe(10)
   })
 
   it('child can move from unallocated to their own bucket', async () => {
