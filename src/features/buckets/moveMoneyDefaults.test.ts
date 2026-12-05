@@ -5,39 +5,29 @@ import {
 } from '@/features/buckets/moveMoneyDefaults'
 
 const BUCKET_A = 'bucket-a'
+const refill = { fromKey: FLOAT_ENDPOINT_KEY, toKey: BUCKET_A }
+const moveOut = { fromKey: BUCKET_A, toKey: FLOAT_ENDPOINT_KEY }
 
 describe('defaultMoveMoneyEndpoints', () => {
-  const balances = new Map([[BUCKET_A, 50]])
-
-  it('puts a zero tapped bucket in To when unallocated has funds', () => {
-    expect(
-      defaultMoveMoneyEndpoints(BUCKET_A, 100, new Map([[BUCKET_A, 0]])),
-    ).toEqual({
-      fromKey: FLOAT_ENDPOINT_KEY,
-      toKey: BUCKET_A,
-    })
+  it('opens a bucket with money as a move out of it', () => {
+    expect(defaultMoveMoneyEndpoints(BUCKET_A, new Map([[BUCKET_A, 50]]))).toEqual(
+      moveOut,
+    )
   })
 
-  it('puts zero unallocated in To when the tapped bucket has funds', () => {
-    expect(defaultMoveMoneyEndpoints(BUCKET_A, 0, balances)).toEqual({
-      fromKey: BUCKET_A,
-      toKey: FLOAT_ENDPOINT_KEY,
-    })
+  it('opens an empty bucket as a refill from Unbucketed', () => {
+    expect(defaultMoveMoneyEndpoints(BUCKET_A, new Map([[BUCKET_A, 0]]))).toEqual(
+      refill,
+    )
   })
 
-  it('keeps tapped bucket as From when both sides have money', () => {
-    expect(defaultMoveMoneyEndpoints(BUCKET_A, 25, balances)).toEqual({
-      fromKey: BUCKET_A,
-      toKey: FLOAT_ENDPOINT_KEY,
-    })
+  it('opens an overspent (negative) bucket as a refill from Unbucketed', () => {
+    expect(defaultMoveMoneyEndpoints(BUCKET_A, new Map([[BUCKET_A, -20]]))).toEqual(
+      refill,
+    )
   })
 
-  it('falls back to tapped bucket as From when both sides are zero', () => {
-    expect(
-      defaultMoveMoneyEndpoints(BUCKET_A, 0, new Map([[BUCKET_A, 0]])),
-    ).toEqual({
-      fromKey: BUCKET_A,
-      toKey: FLOAT_ENDPOINT_KEY,
-    })
+  it('treats an unknown bucket as empty', () => {
+    expect(defaultMoveMoneyEndpoints(BUCKET_A, new Map())).toEqual(refill)
   })
 })

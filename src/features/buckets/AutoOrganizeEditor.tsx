@@ -7,6 +7,7 @@ import { FieldLabel } from '@/components/ui/FieldLabel'
 import { ClearableInput } from '@/components/ui/ClearableInput'
 import {
   AUTO_ORGANIZE_AT_TARGET_LABEL,
+  AUTO_ORGANIZE_SAVEOFF_NOTHING_TO_SWEEP_LABEL,
   AUTO_ORGANIZE_DISCARD_BODY,
   AUTO_ORGANIZE_DISCARD_CANCEL,
   AUTO_ORGANIZE_DISCARD_CONFIRM,
@@ -798,10 +799,18 @@ export default function AutoOrganizeEditor({
                           {bucket.name}
                         </p>
                         <p className="truncate text-xs tabular-nums text-zinc-500">
-                          {formatMoney(balance)}
+                          <span className={balance < 0 ? 'text-red-500' : undefined}>
+                            {formatMoney(balance)}
+                          </span>
                           {showPreview ? (
                             move === 0 ? (
-                              <> · {AUTO_ORGANIZE_AT_TARGET_LABEL}</>
+                              <>
+                                {' '}
+                                ·{' '}
+                                {effectiveKind === 'save_off'
+                                  ? AUTO_ORGANIZE_SAVEOFF_NOTHING_TO_SWEEP_LABEL
+                                  : AUTO_ORGANIZE_AT_TARGET_LABEL}
+                              </>
                             ) : effectiveKind === 'top_up' ? (
                               <span className="font-medium text-emerald-300/90">
                                 {' '}

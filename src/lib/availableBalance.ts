@@ -48,6 +48,30 @@ export type BucketsBalanceBreakdown = {
   hasLinkedBank: boolean
 }
 
+/** How far below $0 these buckets are, in total (overspent buckets). */
+export function bucketOverspentTotal(
+  buckets: readonly { allocated_amount: string | number }[],
+): number {
+  return buckets.reduce(
+    (sum, b) => sum + Math.max(0, -Number(b.allocated_amount)),
+    0,
+  )
+}
+
+/**
+ * What Give may hand out: Unbucketed minus overspent buckets. An overspend's
+ * counterweight in Unbucketed isn't cash (`give_money` checks the same via
+ * `member_overspent`).
+ */
+export function giveableFloat(float: number, overspent: number): number {
+  return Math.round((float - overspent) * 100) / 100
+}
+
+/** The part of a positive Unbucketed that overspent buckets hold back from Give. */
+export function giveHeldBack(float: number, overspent: number): number {
+  return Math.min(overspent, Math.max(0, float))
+}
+
 /** Net gives for a child (positive when funded by family). */
 export function childFamilyFunding(breakdown: BucketsBalanceBreakdown): number {
   return breakdown.float + breakdown.bucketAllocated - breakdown.totalCash

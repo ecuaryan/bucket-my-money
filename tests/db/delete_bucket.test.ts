@@ -155,6 +155,43 @@ describe('delete_bucket', () => {
     })
   })
 
+  it('settles a negative bucket from Unbucketed in History before deleting it', async () => {
+    const family = await createAdminFamily('delete-bucket-negative')
+    const svc = serviceClient()
+    await svc.from('accounts').insert({
+      family_id: family.familyId,
+      owner_member_id: null,
+      teller_account_id: `test-${crypto.randomUUID()}`,
+      account_type: 'checking',
+      current_balance: 500,
+    })
+    const dining = await insertBucket(svc, family.familyId, 'Dining', null, -30)
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    expect(await getFloatBalance(admin)).toBe(530)
+
+    const { error } = await admin.rpc('delete_bucket', { p_bucket_id: dining })
+    expect(error).toBeNull()
+    expect(await getFloatBalance(admin)).toBe(500)
+
+    const { data: tx, error: txError } = await admin
+      .from(TRANSACTIONS_CLIENT)
+      .select('type, amount, from_bucket_id, to_bucket_id, from_bucket_name, to_bucket_name, note')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    expect(txError).toBeNull()
+    expect(tx).toMatchObject({
+      type: 'bucket_move',
+      amount: 30,
+      from_bucket_id: null,
+      to_bucket_id: null,
+      from_bucket_name: null,
+      to_bucket_name: 'Dining',
+      note: 'Bucket deleted',
+    })
+  })
+
   it('does not insert a reclaim row when deleting an empty bucket', async () => {
     const family = await createAdminFamily('delete-bucket-empty-no-tx')
     const svc = serviceClient()

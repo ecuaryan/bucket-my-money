@@ -1,6 +1,7 @@
 import {
   FLOAT_LABEL,
   FLOAT_MATH_BUCKETS_LABEL,
+  FLOAT_MATH_OVERSPENT_LABEL,
   FLOAT_MATH_CHILD_BUCKETS_LABEL,
   FLOAT_MATH_KIDS_LABEL,
   FLOAT_TILE_BALANCE_LABEL,
@@ -36,6 +37,9 @@ type BuildOpts = {
   bankAccountsCount: number
   manualAccountsCount: number
   childTotal: number
+  /** How far the household's buckets below $0 are short, as a positive number
+   *  (the hero math lists it apart from what buckets hold). */
+  bucketOverspent?: number
 }
 
 export function buildFloatLines(
@@ -113,12 +117,13 @@ export function buildFloatLines(
     })
   }
 
-  if (breakdown.bucketAllocated > 0) {
+  // Household buckets may be below $0; if they net below zero, the line adds.
+  if (breakdown.bucketAllocated !== 0) {
     lines.push({
       key: 'allocated',
       label: 'Allocated to buckets',
-      amount: breakdown.bucketAllocated,
-      kind: 'subtract',
+      amount: Math.abs(breakdown.bucketAllocated),
+      kind: breakdown.bucketAllocated > 0 ? 'subtract' : 'add',
     })
   }
 
@@ -223,7 +228,7 @@ export function formatBucketsHeaderSubtitle(
   formatMoney: (amount: number) => string,
 ): string {
   const count = `${bucketCount} bucket${bucketCount === 1 ? '' : 's'}`
-  if (bucketAllocated <= 0) return count
+  if (bucketAllocated === 0) return count
   return `${count} · ${formatMoney(bucketAllocated)} allocated`
 }
 
@@ -313,10 +318,13 @@ export type FloatMathRow = {
   key: string
   label: string
   value: string
-  /** `start` = the total, `minus` = taken out of it, `result` = Unbucketed. */
-  kind: 'start' | 'minus' | 'result'
+  /** `start` = the total, `minus` = taken out of it, `plus` = added back
+   *  (buckets netting below $0), `result` = Unbucketed. */
+  kind: 'start' | 'minus' | 'plus' | 'result'
   /** A per-kid line under "Set aside for kids". */
   indent?: boolean
+  /** Overspent buckets: red, like the buckets themselves. */
+  overspent?: boolean
   note?: string | null
 }
 
@@ -365,12 +373,26 @@ export function floatMathRows(
     value: formatMoney(breakdown.totalCash),
     kind: 'start',
   })
-  if (breakdown.bucketAllocated > 0) {
+  // Household buckets may be below $0. What buckets hold comes off; what the
+  // overspent ones are short adds back (so Unbucketed can exceed the total).
+  // `held` comes from the server's net total, so the rows always add up.
+  const overspent = Math.max(0, opts.bucketOverspent ?? 0)
+  const held = breakdown.bucketAllocated + overspent
+  if (held !== 0) {
     rows.push({
       key: 'buckets',
       label: FLOAT_MATH_BUCKETS_LABEL,
-      value: formatMoney(breakdown.bucketAllocated),
-      kind: 'minus',
+      value: formatMoney(Math.abs(held)),
+      kind: held > 0 ? 'minus' : 'plus',
+    })
+  }
+  if (overspent > 0) {
+    rows.push({
+      key: 'overspent',
+      label: FLOAT_MATH_OVERSPENT_LABEL,
+      value: formatMoney(overspent),
+      kind: 'plus',
+      overspent: true,
     })
   }
   // Every kid is listed, including one at $0 — a kid vanishing from the math

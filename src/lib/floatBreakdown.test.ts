@@ -349,6 +349,12 @@ describe('formatBucketsHeaderSubtitle', () => {
     expect(formatBucketsHeaderSubtitle(3, 0, fmt)).toBe('3 buckets')
   })
 
+  it('appends a net-negative total (buckets below $0)', () => {
+    expect(formatBucketsHeaderSubtitle(2, -20, fmt)).toBe(
+      '2 buckets · $-20.00 allocated',
+    )
+  })
+
   it('appends allocated total when positive', () => {
     expect(formatBucketsHeaderSubtitle(31, 50825.3, fmt)).toBe(
       '31 buckets · $50825.30 allocated',
@@ -470,6 +476,69 @@ describe('floatMathRows', () => {
     ])
     expect(rows?.find((r) => r.key === 'cards')?.note).toBe('after $40.00 pending payment')
     expect(rows?.filter((r) => r.indent).length).toBe(2)
+  })
+
+  it('lists overspent buckets apart: held comes off, the shortfall adds back', () => {
+    const rows = floatMathRows(
+      adultBreakdown({
+        totalCash: 1000,
+        bankCash: 1000,
+        // Groceries 300, Dining -20 → net 280.
+        bucketAllocated: 280,
+        childrenSetAside: 0,
+        children: [],
+        float: 720,
+      }),
+      { ...opts, bucketOverspent: 20 },
+      fmt,
+    )
+    expect(rows?.map((r) => [r.label, r.value, r.kind])).toEqual([
+      ['Total balance', '$1000.00', 'start'],
+      ['In buckets', '$300.00', 'minus'],
+      ['Overspent buckets', '$20.00', 'plus'],
+      ['Unbucketed', '$720.00', 'result'],
+    ])
+  })
+
+  it('shows only the overspent row when no bucket holds money', () => {
+    const rows = floatMathRows(
+      adultBreakdown({
+        totalCash: 1000,
+        bankCash: 1000,
+        bucketAllocated: -1,
+        childrenSetAside: 0,
+        children: [],
+        float: 1001,
+      }),
+      { ...opts, bucketOverspent: 1 },
+      fmt,
+    )
+    expect(rows?.map((r) => [r.label, r.value, r.kind])).toEqual([
+      ['Total balance', '$1000.00', 'start'],
+      ['Overspent buckets', '$1.00', 'plus'],
+      ['Unbucketed', '$1001.00', 'result'],
+    ])
+  })
+
+  it('adds buckets back when they net below $0, so the math still adds up', () => {
+    const rows = floatMathRows(
+      adultBreakdown({
+        totalCash: 100,
+        bankCash: 100,
+        bucketAllocated: -20,
+        childrenSetAside: 0,
+        children: [],
+        cardDebt: 0,
+        float: 120,
+      }),
+      opts,
+      fmt,
+    )
+    expect(rows?.map((r) => [r.label, r.value, r.kind])).toEqual([
+      ['Total balance', '$100.00', 'start'],
+      ['In buckets', '$20.00', 'plus'],
+      ['Unbucketed', '$120.00', 'result'],
+    ])
   })
 
   it('lists a kid with nothing set aside as $0 instead of dropping them', () => {

@@ -10,8 +10,11 @@ import { formatLoadErrorMessage, withAuthLockRetry } from '@/lib/authLockError'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 import {
+  bucketOverspentTotal,
   childTotalBalance,
   fetchBucketsBalanceBreakdown,
+  giveableFloat,
+  giveHeldBack,
   type BucketsBalanceBreakdown,
 } from '@/lib/availableBalance'
 import {
@@ -20,6 +23,8 @@ import {
   GIVE_LINKED_KID_TITLE,
   FLOAT_LABEL_LOWER,
   giveLinkedRecipientOption,
+  kidsGiveAvailableHint,
+  kidsGiveOverdraftMessage,
 } from '@/lib/brand'
 import { subscribeHouseholdRosterRefresh } from '@/lib/householdRosterRefresh'
 import { filterGiveRecipients, isLinkedChild } from '@/lib/giveRecipients'
@@ -58,6 +63,8 @@ export default function GivePage() {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [available, setAvailable] = useState<number | null>(null)
   useReportFloat(available)
+  // Overspent buckets: their counterweight in Unbucketed isn't money to give.
+  const [overspent, setOverspent] = useState(0)
   const [balanceBreakdown, setBalanceBreakdown] =
     useState<BucketsBalanceBreakdown | null>(null)
   const [balanceUsesFallback, setBalanceUsesFallback] = useState(false)
@@ -101,6 +108,7 @@ export default function GivePage() {
         setBalanceBreakdown(breakdown)
         setBalanceUsesFallback(usedFallback)
         setAvailable(breakdown.float)
+        setOverspent(bucketOverspentTotal(bucketsRes.data ?? []))
         setGiveEnabled(!usedFallback)
       })
     } catch (e) {
@@ -184,16 +192,20 @@ export default function GivePage() {
 
   const amount = parseFloat(amountStr)
   const amountValid = Number.isFinite(amount) && amount > 0
+  const giveable = available === null ? null : giveableFloat(available, overspent)
+  const heldBack = available === null ? 0 : giveHeldBack(available, overspent)
+  const heldBackLabel = heldBack > 0 ? formatMoney(heldBack) : null
   const overdraft =
-    amountValid && available !== null && amount > available
+    amountValid && giveable !== null && amount > giveable
+  // Cards can pull the pool negative — "up to −$400" is nonsense.
+  const giveableLabel = formatMoney(Math.max(0, giveable ?? 0))
   const overdraftMessage =
-    overdraft && available !== null
-      ? // Cards can pull the pool negative — "up to −$400" is nonsense.
-        `You can only give up to ${formatMoney(Math.max(0, available))}.`
+    overdraft && giveable !== null
+      ? kidsGiveOverdraftMessage(giveableLabel, heldBackLabel)
       : null
   const giveAvailableHint =
-    available !== null && !overdraft
-      ? `You have ${formatMoney(Math.max(0, available))} available to give.`
+    giveable !== null && !overdraft
+      ? kidsGiveAvailableHint(giveableLabel, heldBackLabel)
       : null
 
   async function onSubmit(e: FormEvent) {
@@ -305,7 +317,7 @@ export default function GivePage() {
         <p
           className={
             'mt-1 text-[32px] font-bold leading-[1.15] tracking-tight tabular-nums ' +
-            (available >= 0 ? 'text-emerald-300' : 'text-red-200')
+            (available >= 0 ? 'text-emerald-300' : 'text-red-500')
           }
         >
           {formatMoney(available)}

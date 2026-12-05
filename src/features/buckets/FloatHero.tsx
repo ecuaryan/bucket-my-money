@@ -56,7 +56,9 @@ function MathRows({ rows }: { rows: FloatMathRow[] }) {
               'flex items-baseline justify-between gap-4 tabular-nums ' +
               (row.kind === 'result'
                 ? 'mt-1.5 border-t border-white/10 pt-2 font-semibold text-zinc-100 '
-                : 'text-zinc-300 ') +
+                : row.overspent
+                  ? 'font-semibold text-red-500 '
+                  : 'text-zinc-300 ') +
               (row.indent ? 'pl-3 text-[12px] text-zinc-500' : '')
             }
           >
@@ -69,7 +71,13 @@ function MathRows({ rows }: { rows: FloatMathRow[] }) {
               ) : null}
             </dt>
             <dd className="shrink-0">
-              {row.kind === 'minus' ? '− ' : row.kind === 'result' ? '= ' : ''}
+              {row.kind === 'minus'
+                ? '− '
+                : row.kind === 'plus'
+                  ? '+ '
+                  : row.kind === 'result'
+                    ? '= '
+                    : ''}
               {row.value}
             </dd>
           </div>
@@ -161,7 +169,7 @@ export default function FloatHero({
       <p
         className={
           'mt-1 text-[32px] font-bold leading-[1.15] tracking-tight tabular-nums ' +
-          (negative ? 'text-red-200' : 'text-emerald-300')
+          (negative ? 'text-red-500' : 'text-emerald-300')
         }
       >
         {amount}

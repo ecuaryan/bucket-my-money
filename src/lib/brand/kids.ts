@@ -13,12 +13,23 @@ export function kidsGiveSheetTitle(kidName: string): string {
   return `Give to ${kidName}`
 }
 
-export function kidsGiveOverdraftMessage(availableLabel: string): string {
-  return `You can only give up to ${availableLabel}.`
+/** Appended when overspent buckets hold back part of Unbucketed from Give. */
+function heldBackClause(heldBackLabel: string | null): string {
+  return heldBackLabel ? ` ${heldBackLabel} covers overspent buckets.` : ''
 }
 
-export function kidsGiveAvailableHint(availableLabel: string): string {
-  return `You have ${availableLabel} available to give.`
+export function kidsGiveOverdraftMessage(
+  availableLabel: string,
+  heldBackLabel: string | null = null,
+): string {
+  return `You can only give up to ${availableLabel}.${heldBackClause(heldBackLabel)}`
+}
+
+export function kidsGiveAvailableHint(
+  availableLabel: string,
+  heldBackLabel: string | null = null,
+): string {
+  return `You have ${availableLabel} available to give.${heldBackClause(heldBackLabel)}`
 }
 
 export const KIDS_GIVE_SUBMIT = 'Give'

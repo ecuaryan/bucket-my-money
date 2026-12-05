@@ -520,3 +520,27 @@ html {
     animation-duration: 1ms;
   }
 }
+
+/*
+ * Buckets: a bucket below $0 is a hole to fill. Its row's red glow breathes
+ * slowly (opacity only, so it stays on the compositor). Steady, no pulse, when
+ * the user prefers reduced motion.
+ */
+@keyframes bucket-hole-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.bucket-hole-pulse {
+  animation: bucket-hole-pulse 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bucket-hole-pulse {
+    animation: none;
+    opacity: 1;
+  }
+}

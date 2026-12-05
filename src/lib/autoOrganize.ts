@@ -102,7 +102,6 @@ export function autoOrganizeLineMoveAtRun(
   const amount = Number(line.amount)
   if (!Number.isFinite(amount) || amount < 0) return 0
   if (kind === 'organize') return amount > 0 ? amount : 0
-  if (kind === 'top_up' && amount <= 0) return 0
   const balance = resolveAutoOrganizeLineBalance(line, balanceById)
   return computeLineMoveAmount(kind, amount, balance)
 }

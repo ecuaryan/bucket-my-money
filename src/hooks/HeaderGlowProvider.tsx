@@ -12,7 +12,7 @@ import { parseBreakdownRow } from '@/lib/availableBalance'
 import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
-const RED_GLOW_RGB = '248 113 113'
+const RED_GLOW_RGB = '231 0 11'
 const DEFAULT_GLOW_RGB = '52 211 153'
 // The header's glow is strongest near its top-left and fades out, so the
 // status bar (one flat color) takes roughly its average strength over black.

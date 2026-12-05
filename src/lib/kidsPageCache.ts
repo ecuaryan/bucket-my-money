@@ -17,6 +17,8 @@ export type KidsPageCache = {
   children: Member[]
   accounts: Account[]
   balanceBreakdown: BucketsBalanceBreakdown
+  /** Total below $0 across household buckets (limits Give). */
+  overspent?: number
   linkedChildIds: string[]
   savedAt: number
 }

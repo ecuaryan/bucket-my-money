@@ -21,8 +21,8 @@ export type MoveMoneyArgs = {
 
 /**
  * Atomic bucket move via the `move_money` Postgres function. Server
- * enforces auth, family scope, source-bucket balance, and the
- * conservation invariant. Returns the newly inserted transaction id.
+ * enforces auth, family scope, the $0 floor on kids' buckets (household
+ * buckets may go below $0), and the conservation invariant. Returns the newly inserted transaction id.
  */
 export async function moveMoney(args: MoveMoneyArgs): Promise<string> {
   // Cast: the Supabase type generator doesn't model nullability for
