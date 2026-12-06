@@ -47,6 +47,8 @@ import { clientRandomId } from '@/lib/clientRandomId'
 import KidAccountAssignment from '@/features/admin/KidAccountAssignment'
 import { accountAssignmentChildId, isLinkedAccount } from '@/lib/accounts'
 import type { Database } from '@/types/database'
+import { useDemoTapHint } from '@/features/demo/useDemoTapHint'
+import { IS_DEMO } from '@/lib/demoMode'
 
 type LinkedAccount = Database['public']['Tables']['accounts']['Row']
 
@@ -108,6 +110,7 @@ export default function MembersSection({
   memberRolesById = new Map(),
   onLinkedAccountsChanged,
 }: MembersSectionProps) {
+  const demoTap = useDemoTapHint()
   const auth = useAuth()
   const selfMemberId =
     auth.status === 'signedIn' ? auth.member?.id ?? null : null
@@ -442,6 +445,7 @@ export default function MembersSection({
     <BusyOverlay busy={sectionBusy} label="Saving…">
     <section aria-label="Household members" className="space-y-3">
       <h2 className="text-base font-semibold">{ADMIN_HOUSEHOLD_MEMBERS_TITLE}</h2>
+      {demoTap.hint}
 
       {loadError && (
         <div className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30">
@@ -490,7 +494,10 @@ export default function MembersSection({
           <li>
             <button
               type="button"
-              onClick={openAddSheet}
+              onClick={(e) => {
+                if (demoTap.blocked(e.currentTarget)) return
+                openAddSheet()
+              }}
               className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-emerald-400 transition hover:bg-zinc-800/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
             >
               <span aria-hidden="true" className="text-base leading-none">+</span>
@@ -593,7 +600,7 @@ export default function MembersSection({
 
             <div className="flex flex-wrap gap-2">
               {/* Only the owner changes the owner's PIN (set-pin enforces it too). */}
-              {!openMember.is_account_owner || openMember.id === selfMemberId ? (
+              {!IS_DEMO && (!openMember.is_account_owner || openMember.id === selfMemberId) ? (
                 <button
                   type="button"
                   onClick={() => openPinSheet(openMember)}
@@ -602,7 +609,7 @@ export default function MembersSection({
                   {openMember.pin_set_at ? 'Reset PIN' : 'Set PIN'}
                 </button>
               ) : null}
-              {openMember.pin_locked ? (
+              {openMember.pin_locked && !IS_DEMO ? (
                 <button
                   type="button"
                   onClick={() => void onClearLockout(openMember)}
@@ -629,7 +636,10 @@ export default function MembersSection({
               {!openMember.is_account_owner && openMember.id !== selfMemberId ? (
                 <button
                   type="button"
-                  onClick={() => openRemoveConfirm(openMember)}
+                  onClick={(e) => {
+                    if (demoTap.blocked(e.currentTarget)) return
+                    openRemoveConfirm(openMember)
+                  }}
                   className="flex-1 rounded-lg py-2.5 text-sm font-semibold text-red-300 ring-1 ring-inset ring-red-500/30 transition hover:bg-red-500/10"
                 >
                   Remove

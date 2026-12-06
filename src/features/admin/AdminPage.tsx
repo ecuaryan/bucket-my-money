@@ -86,6 +86,8 @@ import {
   type AdminPageTab,
 } from '@/lib/adminPageTabs'
 import type { Database } from '@/types/database'
+import { useDemoTapHint } from '@/features/demo/useDemoTapHint'
+import { IS_DEMO } from '@/lib/demoMode'
 
 type Account = Database['public']['Tables']['accounts']['Row']
 
@@ -110,6 +112,7 @@ function formatLastSynced(iso: string | null): string {
 }
 
 export default function AdminPage() {
+  const demoTap = useDemoTapHint()
   const { formatMoney } = useHideAmounts()
   const auth = useAuth()
   const member = auth.status === 'signedIn' ? auth.member : null
@@ -559,6 +562,7 @@ export default function AdminPage() {
         <div className="mb-3 flex items-start justify-end gap-3">
           <h2 className="sr-only">{ADMIN_MONEY_SOURCES_SECTION_TITLE}</h2>
           <div ref={addSourceMenuRef} className="relative shrink-0">
+            {demoTap.hint}
             <button
               type="button"
               onClick={() => setAddSourceOpen((v) => !v)}
@@ -571,7 +575,8 @@ export default function AdminPage() {
                 <button
                   type="button"
                   className="block w-full whitespace-nowrap px-3 py-2 text-left text-sm text-zinc-200 hover:bg-zinc-800"
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (demoTap.blocked(e.currentTarget)) return
                     setAddSourceOpen(false)
                     setSimpleFinDialogOpen(true)
                   }}
@@ -875,7 +880,7 @@ export default function AdminPage() {
               memberRolesById={memberRolesById}
               onLinkedAccountsChanged={() => void loadAccounts()}
             />
-            <FamilyJoinSection />
+            {IS_DEMO ? null : <FamilyJoinSection />}
           </div>
         ) : null}
       </div>

@@ -121,6 +121,11 @@ describe('client error reports', () => {
     expect(all[0]).toMatchObject({ count: 2, route: 'other', app_version: null }) // the first report's
   })
 
+  it('keeps the demo route', async () => {
+    await report({ p_message: 'Broke', p_route: '/demo' })
+    expect((await rows())[0]).toMatchObject({ route: '/demo' })
+  })
+
   it('a short message never mangles the stack', async () => {
     const stack = 'Error: x\n    at fix (https://app.test/assets/index-B3x9.js:1:2)'
     await report({ p_kind: 'render', p_message: 'x', p_stack: stack })

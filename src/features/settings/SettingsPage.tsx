@@ -6,6 +6,7 @@ import AccountSettingsCard from '@/features/settings/AccountSettingsCard'
 import BiometricSettingsCard from '@/features/settings/BiometricSettingsCard'
 import PinSettingsCard from '@/features/settings/PinSettingsCard'
 import { SETTINGS_PAGE_TITLE } from '@/lib/brand'
+import { IS_DEMO } from '@/lib/demoMode'
 
 export default function SettingsPage() {
   return (
@@ -22,9 +23,14 @@ export default function SettingsPage() {
 
       <AccountSettingsCard />
 
-      <PinSettingsCard />
+      {/* A demo never signs back in, so device sign-in settings don't apply. */}
+      {IS_DEMO ? null : (
+        <>
+          <PinSettingsCard />
 
-      <BiometricSettingsCard />
+          <BiometricSettingsCard />
+        </>
+      )}
 
       <AppVersionFooter />
     </div>

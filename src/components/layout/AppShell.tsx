@@ -4,7 +4,10 @@ import { BrandLogo } from '@/components/BrandLogo'
 import BottomNav from '@/components/layout/BottomNav'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import SignOutIcon from '@/components/ui/SignOutIcon'
+import DemoHeaderActions from '@/features/demo/DemoHeaderActions'
+import { IS_DEMO } from '@/lib/demoMode'
 import {
+  DEMO_BADGE_LABEL,
   HEADER_SIGN_OUT_LABEL,
   HEADER_SIGNING_OUT_LABEL,
   NAV_BUCKETS_LABEL,
@@ -151,21 +154,30 @@ function AppShellLayout() {
           >
             <BrandLogo size={34} className="shrink-0" />
             <span className="truncate text-sm font-medium">{memberDisplayName}</span>
+            {IS_DEMO ? (
+              <span className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-300 ring-1 ring-inset ring-amber-500/30">
+                {DEMO_BADGE_LABEL}
+              </span>
+            ) : null}
           </NavLink>
-          <button
-            type="button"
-            onClick={onSignOut}
-            disabled={signingOut}
-            aria-label={signingOut ? HEADER_SIGNING_OUT_LABEL : HEADER_SIGN_OUT_LABEL}
-            title={HEADER_SIGN_OUT_LABEL}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-zinc-300 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {signingOut ? (
-              <LoadingSpinner className="h-5 w-5" />
-            ) : (
-              <SignOutIcon className="h-5 w-5" />
-            )}
-          </button>
+          {IS_DEMO ? (
+            <DemoHeaderActions />
+          ) : (
+            <button
+              type="button"
+              onClick={onSignOut}
+              disabled={signingOut}
+              aria-label={signingOut ? HEADER_SIGNING_OUT_LABEL : HEADER_SIGN_OUT_LABEL}
+              title={HEADER_SIGN_OUT_LABEL}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-zinc-300 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {signingOut ? (
+                <LoadingSpinner className="h-5 w-5" />
+              ) : (
+                <SignOutIcon className="h-5 w-5" />
+              )}
+            </button>
+          )}
         </div>
       </header>
 

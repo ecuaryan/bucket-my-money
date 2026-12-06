@@ -9,6 +9,7 @@ import {
 import { markAutoSignOut } from '@/lib/autoSignOut'
 import { runExpiredBackgroundCleanup } from '@/lib/backgroundSessionCleanup'
 import { useAuth } from '@/lib/auth'
+import { IS_DEMO } from '@/lib/demoMode'
 import { supabase } from '@/lib/supabase'
 
 /**
@@ -23,6 +24,8 @@ export function useBackgroundSignOut(): void {
   const hiddenAtRef = useRef<number | null>(null)
 
   useEffect(() => {
+    // A demo holds no real balances, and its anonymous visitor could not sign back in.
+    if (IS_DEMO) return
     if (auth.status !== 'signedIn') return
     if (auth.memberLoading) return
     if (auth.isPasswordRecovery) return
