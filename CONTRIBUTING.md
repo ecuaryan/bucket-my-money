@@ -32,6 +32,10 @@ the owner's go-ahead: open a PR only when the owner says to. Leave auto-merge of
 when the owner wants to try the preview before it ships, and merge by hand then.
 (The repo allows it under **Settings → General → Allow auto-merge**.)
 
+**Auto-fix is on by default too.** An agent working in the Claude Code desktop
+app turns on Auto-fix for its PR right after enabling auto-merge, so CI
+failures, merge conflicts and review comments get handled until it merges.
+
 ### Bump `package.json` version on every PR
 
 Each PR should increment the app semver in [`package.json`](./package.json)
