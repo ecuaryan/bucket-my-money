@@ -12,6 +12,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { publishableKey, secretKey } from '../_shared/keys.ts'
+import { demoDeniedResponse, isAnonymousUser } from '../_shared/demo.ts'
 import {
   isCashAccountType,
   isCreditCardAccountType,
@@ -69,6 +70,7 @@ Deno.serve(async (req: Request) => {
   if (userError || !user) {
     return jsonResponse({ error: 'Invalid or expired token' }, 401)
   }
+  if (isAnonymousUser(user)) return demoDeniedResponse()
 
   const { data: member } = await callerClient
     .from('family_members')

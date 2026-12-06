@@ -42,6 +42,11 @@ Entry point for AI coding agents (and humans) working in this repo.
     `src/lib/planMath.ts` (BigInt cents + basis points, shared vectors with SQL),
     UI in `src/features/plan/`, and the planned link that feeds one Auto-bucket rule.
 
+12. **[docs/DEMO.md](./docs/DEMO.md)** — **Try the demo**: per-visitor anonymous
+    households (`start_demo` / `end_demo`, `families.demo_expires_at`), the seed,
+    and the abuse/cost guards. A change that breaks the seed fails
+    `tests/db/demo.test.ts`; update the seed with it.
+
 ## Operating principles for this codebase
 
 - **Bump `package.json` version once per PR** (one step from current `main`; do

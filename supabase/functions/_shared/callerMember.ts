@@ -7,6 +7,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { publishableKey } from './keys.ts'
 import { jsonResponse } from './http.ts'
+import { demoDeniedResponse, isAnonymousUser } from './demo.ts'
 
 export type CallerMember = {
   id: string
@@ -41,6 +42,9 @@ export async function requireCallerMember(
     return {
       errorResponse: jsonResponse({ error: 'Invalid or expired token' }, 401),
     }
+  }
+  if (isAnonymousUser(user)) {
+    return { errorResponse: demoDeniedResponse() }
   }
 
   const { data: member } = await callerClient

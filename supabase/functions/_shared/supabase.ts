@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { publishableKey, secretKey } from './keys.ts'
+import { demoDeniedResponse, isAnonymousUser } from './demo.ts'
 
 export function serviceClient(): SupabaseClient {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -39,6 +40,9 @@ export async function requireAdmin(
         headers: { 'content-type': 'application/json' },
       }),
     }
+  }
+  if (isAnonymousUser(userData.user)) {
+    return { ok: false, response: demoDeniedResponse() }
   }
 
   const admin = serviceClient()
@@ -93,6 +97,9 @@ export async function requireMember(
         headers: { 'content-type': 'application/json' },
       }),
     }
+  }
+  if (isAnonymousUser(userData.user)) {
+    return { ok: false, response: demoDeniedResponse() }
   }
 
   const admin = serviceClient()

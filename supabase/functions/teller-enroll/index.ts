@@ -28,6 +28,7 @@ import {
 } from '../_shared/accountIdentity.ts'
 import { listAccountsWithBalances } from '../_shared/teller.ts'
 import { publishableKey, secretKey } from '../_shared/keys.ts'
+import { demoDeniedResponse, isAnonymousUser } from '../_shared/demo.ts'
 
 type EnrollRequest = {
   accessToken: string
@@ -136,6 +137,7 @@ Deno.serve(async (req: Request) => {
   if (userError || !user) {
     return jsonResponse({ error: 'Invalid or expired token' }, 401)
   }
+  if (isAnonymousUser(user)) return demoDeniedResponse()
 
   const { data: member, error: memberError } = await callerClient
     .from('family_members')

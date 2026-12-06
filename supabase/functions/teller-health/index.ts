@@ -18,6 +18,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { publishableKey } from '../_shared/keys.ts'
+import { demoDeniedResponse, isAnonymousUser } from '../_shared/demo.ts'
 
 const TELLER_PROBE_URL = 'https://teller.io/'
 const PROBE_TIMEOUT_MS = 8000
@@ -61,6 +62,7 @@ Deno.serve(async (req: Request) => {
   if (userError || !user) {
     return jsonResponse({ error: 'Invalid or expired token' }, 401)
   }
+  if (isAnonymousUser(user)) return demoDeniedResponse()
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS)

@@ -10,6 +10,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { publishableKey, secretKey } from '../_shared/keys.ts'
+import { demoDeniedResponse, isAnonymousUser } from '../_shared/demo.ts'
 import { listTransactions, TellerTimeoutError } from '../_shared/teller.ts'
 
 const BANK_TRANSACTIONS_DAYS = 14
@@ -72,6 +73,7 @@ Deno.serve(async (req: Request) => {
   if (userError || !user) {
     return jsonResponse({ error: 'Invalid or expired token' }, 401)
   }
+  if (isAnonymousUser(user)) return demoDeniedResponse()
 
   // Parse the body up front so the membership and account lookups below can run
   // concurrently — the account is fetched by id and family-scoped in code.
