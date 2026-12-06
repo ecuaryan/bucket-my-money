@@ -42,6 +42,11 @@ Entry point for AI coding agents (and humans) working in this repo.
     `src/lib/planMath.ts` (BigInt cents + basis points, shared vectors with SQL),
     UI in `src/features/plan/`, and the planned link that feeds one Auto-bucket rule.
 
+12. **[docs/DEMO.md](./docs/DEMO.md)** — **Try the demo**: per-visitor anonymous
+    households (`start_demo` / `end_demo`, `families.demo_expires_at`), the seed,
+    and the abuse/cost guards. A change that breaks the seed fails
+    `tests/db/demo.test.ts`; update the seed with it.
+
 ## Operating principles for this codebase
 
 - **Bump `package.json` version once per PR** (one step from current `main`; do
@@ -49,8 +54,10 @@ Entry point for AI coding agents (and humans) working in this repo.
   [CONTRIBUTING.md § Bump version](./CONTRIBUTING.md#bump-packagejson-version-on-every-pr).
 - **PR title includes the shipping version** — `v1.1.21: Short description`,
   matching the semver bumped in that PR (see CONTRIBUTING § Bump version).
-- **Auto-merge on by default.** Right after opening a PR, run
-  `gh pr merge --auto --squash --delete-branch`. Merging to `main` promotes to
+- **Auto-merge and Auto-fix on by default.** Right after opening a PR, run
+  `gh pr merge --auto --squash --delete-branch`, and turn on Auto-fix for the PR
+  when the agent runs in the Claude Code desktop app (it fixes CI failures,
+  conflicts and review comments until the PR merges). Merging to `main` promotes to
   production (Vercel + Deploy Supabase) once CI is green, so the human in the
   loop is the owner's go-ahead: open a PR only when the owner says to. Leave
   auto-merge off when the owner asks to try a preview first (see CONTRIBUTING

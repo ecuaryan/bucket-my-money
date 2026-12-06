@@ -446,6 +446,7 @@ export type Database = {
         Row: {
           auto_organize_run_hour: number
           created_at: string
+          demo_expires_at: string | null
           id: string
           join_code: string
           name: string
@@ -455,6 +456,7 @@ export type Database = {
         Insert: {
           auto_organize_run_hour?: number
           created_at?: string
+          demo_expires_at?: string | null
           id?: string
           join_code: string
           name: string
@@ -464,6 +466,7 @@ export type Database = {
         Update: {
           auto_organize_run_hour?: number
           created_at?: string
+          demo_expires_at?: string | null
           id?: string
           join_code?: string
           name?: string
@@ -1526,6 +1529,7 @@ export type Database = {
           id: string
         }[]
       }
+      cleanup_demo_households: { Args: never; Returns: undefined }
       cleanup_rate_limit_hits: { Args: never; Returns: number }
       client_extra_privileges: { Args: never; Returns: Json }
       client_float_balance_after: {
@@ -1544,6 +1548,7 @@ export type Database = {
         Returns: undefined
       }
       delete_plan_line: { Args: { p_line_id: string }; Returns: undefined }
+      end_demo: { Args: never; Returns: undefined }
       ensure_member_bucket_orders: { Args: never; Returns: undefined }
       family_linked_child_member_ids: { Args: never; Returns: string[] }
       format_auto_organize_day_of_month: {
@@ -1673,6 +1678,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      start_demo: { Args: { p_timezone?: string }; Returns: string }
       transaction_visible_to_caller: {
         Args: { p_transaction_id: string }
         Returns: boolean

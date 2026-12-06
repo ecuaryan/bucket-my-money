@@ -319,6 +319,7 @@ inserts, RPCs and Edge Functions are all covered, and an insert that crosses a
 limit rolls back whole with a user-facing message (SQLSTATE `54000`). Two
 inserts racing at the limit can both pass; that's fine for a runaway guard.
 The Plan's 300-line cap lives in its own RPCs ([docs/PLAN.md](./docs/PLAN.md)).
+Demo households get much lower caps and expire after 2 days ([docs/DEMO.md](./docs/DEMO.md)).
 Tests: `tests/db/household_limits.test.ts`.
 
 ---
