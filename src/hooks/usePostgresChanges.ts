@@ -4,6 +4,7 @@ import type {
   RealtimePostgresChangesPayload,
 } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { IS_DEMO } from '@/lib/demoMode'
 
 export type PostgresChangeSpec = {
   event: '*' | 'INSERT' | 'UPDATE' | 'DELETE'
@@ -35,6 +36,9 @@ export function usePostgresChanges(
   }, [onChange])
 
   useEffect(() => {
+    // A demo has one visitor, so nothing changes under it; skipping the socket
+    // keeps demos off the project's Realtime connection limit.
+    if (IS_DEMO) return
     if (!accessToken || !channelName || specs.length === 0) return
 
     let channel: RealtimeChannel | null = null

@@ -44,6 +44,8 @@ import { canReuseLoadedMember } from '@/lib/authSessionReuse'
 import { classifyMemberFetch, type MemberFetchOutcome } from '@/lib/memberFetch'
 import { promotePendingOAuth } from '@/lib/lastSignIn'
 import { bootstrapOAuthHousehold } from '@/lib/oauth'
+import { startDemoHousehold } from '@/lib/demo'
+import { IS_DEMO } from '@/lib/demoMode'
 import { getSignInPreference } from '@/lib/signInPreference'
 import { supabase } from '@/lib/supabase'
 import { withTimeout } from '@/lib/timeout'
@@ -284,6 +286,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ;({ outcome, home } = await fetchMemberBootstrap(session.user.id))
     }
 
+    // Demo tab, anonymous visitor with no household yet (first visit, or the
+    // old one expired): build one. A refusal (busy, throttled) is recorded for
+    // RequireAuth to show instead of the orphan notice.
+    if (
+      outcome.status === 'absent' &&
+      IS_DEMO &&
+      session.user.is_anonymous &&
+      (await startDemoHousehold())
+    ) {
+      ;({ outcome, home } = await fetchMemberBootstrap(session.user.id))
+    }
+
     // Stale result: while the lookup was in flight the session was signed out
     // (applySession(null) cleared the ref) or replaced by a newer one (which
     // owns its own fetch). Applying it now would put back a session the user no
@@ -354,6 +368,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       memberLoading: false,
       memberError: false,
     })
+    // A demo member must never become this device's sign-in shortcut.
+    if (IS_DEMO) return
     // Remember who used this device so the email/password page can offer their
     // fast options (PIN / biometric) next time, even without a join code.
     setDeviceMember({

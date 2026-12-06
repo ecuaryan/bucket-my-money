@@ -21,6 +21,32 @@ product because it *is* the product; the only thing to maintain is the seed.
 Isolation is the ordinary tenant model: each demo is its own `family_id`, so
 two visitors never see each other's data.
 
+## In the app
+
+`/demo` is the entry point (`src/features/demo/`, `src/lib/demoMode.ts`,
+`src/lib/demo.ts`). Demo mode is decided once per page load (`IS_DEMO`),
+before the Supabase client is created:
+
+- Opening `/demo` marks the tab as a demo tab (sessionStorage), so reloads
+  and in-app navigation stay in the demo. Leaving it clears the flag.
+- The demo session is kept in localStorage under its own key
+  (`bucketmymoney-demo-auth`), separate from a real sign-in, so a visitor who
+  comes back to `/demo` resumes their demo until it expires.
+- None of the real-session protections apply to a demo (it holds no real
+  data): no 60-second background sign-out, privacy shield, PIN gate, or
+  remembered device member.
+- No Realtime subscriptions (`usePostgresChanges`), so demos never use the
+  free tier's Realtime connections. Every screen still refreshes after its own
+  writes.
+- The header shows a **Demo** badge, **Start over** (confirm → `end_demo` →
+  a fresh demo) and **Sign up** (leaves the demo for `/login?signup=1`;
+  inside the marketing site's frame it opens in the whole window).
+- Controls the backend refuses explain themselves with a `TapHint`
+  (`useDemoTapHint`): linking a bank, adding or removing members. PIN, passkey
+  and join-a-household settings are hidden.
+- If the demo can't start (busy, throttled, offline) the page says why with
+  **Try again**.
+
 ## The seed
 
 Mirrors the marketing screenshots (`scripts/seed/pwaScreenshots.ts`,
@@ -59,4 +85,4 @@ CAPTCHA on sign-in (Cloudflare Turnstile is free).
 
 Anonymous sign-in is an Auth setting, not a migration: turn it on in the
 Supabase dashboard (Authentication → Sign In / Providers → Allow anonymous
-sign-ins) when the demo UI ships. Local dev has it on in `supabase/config.toml`.
+sign-ins) before the demo UI ships, or `/demo` shows "Couldn't start the demo." Local dev has it on in `supabase/config.toml`.

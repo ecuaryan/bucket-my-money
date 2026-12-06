@@ -15,6 +15,7 @@ const GivePage = lazy(() => import('@/features/give/GivePage'))
 const HistoryPage = lazy(() => import('@/features/history/HistoryPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
+const DemoPage = lazy(() => import('@/features/demo/DemoPage'))
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageFallback />}>{children}</Suspense>
@@ -46,6 +47,14 @@ export default function App() {
         element={
           <Lazy>
             <ResetPasswordPage />
+          </Lazy>
+        }
+      />
+      <Route
+        path="/demo"
+        element={
+          <Lazy>
+            <DemoPage />
           </Lazy>
         }
       />

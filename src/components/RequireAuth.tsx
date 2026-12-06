@@ -17,6 +17,8 @@ import { signedOutRedirectTarget } from '@/lib/authNavigation'
 import { HideAmountsProvider } from '@/lib/HideAmountsProvider'
 import { takeOrphanMemberNotice } from '@/lib/pinAuth'
 import { supabase } from '@/lib/supabase'
+import DemoUnavailable from '@/features/demo/DemoUnavailable'
+import { DEMO_PATH, IS_DEMO, useDemoStartError } from '@/lib/demoMode'
 
 function shouldShowSessionGate(
   status: ReturnType<typeof useAuth>['status'],
@@ -24,6 +26,8 @@ function shouldShowSessionGate(
 ): boolean {
   if (status === 'loading') return true
   if (status === 'signedIn' && memberLoading) return true
+  // The background lock guards real balances; a demo has none (demoMode.ts).
+  if (IS_DEMO) return false
   if (status === 'signedIn') {
     return (
       isAppBackgroundExpired() ||
@@ -45,7 +49,10 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     auth.status === 'signedIn' ? auth.memberLoading : false,
   )
 
+  const demoStartError = useDemoStartError()
+
   useEffect(() => {
+    if (IS_DEMO) return
     if (auth.status !== 'signedIn') return
     if (!isAppBackgroundExpired()) return
     runExpiredBackgroundCleanup()
@@ -55,6 +62,10 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
 
   if (showGate) {
     return <SessionGateShell />
+  }
+
+  if (auth.status === 'signedOut' && IS_DEMO) {
+    return <Navigate to={DEMO_PATH} replace />
   }
 
   if (auth.status === 'signedOut') {
@@ -72,6 +83,9 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
   ) {
     if (auth.memberError) {
       return <MemberLoadError />
+    }
+    if (IS_DEMO) {
+      return demoStartError ? <DemoUnavailable message={demoStartError} /> : <SessionGateShell />
     }
     return <OrphanMemberNotice />
   }
