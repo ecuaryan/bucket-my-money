@@ -89,13 +89,20 @@ as $$
     from tx
    where (
           tx.role = 'admin'
-          and (tx.type = 'give' or not tx.child_internal)
+          and (
+            tx.type = 'give'
+            or (tx.type = 'bucket_move' and not tx.child_internal)
+          )
         )
       or (
           tx.role = 'member'
           and (
             tx.type = 'give'
-            or (not tx.child_internal and tx.adult_buckets)
+            or (
+              tx.type = 'bucket_move'
+              and not tx.child_internal
+              and tx.adult_buckets
+            )
           )
         )
       or (tx.role = 'child' and tx.child_party);
