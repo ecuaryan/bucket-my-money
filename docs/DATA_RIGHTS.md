@@ -52,6 +52,19 @@ right away as a new household.
 row and their login. History keeps the `*_name` snapshots; member ids on
 those rows go null, the same as when an admin removes someone.
 
+Buckets and Auto-bucket rules the leaver owns move to the shared pool
+(`owner_member_id` null) first. The app files adults' buckets under the pool
+already, but older data or a direct API write can leave one owned by an
+adult, and `member_float` counts it as pool money either way, so the move
+changes no balance. Cascading them away instead would drop money into
+Unbucketed with no history row, and a pool rule line pointing at one
+(`auto_organize_lines.bucket_id` is `ON DELETE RESTRICT`) would make the leave
+fail. A bucket whose name the pool already uses gets the leaver's name
+appended (`_pool_bucket_name`).
+
+The `remove-member` Edge Function (an admin removing someone) still cascades
+an adult's own buckets and can hit the same `RESTRICT`; not fixed yet.
+
 ## Fresh sign-in
 
 Both deletes require a sign-in in the last 10 minutes

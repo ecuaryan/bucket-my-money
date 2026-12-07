@@ -127,7 +127,48 @@ grant execute on function public.delete_household() to authenticated;
 -- ---------------------------------------------------------------------
 -- 4. leave_household(): any adult but the account owner, fresh sign-in.
 --    Transactions keep their *_name snapshots; their member ids go null.
+--
+--    The app files adults' buckets under the shared pool (owner null), but
+--    an adult can still own buckets and rules (older data, direct API).
+--    member_float already counts those buckets as shared-pool money, so they
+--    go to the pool instead of cascading away with the member row: no money
+--    moves, nothing is lost, and a pool rule line pointing at one of them
+--    (auto_organize_lines.bucket_id is ON DELETE RESTRICT) can't block the
+--    leave. A bucket whose name the pool already uses gets the leaver's name
+--    appended (buckets_family_owner_name_key).
 -- ---------------------------------------------------------------------
+create or replace function public._pool_bucket_name(
+  p_family_id uuid,
+  p_name text,
+  p_member_name text
+)
+returns text
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_suffix text;
+  v_candidate text := p_name;
+  n int := 1;
+begin
+  while exists (
+    select 1 from public.buckets b
+     where b.family_id = p_family_id
+       and b.owner_member_id is null
+       and lower(btrim(b.name)) = lower(btrim(v_candidate))
+  ) loop
+    v_suffix := ' (' || left(btrim(p_member_name), 20)
+                || case when n > 1 then ' ' || n else '' end || ')';
+    v_candidate := left(btrim(p_name), 40 - char_length(v_suffix)) || v_suffix;
+    n := n + 1;
+  end loop;
+  return v_candidate;
+end;
+$$;
+
+revoke all on function public._pool_bucket_name(uuid, text, text) from public, anon, authenticated;
+
 create or replace function public.leave_household()
 returns void
 language plpgsql
@@ -137,6 +178,7 @@ as $$
 declare
   uid uuid := auth.uid();
   v_member public.family_members%rowtype;
+  v_bucket record;
 begin
   if uid is null then
     raise exception 'Not signed in' using errcode = '42501';
@@ -157,6 +199,20 @@ begin
   if not public._signed_in_recently(auth.jwt()) then
     raise exception 'Sign in again to continue' using errcode = '28000';
   end if;
+
+  for v_bucket in
+    select b.id, b.name from public.buckets b
+     where b.owner_member_id = v_member.id
+     order by b.created_at
+  loop
+    update public.buckets
+       set owner_member_id = null,
+           name = public._pool_bucket_name(v_member.family_id, v_bucket.name, v_member.name)
+     where id = v_bucket.id;
+  end loop;
+  update public.auto_organizes
+     set owner_member_id = null
+   where owner_member_id = v_member.id;
 
   delete from public.family_members where id = v_member.id;
   delete from auth.users where id = uid;

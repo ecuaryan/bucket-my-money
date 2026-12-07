@@ -16,7 +16,7 @@ export const DELETE_HOUSEHOLD_BUSY = 'Deleting…'
 export const LEAVE_HOUSEHOLD_LABEL = 'Leave household'
 export const LEAVE_HOUSEHOLD_CONFIRM_TITLE = 'Leave this household?'
 export const LEAVE_HOUSEHOLD_CONFIRM_BODY =
-  'Your sign-in is deleted. The household’s buckets and history stay.'
+  'Your sign-in is deleted. Your buckets and history stay with the household.'
 export const LEAVE_HOUSEHOLD_CONFIRM = 'Leave'
 export const LEAVE_HOUSEHOLD_BUSY = 'Leaving…'
 

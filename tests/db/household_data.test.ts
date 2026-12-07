@@ -255,6 +255,52 @@ describe('leave_household', () => {
     expect(await rowCount('simplefin_connections', 'family_id', h.family.familyId)).toBe(1)
   })
 
+  it('moves a leaver’s own buckets and rules to the pool: no money moves and a pool rule line can’t block it', async () => {
+    const h = await household('leave-owned')
+    const svc = serviceClient()
+    // An adult-owned bucket (older data / direct API) whose name the pool already uses.
+    await insertBucket(svc, h.family.familyId, 'Vacation', null, 0)
+    const owned = await insertBucket(svc, h.family.familyId, 'Vacation', h.shared.memberId, 75)
+    const { data: poolRule, error: poolRuleError } = await svc
+      .from('auto_organizes')
+      .insert({ family_id: h.family.familyId, name: 'Payday', auto_organize_type: 'manual', auto_organize_kind: 'organize' })
+      .select('id')
+      .single()
+    if (poolRuleError) throw poolRuleError
+    // auto_organize_lines.bucket_id is ON DELETE RESTRICT.
+    const { error: lineError } = await svc
+      .from('auto_organize_lines')
+      .insert({ auto_organize_id: poolRule.id, bucket_id: owned, amount: 10, sort_order: 0 })
+    if (lineError) throw lineError
+    const { data: ownRule, error: ownRuleError } = await svc
+      .from('auto_organizes')
+      .insert({
+        family_id: h.family.familyId,
+        name: 'Mine',
+        auto_organize_type: 'manual',
+        auto_organize_kind: 'organize',
+        owner_member_id: h.shared.memberId,
+      })
+      .select('id')
+      .single()
+    if (ownRuleError) throw ownRuleError
+
+    const before = await h.owner.rpc('get_float_balance')
+    expect(before.error).toBeNull()
+
+    const shared = await userClient(h.shared.email, h.shared.password)
+    expect((await shared.rpc('leave_household')).error).toBeNull()
+
+    const { data: bucket } = await svc.from('buckets').select('owner_member_id, name, allocated_amount').eq('id', owned).single()
+    expect(bucket).toEqual({ owner_member_id: null, name: 'Vacation (Shared leave-owned)', allocated_amount: 75 })
+    const { data: rule } = await svc.from('auto_organizes').select('owner_member_id').eq('id', ownRule.id).single()
+    expect(rule?.owner_member_id).toBeNull()
+    expect(await rowCount('family_members', 'id', h.shared.memberId)).toBe(0)
+
+    const after = await h.owner.rpc('get_float_balance')
+    expect(after.data).toBe(before.data)
+  })
+
   it('a co-admin can leave; the account owner and kids cannot', async () => {
     const h = await household('leave-roles')
     const kid = await userClient(h.kid.email, h.kid.password)
