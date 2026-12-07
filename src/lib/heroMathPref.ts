@@ -1,5 +1,7 @@
 // Whether the "How this adds up" section shows under the Unbucketed hero.
-// Per person, per device (like Hide amounts); off unless they turned it on.
+// Per person, per device (like Hide amounts). Off by default, except in the demo,
+// where visitors check the math (`defaultOn`); storage holds only a change from
+// the default.
 
 const PREFIX = 'bucketmymoney_hero_math:'
 const CHANGE_EVENT = 'bucketmymoney:hero-math-pref'
@@ -8,19 +10,20 @@ function key(memberId: string): string {
   return `${PREFIX}${memberId}`
 }
 
-export function readHeroMath(memberId: string | null): boolean {
-  if (!memberId) return false
+export function readHeroMath(memberId: string | null, defaultOn = false): boolean {
+  if (!memberId) return defaultOn
   try {
-    return localStorage.getItem(key(memberId)) === '1'
+    const stored = localStorage.getItem(key(memberId))
+    return stored === null ? defaultOn : stored === '1'
   } catch {
-    return false
+    return defaultOn
   }
 }
 
-export function writeHeroMath(memberId: string, show: boolean): void {
+export function writeHeroMath(memberId: string, show: boolean, defaultOn = false): void {
   try {
-    if (show) localStorage.setItem(key(memberId), '1')
-    else localStorage.removeItem(key(memberId))
+    if (show === defaultOn) localStorage.removeItem(key(memberId))
+    else localStorage.setItem(key(memberId), show ? '1' : '0')
   } catch {
     // private mode: the switch still works for this page load
   }

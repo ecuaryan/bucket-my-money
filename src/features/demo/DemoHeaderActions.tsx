@@ -10,7 +10,6 @@ import {
 } from '@/lib/brand'
 import { endDemoHousehold } from '@/lib/demo'
 import { leaveDemoTo, restartDemo } from '@/lib/demoMode'
-import { supabase } from '@/lib/supabase'
 
 /**
  * The demo's header controls, in place of Sign out: start over (a fresh
@@ -31,8 +30,10 @@ export default function DemoHeaderActions() {
       setError(err instanceof Error ? err.message : String(err))
       return
     }
-    // The anonymous user is gone server-side; drop the local copy and reload.
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    // The anonymous user is gone server-side. Drop the stored session and reload
+    // in the same tick, without signOut: its auth event would send the app to
+    // /demo, which signs in again just before the reload cuts that request off
+    // (and the server answers 403 for the deleted user anyway).
     restartDemo()
   }
 

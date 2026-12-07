@@ -330,8 +330,9 @@ export default function LoginPage() {
       } else {
         await auth.signUp({ email, password })
         setSignInPreference('email')
-        setInfo(LOGIN_SIGNUP_SUCCESS)
+        // switchMode clears messages, so the confirmation goes in after it.
         switchMode('signIn')
+        setInfo(LOGIN_SIGNUP_SUCCESS)
         setPassword('')
       }
     } catch (err) {
