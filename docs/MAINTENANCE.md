@@ -327,18 +327,26 @@ and, after a tick, check recent `net._http_response` rows / the function's
 Invocations. Rotating the secret = update both the Edge Function secret and the
 `scheduled_refresh_secret` Vault entry.
 
+## Auth email (custom SMTP)
+
+Supabase Auth sends sign-up confirmations and password resets through
+**Resend** (free plan: 3,000 emails a month, 100 a day) as
+`Bucket My Money <noreply@bucketmymoney.com>`. Set up on 2026-12-07:
+
+- **Supabase** → Authentication → Emails → SMTP Settings: host `smtp.resend.com`,
+  port 465, username `resend`, password = a Resend API key with *Sending access*
+  limited to `bucketmymoney.com`. Custom SMTP raises the Auth email rate limit
+  from 2 to 30 an hour (Authentication → Rate Limits).
+- **Cloudflare DNS** (added by hand, so Resend has no access to the zone):
+  `resend._domainkey` TXT (DKIM), `send` and `rsend` CNAMEs to Resend
+  (DNS only, not proxied), and `_dmarc` TXT `v=DMARC1; p=none;`. They sit
+  alongside the apex Email Routing MX/SPF records and don't change them.
+- Click and open tracking are off. Delivery logs: Resend → Logs.
+- Rotating the key: create a new Resend key, paste it into the SMTP password,
+  save, then delete the old key.
+
 ## Before inviting more households
 
-Both are deliberately deferred while the app is used by one family and friends.
-Do them before opening sign-up more widely (Google sign-in and the privacy policy
-are public, so strangers can already arrive).
-
-- **Custom SMTP for Supabase Auth.** The built-in mail sender is heavily
-  rate-limited (a few emails per hour, project-wide) and often lands in spam, so
-  signup confirmations and password resets can silently fail. Use a free tier
-  (Resend or Brevo) with a sender on `bucketmymoney.com`: add the provider's DNS
-  records in Cloudflare alongside the existing Email Routing records, then set it
-  in Supabase → Authentication → Emails → SMTP Settings.
 - **Edge Function secrets.** Keep a copy of Edge Function secrets (Plaid keys,
   signing secrets) in a password manager; database backups do not contain them.
 
