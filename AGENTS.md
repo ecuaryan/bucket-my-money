@@ -47,6 +47,12 @@ Entry point for AI coding agents (and humans) working in this repo.
     and the abuse/cost guards. A change that breaks the seed fails
     `tests/db/demo.test.ts`; update the seed with it.
 
+13. **[docs/DATA_RIGHTS.md](./docs/DATA_RIGHTS.md)** — Settings → **Your data**:
+    JSON export (`export_household_data`, RLS-scoped), **Delete household**
+    (account owner; deletes every login via `_delete_families`) and **Leave
+    household** (other adults). Both deletes need a sign-in in the last 10
+    minutes. New household tables people would expect back go in the export.
+
 ## Operating principles for this codebase
 
 - **Bump `package.json` version once per PR** (one step from current `main`; do

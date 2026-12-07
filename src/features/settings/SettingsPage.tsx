@@ -5,6 +5,7 @@ import HeroMathSettingsCard from '@/features/settings/HeroMathSettingsCard'
 import AccountSettingsCard from '@/features/settings/AccountSettingsCard'
 import BiometricSettingsCard from '@/features/settings/BiometricSettingsCard'
 import PinSettingsCard from '@/features/settings/PinSettingsCard'
+import YourDataSettingsCard from '@/features/settings/YourDataSettingsCard'
 import { SETTINGS_PAGE_TITLE } from '@/lib/brand'
 import { IS_DEMO } from '@/lib/demoMode'
 
@@ -31,6 +32,8 @@ export default function SettingsPage() {
           <BiometricSettingsCard />
         </>
       )}
+
+      <YourDataSettingsCard />
 
       <AppVersionFooter />
     </div>

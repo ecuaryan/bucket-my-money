@@ -1544,6 +1544,7 @@ export type Database = {
       create_bucket_group: { Args: { p_name: string }; Returns: string }
       delete_bucket: { Args: { p_bucket_id: string }; Returns: undefined }
       delete_bucket_group: { Args: { p_group_id: string }; Returns: undefined }
+      delete_household: { Args: never; Returns: undefined }
       delete_manual_account: {
         Args: { p_account_id: string }
         Returns: undefined
@@ -1551,6 +1552,7 @@ export type Database = {
       delete_plan_line: { Args: { p_line_id: string }; Returns: undefined }
       end_demo: { Args: never; Returns: undefined }
       ensure_member_bucket_orders: { Args: never; Returns: undefined }
+      export_household_data: { Args: never; Returns: Json }
       family_linked_child_member_ids: { Args: never; Returns: string[] }
       format_auto_organize_day_of_month: {
         Args: { p_day: number }
@@ -1569,6 +1571,7 @@ export type Database = {
         Args: { p_type: string }
         Returns: boolean
       }
+      leave_household: { Args: never; Returns: undefined }
       login_roster: { Args: { p_code: string }; Returns: Json }
       login_webauthn_options: {
         Args: { p_family_id: string; p_member_id: string }

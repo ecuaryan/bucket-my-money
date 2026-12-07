@@ -10,7 +10,6 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { APP_NAME } from '@/lib/brand'
-import { clearAutoSignOut } from '@/lib/autoSignOut'
 import { clearLocalAuthSession } from '@/lib/authStorage'
 import { isPinBoundDevice, setDeviceMember } from '@/lib/familyDevice'
 import { setLastPinMemberId } from '@/lib/lastPinMember'
@@ -36,7 +35,7 @@ import {
 import { clearAllHistoryPageCaches } from '@/lib/historyPageCache'
 import { clearPlanUndoHistories } from '@/lib/planUndo'
 import { clearAllKidsPageCaches } from '@/lib/kidsPageCache'
-import { clearSupabaseApiCache } from '@/lib/serviceWorkerCache'
+import { clearSignedInState } from '@/lib/signedInState'
 import {
   fetchHomeBootstrap,
   type BucketsPageData,
@@ -467,13 +466,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    clearAutoSignOut()
-    clearBackgroundPrivacyState()
-    clearAllBucketsPageCaches()
-    clearAllHistoryPageCaches()
-    clearAllKidsPageCaches()
-    clearPlanUndoHistories()
-    clearSupabaseApiCache()
+    clearSignedInState()
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }, [])

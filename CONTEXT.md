@@ -577,6 +577,13 @@ writes (mirrors `teller_events`). Registry + `useFeatureFlag` in
 
 ---
 
+### Your data (shipped)
+Settings → **Your data**: adults download a JSON export of what they can see;
+the **account owner** deletes the whole household (every member's login, kids
+included, and the stored bank connections); any other adult **leaves**, which
+deletes only their own login. Kids can do neither. Both deletes require a
+sign-in in the last 10 minutes. Details: [docs/DATA_RIGHTS.md](./docs/DATA_RIGHTS.md).
+
 ### Out of Scope (defer these)
 - Push notifications
 - Transaction history free-text search (the gives/takes and per-bucket filters shipped)
