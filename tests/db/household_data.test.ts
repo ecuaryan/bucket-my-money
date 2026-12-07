@@ -12,7 +12,7 @@ import {
 } from './fixtures'
 import { requireDbEnv } from './env'
 
-// Migration 127: delete_household, leave_household, export_household_data
+// Migration 128: delete_household, leave_household, export_household_data
 // (docs/DATA_RIGHTS.md).
 
 function anonClient(): Db {

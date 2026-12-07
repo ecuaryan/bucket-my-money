@@ -10,7 +10,7 @@ and go without writing to us. It sits at the bottom of Settings on purpose.
 | Kid | — | — (an admin removes them) |
 | Demo visitor | ✓ | — (**Start over** is the demo's reset) |
 
-Everything lives in migration 127 as plain SQL, like `end_demo` (migration
+Everything lives in migration 128 as plain SQL, like `end_demo` (migration
 123): no Edge Function, and every rule is covered in
 `tests/db/household_data.test.ts`.
 

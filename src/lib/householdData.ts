@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase'
 
 /**
  * Settings → Your data: export, delete household, leave household
- * (migration 127, docs/DATA_RIGHTS.md). The server is the authority on every
+ * (migration 128, docs/DATA_RIGHTS.md). The server is the authority on every
  * rule; the checks here only pick which sheet to show first.
  */
 

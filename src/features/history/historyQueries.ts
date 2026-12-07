@@ -154,8 +154,8 @@ function applyHistoryFilter<
 export type FetchHistoryPageOptions = {
   /**
    * Ask for the exact total in the same request. Defaults to true for the first
-   * page only. The count has to evaluate row visibility for every row (it was
-   * measured at ~1.7 s with ~16,000 transactions), so the page itself fetches
+   * page only. The count reads every row the caller can see (about 15 ms at
+   * 16,000 transactions since migration 127), so the page itself fetches
    * without it and loads the total separately with fetchHistoryTotal.
    */
   withCount?: boolean
