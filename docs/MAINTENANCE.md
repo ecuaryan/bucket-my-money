@@ -342,6 +342,13 @@ Supabase Auth sends sign-up confirmations and password resets through
   (DNS only, not proxied), and `_dmarc` TXT `v=DMARC1; p=none;`. They sit
   alongside the apex Email Routing MX/SPF records and don't change them.
 - Click and open tracking are off. Delivery logs: Resend → Logs.
+- **Templates** (Authentication → Emails → Templates) are pasted from
+  `supabase/templates/` (`confirmation.html` → Confirm sign up,
+  `recovery.html` → Reset password; local Supabase loads the same files).
+  Their links go to the app (`{{ .SiteURL }}/…?token_hash=…&type=…`), which
+  verifies the token itself (`src/lib/emailLink.ts`), so no email links to the
+  `supabase.co` project domain. Change a template only after the app that reads
+  its link is live.
 - Rotating the key: create a new Resend key, paste it into the SMTP password,
   save, then delete the old key.
 

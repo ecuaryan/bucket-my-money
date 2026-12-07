@@ -23,6 +23,7 @@ import {
   markPasswordRecoveryFlow,
 } from '@/lib/passwordRecoveryFlow'
 import { isPasswordRecoverySession } from '@/lib/recoverySession'
+import { emailLinkVerified } from '@/lib/emailLink'
 import { useBackgroundSignOut } from '@/hooks/useBackgroundSignOut'
 import { isAppBackgroundExpired } from '@/lib/backgroundSignOut'
 import {
@@ -388,6 +389,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
 
     void (async () => {
+      await emailLinkVerified()
+      if (!active) return
       const { data } = await supabase.auth.getSession()
       if (!active) return
       await applySession(data.session)

@@ -4,6 +4,7 @@ import { AuthShell } from '@/components/AuthShell'
 import { FieldLabel } from '@/components/ui/FieldLabel'
 import { LoadingStatus } from '@/components/ui/LoadingStatus'
 import { markRequireFreshSignIn } from '@/lib/freshSignIn'
+import { emailLinkVerified } from '@/lib/emailLink'
 import { clearPasswordRecoveryFlow } from '@/lib/passwordRecoveryFlow'
 import { setSignInPreference } from '@/lib/signInPreference'
 import { isHumanAuthEmail } from '@/lib/passwordReset'
@@ -48,14 +49,17 @@ export default function ResetPasswordPage() {
       },
     )
 
-    void supabase.auth.getSession().then(async ({ data }) => {
+    void (async () => {
+      await emailLinkVerified()
+      if (!active) return
+      const { data } = await supabase.auth.getSession()
       if (!active) return
       if (data.session) {
         setReady(true)
         await loadEmailFromSession()
       }
       setChecking(false)
-    })
+    })()
 
     return () => {
       active = false
