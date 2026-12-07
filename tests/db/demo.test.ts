@@ -136,6 +136,38 @@ describe('demo households', () => {
     expect((await v.client.rpc('get_float_balance')).data).toBe(191)
   })
 
+  it('scheduled runs leave a demo untouched on the day it was created', async () => {
+    const v = await visitor()
+    const { familyId } = await startDemo(v)
+    const svc = serviceClient()
+    // A fixed far-off day (a Friday) so other test files' rules aren't due.
+    const asOf = '2031-01-31T05:00:00.000Z'
+    const family = await svc
+      .from('families')
+      .update({ timezone: 'UTC', auto_organize_run_hour: 0, created_at: '2031-01-31T00:30:00.000Z' })
+      .eq('id', familyId)
+    expect(family.error).toBeNull()
+    // Fun money runs weekly from its start date (Payday follows the Plan, so leave it).
+    const rule = await svc
+      .from('auto_organizes')
+      .update({ start_date: '2031-01-31' })
+      .eq('family_id', familyId)
+      .eq('name', 'Fun money')
+    expect(rule.error).toBeNull()
+    const runs = async () =>
+      (await svc.from('auto_organize_runs').select('id').eq('family_id', familyId)).data ?? []
+
+    expect((await svc.rpc('run_due_auto_organizes', { p_as_of: asOf })).error).toBeNull()
+    expect(await runs()).toHaveLength(0)
+
+    // From the next day on, the schedule runs as usual.
+    expect(
+      (await svc.from('families').update({ created_at: '2031-01-30T12:00:00.000Z' }).eq('id', familyId)).error,
+    ).toBeNull()
+    expect((await svc.rpc('run_due_auto_organizes', { p_as_of: asOf })).error).toBeNull()
+    expect(await runs()).toHaveLength(1)
+  })
+
   it('keeps two visitors apart', async () => {
     const a = await visitor()
     const b = await visitor()

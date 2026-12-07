@@ -74,6 +74,9 @@ History; Auto-bucket rules; and a complete Plan linked to the Payday rule.
 It opens mid pay period with a $3,020 paycheck sitting in Unbucketed, so the
 first thing a visitor can do is tap **Run now** on Payday and watch every
 bucket fill from the Plan.
+Scheduled Auto-bucket runs skip a demo on the day it was created (migration
+125, mirrored in the "Next run" label), so a demo started on a Monday or on the
+1st or 15th still opens untouched.
 
 **Keeping it working:** the seed calls real RPCs, so a schema or RPC change
 that breaks it fails `tests/db/demo.test.ts` in CI (which also checks the
@@ -95,7 +98,10 @@ Anonymous sign-in hands anyone a signed-in session, so every path is bounded:
 
 Worst case is 100 full demos: a few hundred thousand small rows (tens of MB).
 A typical demo is about 60 rows. Supabase also limits anonymous sign-ins per
-IP (`[auth.rate_limit] anonymous_users`). If abuse shows up, the next lever is
+IP: 10 an hour on the hosted project (Authentication → Rate Limits; local dev
+uses `[auth.rate_limit] anonymous_users`). Each anonymous sign-in counts as a
+monthly active user (50,000 on the free plan), so this limit, not the database,
+is what bounds the cost of a scripted attack. If abuse shows up, the next lever is
 CAPTCHA on sign-in (Cloudflare Turnstile is free).
 
 ## Hosted setup
