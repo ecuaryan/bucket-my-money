@@ -114,7 +114,7 @@ describe('family_members: column-level UPDATE', () => {
     })
     expect(dup.error?.message).toMatch(/duplicate key|unique/i)
 
-    // Same through the admin's own client (the INSERT policy still allows admins).
+    // Signed-in users cannot insert members at all (migration 126).
     const admin = await userClient(family.adminEmail, family.adminPassword)
     const viaClient = await admin.from('family_members').insert({
       family_id: family.familyId,
@@ -122,7 +122,18 @@ describe('family_members: column-level UPDATE', () => {
       name: 'Imposter 2',
       role: 'admin',
     })
-    expect(viaClient.error).not.toBeNull()
+    expect(viaClient.error?.message).toMatch(/permission denied/i)
+  })
+
+  it('an admin cannot insert a member directly, even into their own household', async () => {
+    const family = await createAdminFamily('grants-insert')
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    const { error } = await admin.from('family_members').insert({
+      family_id: family.familyId,
+      name: 'Direct',
+      role: 'member',
+    })
+    expect(error?.message).toMatch(/permission denied/i)
   })
 })
 

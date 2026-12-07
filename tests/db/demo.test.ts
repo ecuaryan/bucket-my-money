@@ -215,6 +215,43 @@ describe('demo households', () => {
     expect(data?.demo_expires_at).not.toBeNull()
   })
 
+  it('cannot add members or accounts directly (no pointing a member at someone else\'s login)', async () => {
+    const v = await visitor()
+    const { familyId } = await startDemo(v)
+    // A real login with no household yet (e.g. Google/Apple before bootstrap).
+    const { data: victim, error: createError } = await serviceClient().auth.admin.createUser({
+      email: `demo-takeover-${crypto.randomUUID()}@example.test`,
+      password: 'test-password-123',
+      email_confirm: true,
+    })
+    if (createError) throw createError
+
+    const member = await v.client.from('family_members').insert({
+      family_id: familyId,
+      user_id: victim.user.id,
+      name: 'Victim',
+      role: 'admin',
+      pin_hash: 'not-a-real-bcrypt-hash',
+      pin_set_at: new Date().toISOString(),
+    })
+    expect(member.error?.message).toMatch(/permission denied/i)
+    expect(await familyOf(victim.user.id)).toBeNull()
+
+    const account = await v.client.from('accounts').insert({
+      family_id: familyId,
+      account_name: 'Linked?',
+      account_type: 'checking',
+      current_balance: 1,
+      source: 'simplefin',
+    })
+    expect(account.error?.message).toMatch(/permission denied/i)
+
+    const rewrite = await v.client.from('accounts').update({ current_balance: 999999 }).eq('family_id', familyId)
+    expect(rewrite.error?.message).toMatch(/permission denied/i)
+
+    await serviceClient().auth.admin.deleteUser(victim.user.id)
+  })
+
   it('caps a demo far below a real household', async () => {
     const v = await visitor()
     const { familyId, memberId } = await startDemo(v)

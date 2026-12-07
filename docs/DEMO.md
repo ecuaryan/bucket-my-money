@@ -90,6 +90,7 @@ Anonymous sign-in hands anyone a signed-in session, so every path is bounded:
 | --- | --- |
 | Anonymous users never bootstrap a real household | `handle_new_user()` skips `is_anonymous`; `bootstrap_oauth_household()` requires Google/Apple |
 | Only anonymous users can start a demo; real accounts are refused | `start_demo()` |
+| A demo's admin can't insert members or accounts, or rewrite an account beyond its owner (no pointing a member at someone else's login, no attaching to another household's bank link) | table grants, migration 126 |
 | 6 new demos per IP per hour | `rate_limit_rules` `start_demo` |
 | At most 100 live demos (then "busy") | `start_demo()`, advisory-locked |
 | Demo row caps: 300 transactions, 300 Auto-bucket runs, 50 buckets, 10 accounts, 10 rules, 10 members, 100 Plan lines, 50 Bitcoin entries | `_enforce_demo_row_limit()` |
