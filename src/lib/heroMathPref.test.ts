@@ -16,6 +16,16 @@ describe('heroMathPref', () => {
     expect(localStorage.length).toBe(0)
   })
 
+  it('can default to on (the demo), and remembers turning it off', () => {
+    expect(readHeroMath('m1', true)).toBe(true)
+    expect(readHeroMath(null, true)).toBe(true)
+    writeHeroMath('m1', false, true)
+    expect(readHeroMath('m1', true)).toBe(false)
+    writeHeroMath('m1', true, true)
+    expect(readHeroMath('m1', true)).toBe(true)
+    expect(localStorage.length).toBe(0)
+  })
+
   it('is kept per person', () => {
     writeHeroMath('m1', true)
     expect(readHeroMath('m2')).toBe(false)

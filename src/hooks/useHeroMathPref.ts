@@ -4,6 +4,7 @@ import {
   subscribeHeroMath,
   writeHeroMath,
 } from '@/lib/heroMathPref'
+import { IS_DEMO } from '@/lib/demoMode'
 
 /** [show, setShow] for the "How this adds up" section (see heroMathPref.ts). */
 export function useHeroMathPref(
@@ -11,12 +12,12 @@ export function useHeroMathPref(
 ): [boolean, (show: boolean) => void] {
   const show = useSyncExternalStore(
     subscribeHeroMath,
-    () => readHeroMath(memberId),
-    () => false,
+    () => readHeroMath(memberId, IS_DEMO),
+    () => IS_DEMO,
   )
   const setShow = useCallback(
     (next: boolean) => {
-      if (memberId) writeHeroMath(memberId, next)
+      if (memberId) writeHeroMath(memberId, next, IS_DEMO)
     },
     [memberId],
   )
