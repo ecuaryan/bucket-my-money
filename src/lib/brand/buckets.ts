@@ -1,6 +1,6 @@
 /** User-facing copy — Buckets tab: hero, buckets, groups, onboarding. Import from `@/lib/brand`. */
 
-import { FLOAT_LABEL, FLOAT_LABEL_LOWER, householdAdminLabel } from './core'
+import { FLOAT_LABEL, householdAdminLabel } from './core'
 
 export const BUCKETS_NAME_DUPLICATE =
   'You already have a bucket with this name.'
@@ -160,12 +160,12 @@ export function onboardingCoachStepBody(
   switch (step) {
     case 'addSource':
       return isAdmin
-        ? `Add a money source so your ${FLOAT_LABEL_LOWER} cash reflects what you have to organize.`
-        : `Ask ${householdAdminLabel(adminName)} to add a money source so your ${FLOAT_LABEL_LOWER} cash reflects reality.`
+        ? `Add a money source so ${FLOAT_LABEL} shows the cash you have to organize.`
+        : `Ask ${householdAdminLabel(adminName)} to add a money source so ${FLOAT_LABEL} shows the cash you have.`
     case 'createBucket':
       return 'Create buckets for the jobs your money has — rent, groceries, vacation, whatever matters.'
     case 'setAside':
-      return `Move money from your ${FLOAT_LABEL_LOWER} cash into a bucket to set it aside.`
+      return `Move money from ${FLOAT_LABEL} into a bucket to set it aside.`
   }
 }
 

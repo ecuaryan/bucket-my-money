@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro'
-import { SIGN_IN_URL } from '../lib/links'
+import { SIGN_IN_URL, SOURCE_URL } from '../lib/links'
 
 interface Section {
   title: string
@@ -80,12 +80,15 @@ const contactHost = 'bucketmymoney.com'
   </main>
 
   <footer class="border-t border-zinc-900">
-    <div class="mx-auto flex max-w-3xl items-center justify-between px-5 py-8 text-sm text-zinc-400">
+    <div
+      class="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-zinc-400 sm:flex-row"
+    >
       <p>© {new Date().getFullYear()} Bucket My Money</p>
-      <div class="flex gap-6">
+      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
         <a href="/privacy/" class="hover:text-zinc-300">Privacy</a>
         <a href="/terms/" class="hover:text-zinc-300">Terms</a>
         <a href="/contact/" class="hover:text-zinc-300">Contact</a>
+        <a href={SOURCE_URL} class="hover:text-zinc-300">GitHub</a>
         <a href="/" class="hover:text-zinc-300">Home</a>
       </div>
     </div>
