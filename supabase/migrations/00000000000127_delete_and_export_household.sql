@@ -135,7 +135,7 @@ grant execute on function public.delete_household() to authenticated;
 --    moves, nothing is lost, and a pool rule line pointing at one of them
 --    (auto_organize_lines.bucket_id is ON DELETE RESTRICT) can't block the
 --    leave. A bucket whose name the pool already uses gets the leaver's name
---    appended (buckets_family_owner_name_key).
+--    appended (buckets_family_owner_name_key). Their rules arrive paused.
 -- ---------------------------------------------------------------------
 create or replace function public._pool_bucket_name(
   p_family_id uuid,
@@ -210,8 +210,11 @@ begin
            name = public._pool_bucket_name(v_member.family_id, v_bucket.name, v_member.name)
      where id = v_bucket.id;
   end loop;
+  -- Paused: a rule someone set up for themselves shouldn't keep moving
+  -- household money on a schedule after they leave. An admin can resume it.
   update public.auto_organizes
-     set owner_member_id = null
+     set owner_member_id = null,
+         paused = true
    where owner_member_id = v_member.id;
 
   delete from public.family_members where id = v_member.id;

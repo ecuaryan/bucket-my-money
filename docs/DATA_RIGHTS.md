@@ -60,7 +60,9 @@ changes no balance. Cascading them away instead would drop money into
 Unbucketed with no history row, and a pool rule line pointing at one
 (`auto_organize_lines.bucket_id` is `ON DELETE RESTRICT`) would make the leave
 fail. A bucket whose name the pool already uses gets the leaver's name
-appended (`_pool_bucket_name`).
+appended (`_pool_bucket_name`). Their rules arrive **paused**: a rule someone
+set up for themselves shouldn't keep moving household money on a schedule
+after they leave, and an admin can resume it on purpose.
 
 The `remove-member` Edge Function (an admin removing someone) still cascades
 an adult's own buckets and can hit the same `RESTRICT`; not fixed yet.

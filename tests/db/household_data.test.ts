@@ -293,8 +293,11 @@ describe('leave_household', () => {
 
     const { data: bucket } = await svc.from('buckets').select('owner_member_id, name, allocated_amount').eq('id', owned).single()
     expect(bucket).toEqual({ owner_member_id: null, name: 'Vacation (Shared leave-owned)', allocated_amount: 75 })
-    const { data: rule } = await svc.from('auto_organizes').select('owner_member_id').eq('id', ownRule.id).single()
-    expect(rule?.owner_member_id).toBeNull()
+    const { data: rule } = await svc.from('auto_organizes').select('owner_member_id, paused').eq('id', ownRule.id).single()
+    expect(rule).toEqual({ owner_member_id: null, paused: true })
+    // The household's own rule is left as it was.
+    const { data: pool } = await svc.from('auto_organizes').select('paused').eq('id', poolRule.id).single()
+    expect(pool?.paused).toBe(false)
     expect(await rowCount('family_members', 'id', h.shared.memberId)).toBe(0)
 
     const after = await h.owner.rpc('get_float_balance')
