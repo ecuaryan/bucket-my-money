@@ -47,6 +47,23 @@ before the Supabase client is created:
 - If the demo can't start (busy, throttled, offline) the page says why with
   **Try again**.
 
+## On the marketing site
+
+"Try the demo" links on the landing page (header, hero, closing section) and
+the hero phone (`site/src/components/DemoPhone.astro`, `site/public/demo.js`):
+
+- **Wide screens:** a click swaps the hero screenshot for the app's `/demo` in
+  a frame. It loads only on click, because every load starts a demo household.
+- **Phones and small windows:** the links open `/demo` in a new tab.
+- The app allows framing by the apex only (`frame-ancestors
+  https://bucketmymoney.com` in `vercel.json`); the site allows framing the app
+  (`frame-src` in `site/vercel.json` and `site/public/_headers`).
+- Inside the frame, the demo flag uses its own sessionStorage key. The frame
+  shares sessionStorage with later top-level visits to the app in the same tab
+  (same site), so "Get started" after trying the demo opens a real sign-up.
+- Demo links are `nofollow` and the app's `robots.txt` disallows `/demo`, so
+  crawlers don't start demos.
+
 ## The seed
 
 Mirrors the marketing screenshots (`scripts/seed/pwaScreenshots.ts`,

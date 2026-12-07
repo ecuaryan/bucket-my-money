@@ -142,7 +142,8 @@ never sits on the icon's dark square. The app's header logo also appears in
 
 `site/` is the public landing page — a static [Astro](https://astro.build)
 site with Tailwind v4, separate from the app (its own `package.json`, no
-React, no client JS). It reuses the app's screenshots, demo GIF and icons:
+React; two small same-origin scripts, `contact.js` and `demo.js`). It reuses
+the app's screenshots, demo GIF and icons:
 `site/scripts/copy-app-assets.mjs` copies them from the repo-root `public/`
 at dev/build time (gitignored), so refreshing them with `npm run
 pwa:screenshots` / `npm run pwa:gifs` updates the site too.
@@ -159,6 +160,10 @@ npm run site:build          # static output in site/dist
   voice and only claim what the app actually does.
 - **App links** come from `PUBLIC_APP_URL` (default
   `https://app.bucketmymoney.com`) in `site/src/lib/links.ts`.
+- **Live demo:** the hero phone loads the app's `/demo` in a frame on click
+  ([DEMO.md § On the marketing site](./DEMO.md#on-the-marketing-site)). To try
+  it locally, run the app on a port and the site with `PUBLIC_APP_URL` pointing
+  at it.
 - **Old app URLs:** `site/public/_redirects` sends `/login`, `/join`, etc. on the apex
   to the app; `site/public/sw.js` retires the old installed app's service worker.
 - **Pages & SEO:** `privacy` and `terms` share `site/src/layouts/Legal.astro`; `404.astro`
