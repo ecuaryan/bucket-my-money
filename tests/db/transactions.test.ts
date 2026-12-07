@@ -516,3 +516,97 @@ describe('update_transaction_note', () => {
     expect(take?.initiated_by_member_name).toBeTruthy()
   })
 })
+
+describe('History visibility: set-based policy (migration 127)', () => {
+  it('matches transaction_visible_to_caller for every role, and the count matches the rows', async () => {
+    const family = await createAdminFamily('tx-set-based')
+    const other = await createAdminFamily('tx-set-based-other')
+    const member = await addMember(family.familyId, 'member', 'Jamie')
+    const kidA = await addMember(family.familyId, 'child', 'Alex')
+    const kidB = await addMember(family.familyId, 'child', 'Blair')
+    const svc = serviceClient()
+    const pool = await insertBucket(svc, family.familyId, 'Pool', null)
+    const memberBucket = await insertBucket(svc, family.familyId, 'Jamie fun', member.memberId)
+    const a1 = await insertBucket(svc, family.familyId, 'Alex 1', kidA.memberId)
+    const a2 = await insertBucket(svc, family.familyId, 'Alex 2', kidA.memberId)
+    const aGone = await insertBucket(svc, family.familyId, 'Alex gone', kidA.memberId)
+    const b1 = await insertBucket(svc, family.familyId, 'Blair 1', kidB.memberId)
+    const otherPool = await insertBucket(svc, other.familyId, 'Pool', null)
+
+    const move = (from: string | null, to: string | null, by: string | null = null) => ({
+      family_id: family.familyId,
+      type: 'bucket_move',
+      amount: 1,
+      from_bucket_id: from,
+      to_bucket_id: to,
+      from_member_id: by,
+    })
+    const give = (from: string, to: string) => ({
+      family_id: family.familyId,
+      type: 'give',
+      amount: 1,
+      from_member_id: from,
+      to_member_id: to,
+    })
+    const { error: insertError } = await svc.from('transactions').insert([
+      move(pool, pool, family.adminMemberId),
+      move(pool, memberBucket, family.adminMemberId),
+      move(memberBucket, null, member.memberId),
+      move(pool, a1, family.adminMemberId),
+      move(a1, a2, kidA.memberId),
+      move(null, a1, kidA.memberId),
+      move(a2, null, kidA.memberId),
+      move(null, aGone, kidA.memberId),
+      move(b1, pool, kidB.memberId),
+      move(a1, b1, kidA.memberId),
+      give(family.adminMemberId, kidA.memberId),
+      give(kidA.memberId, kidB.memberId),
+      { ...move(otherPool, null, other.adminMemberId), family_id: other.familyId },
+    ])
+    expect(insertError).toBeNull()
+    // Deleting a bucket nulls the move's bucket ids (the case migration 77 fixed).
+    const { error: deleteError } = await svc.from('buckets').delete().eq('id', aGone)
+    expect(deleteError).toBeNull()
+
+    const { data: all, error: allError } = await svc
+      .from('transactions')
+      .select('id')
+      .eq('family_id', family.familyId)
+    expect(allError).toBeNull()
+    expect(all).toHaveLength(12)
+
+    const viewers = [
+      ['admin', family.adminEmail, family.adminPassword],
+      ['member', member.email, member.password],
+      ['kidA', kidA.email, kidA.password],
+      ['kidB', kidB.email, kidB.password],
+    ] as const
+    const seen: Record<string, number> = {}
+    for (const [label, email, password] of viewers) {
+      const client = await userClient(email, password)
+      const expected: string[] = []
+      for (const { id } of all ?? []) {
+        const { data, error } = await client.rpc('transaction_visible_to_caller', {
+          p_transaction_id: id,
+        })
+        expect(error).toBeNull()
+        if (data) expected.push(id)
+      }
+
+      const { data: rows, error } = await client.from(TRANSACTIONS_CLIENT).select('id')
+      expect(error).toBeNull()
+      expect(rows?.map((r) => r.id).sort(), label).toEqual(expected.sort())
+
+      const { data: tableRows } = await client.from('transactions').select('id')
+      expect(tableRows?.map((r) => r.id).sort(), label).toEqual(expected.sort())
+
+      const { count } = await client
+        .from(TRANSACTIONS_CLIENT)
+        .select('id', { count: 'exact', head: true })
+      expect(count, label).toBe(expected.length)
+      seen[label] = expected.length
+    }
+    // Sanity: the roles see different slices, so the comparison means something.
+    expect(seen).toEqual({ admin: 8, member: 5, kidA: 8, kidB: 3 })
+  })
+})

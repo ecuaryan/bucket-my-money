@@ -1494,6 +1494,7 @@ export type Database = {
         Args: { p_bucket_id: string }
         Returns: boolean
       }
+      caller_visible_transaction_ids: { Args: never; Returns: string[] }
       card_effective_debt: {
         Args: { p_balance: number; p_pending: number }
         Returns: number
