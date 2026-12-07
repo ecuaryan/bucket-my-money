@@ -22,7 +22,7 @@ export type BucketsPageData = {
   breakdown: BucketsBalanceBreakdown
   usedFallback: boolean
   householdAdminName: string | null
-  /** This member's bucket groups; absent on the sign-in bootstrap payload. */
+  /** This member's bucket groups; absent when they could not be loaded. */
   groupLayout?: BucketGroupLayout
 }
 
@@ -175,7 +175,12 @@ export type HomeBootstrap = {
  * working across a deploy window. Throws on a real RPC error.
  */
 export async function fetchHomeBootstrap(): Promise<HomeBootstrap | null> {
-  const parsed = await fetchHomeRpc()
+  // Groups load alongside, so the first paint from the warmed cache is already
+  // grouped (without them the list paints flat, then jumps into its groups).
+  const [parsed, groupLayout] = await Promise.all([
+    fetchHomeRpc(),
+    fetchBucketGroupLayout().catch(() => undefined),
+  ])
   if (!parsed || !parsed.memberKeyPresent) {
     // RPC missing entirely, or an older version without the member row —
     // caller uses the lightweight direct lookup instead.
@@ -189,6 +194,7 @@ export async function fetchHomeBootstrap(): Promise<HomeBootstrap | null> {
       breakdown: parsed.breakdown,
       usedFallback: false,
       householdAdminName: parsed.householdAdminName,
+      groupLayout,
     },
   }
 }

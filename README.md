@@ -29,7 +29,7 @@ other people's data.
 - **Multi-tenant isolation at the row level.** Every table carries a `family_id` and
   RLS policies scope every query. A kid's login can't read family balances or other
   members' data — enforced in the policies, not the UI, and tested against a real
-  local Postgres (42 database test files).
+  local Postgres (45 database test files).
 - **Layered authentication.** Email and Google sign-in (Apple supported, off by default), 4-digit PIN with atomic
   attempt counting and lockout, and WebAuthn passkeys (Face ID / Touch ID) with a PIN
   step-up. Pre-auth rate limiting lives in Postgres so it holds across Edge Function
@@ -47,10 +47,10 @@ other people's data.
   (BigInt cents, basis points, true floor division), in TypeScript and in identical
   SQL, pinned by one set of shared test vectors. A linked Auto-bucket rule is kept
   equal to the plan by statement triggers behind a guard only the sync can pass.
-- **Tested and shipped like a team project.** About 1,060 unit tests, 370+ database
+- **Tested and shipped like a team project.** About 1,100 unit tests, 370+ database
   tests and Playwright end-to-end smoke tests run in CI. Merges to `main` deploy
   automatically after CI passes: Vercel for the app, Cloudflare for the marketing
-  site, and GitHub Actions applying Supabase migrations (115+) and Edge Functions.
+  site, and GitHub Actions applying Supabase migrations (125+) and Edge Functions.
 - **A live demo on the real backend.** Each visitor gets a private, pre-filled
   household through anonymous sign-in, built by the app's own RPCs, so the demo can't
   drift from the product. Per-network throttles, a live-demo cap, per-demo row limits
@@ -64,10 +64,26 @@ other people's data.
   people edit live on their own phones, and a written voice and copy guide
   ([docs/BRAND.md](./docs/BRAND.md)).
 
+## How it's built
+
+One developer working with AI coding agents (Claude Code and Cursor). The repo is
+set up so an agent works to the same standard every time:
+
+- **Rules the agents load.** [AGENTS.md](./AGENTS.md) (imported by `CLAUDE.md`) and
+  `.cursor/rules/` hold the conventions: money moves only through RPCs, tenant
+  isolation lives in RLS, Tailwind v4 patterns only, no helper text in the UI.
+- **A written voice.** [docs/BRAND.md](./docs/BRAND.md) fixes the vocabulary
+  (Unbucketed, Auto-bucket, household) and the copy rules, so UI text stays
+  consistent from one change to the next.
+- **One versioned PR at a time.** Every change is a PR titled with its version
+  (`vX.Y.Z: …`) that merges only on green CI, and merging is what deploys
+  ([CONTRIBUTING.md](./CONTRIBUTING.md)). No PR opens without my go-ahead.
+
 ## Demo
 
 **[Try the live demo](https://app.bucketmymoney.com/demo)**: your own sample household,
-no account, gone after two days. Tap **Run now** on Payday and watch every bucket fill.
+no account, gone after two days. Tap any bucket to move money between it and
+**Unbucketed**, or tap **Run now** on Payday (Auto-bucket tab) to fill them all at once.
 
 Your bank shows one balance. Buckets show where that money actually is —
 create a few, set money aside from **Unbucketed**, and put them in the order that

@@ -1323,16 +1323,19 @@ export default function BucketsPage() {
         </header>
 
         {buckets.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-700 p-6 text-center">
-            <p className="text-sm font-medium text-zinc-300">
-              {canCreateBuckets ? BUCKETS_EMPTY_TITLE : 'No buckets yet'}
-            </p>
-            <p className="mt-1 text-xs text-zinc-400">
-              {canCreateBuckets
-                ? BUCKETS_EMPTY_BODY
-                : bucketsMemberNoBucketsHint(householdAdminName)}
-            </p>
-          </div>
+          // The coach already asks for the first bucket; one prompt is enough.
+          showCoach ? null : (
+            <div className="rounded-2xl border border-dashed border-zinc-700 p-6 text-center">
+              <p className="text-sm font-medium text-zinc-300">
+                {canCreateBuckets ? BUCKETS_EMPTY_TITLE : 'No buckets yet'}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                {canCreateBuckets
+                  ? BUCKETS_EMPTY_BODY
+                  : bucketsMemberNoBucketsHint(householdAdminName)}
+              </p>
+            </div>
+          )
         ) : (
           <SortableBucketList
             sections={visibleSections}
