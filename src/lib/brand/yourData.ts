@@ -4,7 +4,7 @@ export const YOUR_DATA_TITLE = 'Your data'
 
 export const YOUR_DATA_DOWNLOAD = 'Download my data'
 export const YOUR_DATA_DOWNLOADING = 'Preparing…'
-export const YOUR_DATA_DOWNLOAD_FAILED = "Couldn't download your data. Try again."
+export const YOUR_DATA_DOWNLOAD_FAILED = "Couldn’t download your data. Try again."
 
 export const DELETE_HOUSEHOLD_LABEL = 'Delete household'
 export const DELETE_HOUSEHOLD_CONFIRM_TITLE = 'Delete this household?'

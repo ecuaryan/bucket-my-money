@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { SheetHeader } from '@/components/ui/SheetHeader'
 import { FieldLabel } from '@/components/ui/FieldLabel'
 import { Sheet } from '@/components/ui/Sheet'
 import {
@@ -101,7 +102,7 @@ export default function SimpleFinConnectDialog({
         ),
       )
     } catch (err) {
-      setError(formatErrorMessage(err, 'Could not connect. Please try again.'))
+      setError(formatErrorMessage(err, 'Couldn’t connect. Try again.'))
     } finally {
       setBusy(false)
     }
@@ -143,7 +144,7 @@ export default function SimpleFinConnectDialog({
       onClose()
       await onImported(imported)
     } catch (err) {
-      setError(formatErrorMessage(err, 'Could not import. Please try again.'))
+      setError(formatErrorMessage(err, 'Couldn’t import. Try again.'))
     } finally {
       setBusy(false)
     }
@@ -153,18 +154,7 @@ export default function SimpleFinConnectDialog({
 
   return (
     <Sheet open={open} onClose={close} aria-label={title}>
-      <header className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold text-zinc-300">{title}</h2>
-        <button
-          type="button"
-          onClick={close}
-          disabled={busy}
-          className="rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-300 disabled:opacity-50"
-          aria-label="Close"
-        >
-          ×
-        </button>
-      </header>
+      <SheetHeader title={title} onClose={close} disabled={busy} />
 
       {!claim ? (
         <form onSubmit={(e) => void onSubmitToken(e)} className="space-y-4">

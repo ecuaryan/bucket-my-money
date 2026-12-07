@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
       if (resetError) throw resetError
       setSent(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send reset email.')
+      setError(err instanceof Error ? err.message : 'Couldn’t send reset email.')
     } finally {
       setSubmitting(false)
     }

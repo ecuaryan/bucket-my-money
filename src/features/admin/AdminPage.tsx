@@ -12,13 +12,13 @@ import {
 } from '@/lib/accounts'
 import {
   ACCOUNT_CARD_OWED_SUFFIX,
-  ADMIN_ADD_MONEY_SOURCE_ACTION,
+  ADMIN_ADD_ACCOUNT_ACTION,
   ADMIN_ADD_SOURCE_CARD_OPTION,
   ADMIN_ADD_SOURCE_LINK_OPTION,
   ADMIN_ADD_SOURCE_MANUAL_OPTION,
   adminRemoveManualSourceBody,
   ADMIN_MANUAL_GROUP_TITLE,
-  ADMIN_MONEY_SOURCES_SECTION_TITLE,
+  ADMIN_ACCOUNTS_SECTION_TITLE,
   ADMIN_PAGE_TABS_ARIA_LABEL,
   ADMIN_REMOVE_MANUAL_SOURCE_CONFIRM,
   ADMIN_UNLINK_INSTITUTION_CONFIRM,
@@ -162,7 +162,7 @@ export default function AdminPage() {
 
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = parseAdminPageTab(searchParams.get('tab'))
-  // The Money sources tab shows account balances, so Peek belongs there when it
+  // The Accounts tab shows account balances, so Peek belongs there when it
   // has accounts (the other Admin tabs have no amounts).
   usePeekTarget(activeTab === 'money-sources' && (accounts?.length ?? 0) > 0)
   const [householdPanelMounted, setHouseholdPanelMounted] = useState(
@@ -235,7 +235,7 @@ export default function AdminPage() {
       if (accountsLoadedRef.current) refreshHeaderGlow()
       accountsLoadedRef.current = true
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load accounts.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load accounts.'))
     }
   }, [refreshHeaderGlow])
 
@@ -250,7 +250,7 @@ export default function AdminPage() {
         setMembers(data ?? [])
       })
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load household members.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load household members.'))
     }
   }, [])
 
@@ -558,9 +558,9 @@ export default function AdminPage() {
           refreshingKey ? 'Refreshing balances…' : 'Updating accounts…'
         }
       >
-      <section aria-label="Money sources">
+      <section aria-label={ADMIN_ACCOUNTS_SECTION_TITLE}>
         <div className="mb-3 flex items-start justify-end gap-3">
-          <h2 className="sr-only">{ADMIN_MONEY_SOURCES_SECTION_TITLE}</h2>
+          <h2 className="sr-only">{ADMIN_ACCOUNTS_SECTION_TITLE}</h2>
           <div ref={addSourceMenuRef} className="relative shrink-0">
             {demoTap.hint}
             <button
@@ -568,7 +568,7 @@ export default function AdminPage() {
               onClick={() => setAddSourceOpen((v) => !v)}
               className="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {ADMIN_ADD_MONEY_SOURCE_ACTION}
+              {ADMIN_ADD_ACCOUNT_ACTION}
             </button>
             {addSourceOpen ? (
               <div className="absolute right-0 z-10 mt-1 w-max min-w-[12rem] overflow-hidden rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-lg">
@@ -629,7 +629,7 @@ export default function AdminPage() {
 
         {loadError ? (
           <LoadErrorPanel
-            title="Could not load money sources"
+            title="Couldn’t load accounts"
             message={loadError}
             onRetry={retryAdminLoad}
             className="rounded-lg p-3"
@@ -639,7 +639,7 @@ export default function AdminPage() {
         ) : groups.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-700 p-6 text-center">
             <p className="text-sm font-medium text-zinc-300">
-              No money sources yet
+              No accounts yet
             </p>
           </div>
         ) : (

@@ -13,6 +13,9 @@ import {
   kidsTakeSheetIntro,
   kidsTakeSheetTitle,
   kidsTakeSubmitLabel,
+  HISTORY_NOTE_CLEAR,
+  TRANSACTION_NOTE_FIELD_LABEL,
+  TRANSACTION_NOTE_PLACEHOLDER,
 } from '@/lib/brand'
 import { returnFromChild } from '@/lib/give'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
@@ -161,9 +164,14 @@ export default function ReturnKidSheet({
         </label>
 
         <label className="block">
-          <FieldLabel spacing="tight">Note (optional)</FieldLabel>
+          <FieldLabel spacing="tight" optional>
+            {TRANSACTION_NOTE_FIELD_LABEL}
+          </FieldLabel>
           <ClearableInput
             wrapperClassName="mt-1 block w-full"
+            maxLength={280}
+            placeholder={TRANSACTION_NOTE_PLACEHOLDER}
+            clearAriaLabel={HISTORY_NOTE_CLEAR}
             value={note}
             onValueChange={setNote}
             onFocus={(e) => scrollFocusedIntoView(e.currentTarget)}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { SheetHeader } from '@/components/ui/SheetHeader'
 import { ClearableInput } from '@/components/ui/ClearableInput'
 import { FieldLabel } from '@/components/ui/FieldLabel'
 import { Sheet } from '@/components/ui/Sheet'
@@ -16,6 +17,9 @@ import {
   autoOrganizeSetAsideFloatConfirmBody,
   moveMoneyBucketIsAtHint,
   moveMoneyBucketWillBeHint,
+  HISTORY_NOTE_CLEAR,
+  TRANSACTION_NOTE_FIELD_LABEL,
+  TRANSACTION_NOTE_PLACEHOLDER,
 } from '@/lib/brand'
 import {
   detectMoveMoneyIntent,
@@ -248,17 +252,7 @@ export default function MoveMoneyDialog({
 
   return (
     <Sheet open={open} onClose={onClose} aria-label={dialogTitle}>
-      <header className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold text-zinc-300">{dialogTitle}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-300"
-          aria-label="Close"
-        >
-          ×
-        </button>
-      </header>
+      <SheetHeader title={dialogTitle} onClose={onClose} />
 
       <form onSubmit={onSubmit} className="space-y-4">
           <div className="rounded-xl bg-zinc-950 p-3 ring-1 ring-inset ring-zinc-700">
@@ -353,15 +347,15 @@ export default function MoveMoneyDialog({
           </label>
 
           <label className="block">
-            <FieldLabel optional>Note</FieldLabel>
+            <FieldLabel optional>{TRANSACTION_NOTE_FIELD_LABEL}</FieldLabel>
             <ClearableInput
               type="text"
               value={note}
               onValueChange={setNote}
               onFocus={(e) => scrollFocusedIntoView(e.currentTarget)}
               maxLength={280}
-              placeholder="What's this for?"
-              clearAriaLabel="Clear note"
+              placeholder={TRANSACTION_NOTE_PLACEHOLDER}
+              clearAriaLabel={HISTORY_NOTE_CLEAR}
               inputClassName="w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400"
             />
           </label>

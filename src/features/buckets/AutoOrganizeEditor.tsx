@@ -584,7 +584,7 @@ export default function AutoOrganizeEditor({
       onClose()
       await Promise.resolve(onSaved())
     } catch (e) {
-      setError(formatErrorMessage(e, 'Could not save Auto-bucket.'))
+      setError(formatErrorMessage(e, 'Couldn’t save Auto-bucket.'))
     } finally {
       setSubmitting(false)
     }

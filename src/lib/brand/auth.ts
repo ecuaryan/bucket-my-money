@@ -21,7 +21,7 @@ export const LOGIN_CONTINUE_GOOGLE = 'Continue with Google'
 
 export const LOGIN_CONTINUE_APPLE = 'Continue with Apple'
 
-export const LOGIN_OAUTH_ERROR = 'Could not start sign-in. Try again or use email.'
+export const LOGIN_OAUTH_ERROR = 'Couldn’t start sign-in. Try again or use email.'
 
 export const LOGIN_SIGNUP_TITLE = 'Create your account'
 
@@ -53,7 +53,7 @@ export const PIN_UNBIND_JOIN_CODE_SHEET_BODY =
 
 export const PIN_UNBIND_JOIN_CODE_CONFIRM = 'Forget this code'
 
-export const PIN_HOUSEHOLD_LOAD_ERROR_TITLE = 'Could not load household'
+export const PIN_HOUSEHOLD_LOAD_ERROR_TITLE = 'Couldn’t load household'
 
 export const PIN_MEMBER_NOT_SET_LABEL = 'PIN not set yet'
 

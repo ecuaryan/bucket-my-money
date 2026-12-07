@@ -17,6 +17,7 @@ import {
   LOGIN_SHARED_TITLE,
   LOGIN_SIGNUP_SUCCESS,
   LOGIN_SIGNUP_TITLE,
+  NETWORK_ERROR_MESSAGE,
 } from '@/lib/brand'
 import {
   clearRequireFreshSignIn,
@@ -346,7 +347,7 @@ export default function LoginPage() {
           'Invalid email or password. Try again or use Forgot password below.',
         )
       } else if (lower.includes('failed to fetch') || lower.includes('network')) {
-        setError('Could not reach the server. Check your connection and try again.')
+        setError(NETWORK_ERROR_MESSAGE)
       } else if (
         (typeof status === 'number' && status >= 500) ||
         lower.includes('database error') ||
@@ -354,7 +355,7 @@ export default function LoginPage() {
         lower.includes('unexpected')
       ) {
         // Never surface raw server/database internals to the user.
-        setError('Something went wrong on our end. Please try again in a moment.')
+        setError('Something went wrong on our end. Try again in a moment.')
       } else {
         setError(msg)
       }
@@ -418,7 +419,7 @@ export default function LoginPage() {
                 disabled={submitting}
                 className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {submitting ? 'Working…' : 'Create account'}
+                {submitting ? 'Creating account…' : 'Create account'}
               </button>
 
               <button
@@ -508,7 +509,7 @@ export default function LoginPage() {
                       disabled={submitting}
                       className="relative w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {submitting ? 'Working…' : 'Sign in'}
+                      {submitting ? 'Signing in…' : 'Sign in'}
                       {lastSignIn === 'email' && <LastUsedBadge />}
                     </button>
 

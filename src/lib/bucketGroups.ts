@@ -309,7 +309,7 @@ export async function createBucketGroup(name: string | null): Promise<string> {
   const { data, error } = await supabase.rpc('create_bucket_group', {
     p_name: name ?? '',
   })
-  if (error) throw new Error(formatErrorMessage(error, 'Could not create group.'))
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t create group.'))
   return data as string
 }
 
@@ -321,14 +321,14 @@ export async function renameBucketGroup(
     p_group_id: groupId,
     p_name: name ?? '',
   })
-  if (error) throw new Error(formatErrorMessage(error, 'Could not rename group.'))
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t rename group.'))
 }
 
 export async function deleteBucketGroup(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('delete_bucket_group', {
     p_group_id: groupId,
   })
-  if (error) throw new Error(formatErrorMessage(error, 'Could not delete group.'))
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t delete group.'))
 }
 
 export async function saveBucketLayout(order: LayoutOrder): Promise<void> {
@@ -338,5 +338,5 @@ export async function saveBucketLayout(order: LayoutOrder): Promise<void> {
       bucket_ids: o.bucketIds,
     })),
   })
-  if (error) throw new Error(formatErrorMessage(error, 'Could not save order.'))
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t save order.'))
 }

@@ -15,7 +15,7 @@ export const ADMIN_JOIN_CODE_ROTATE_SHEET_TITLE = 'Generate a new join code?'
 export const ADMIN_JOIN_CODE_ROTATE_SHEET_BODY =
   'The current code and QR stop working right away. Devices already signed in stay signed in.'
 
-export const ADMIN_JOIN_CODE_ROTATE_CONFIRM = 'Generate new code'
+export const ADMIN_JOIN_CODE_ROTATE_CONFIRM = 'Generate'
 
 export const ADMIN_JOIN_CODE_ROTATE_SUCCESS =
   'New join code created. Share it with your household.'
@@ -152,7 +152,7 @@ export function adminUnlinkInstitutionSheetIntro(accountCount: number): string {
     : `Its ${accountCount} accounts leave Bucket My Money.`
 }
 
-export const ADMIN_UNLINK_INSTITUTION_CONFIRM = 'Unlink bank'
+export const ADMIN_UNLINK_INSTITUTION_CONFIRM = 'Unlink'
 
 export function adminRemoveManualSourceSheetTitle(label: string): string {
   return `Remove ${label}?`
@@ -189,7 +189,9 @@ export const ADMIN_ACCOUNT_RESET_HINT =
   'Your current session stays active until you finish the reset from your inbox.'
 
 export const ADMIN_ACCOUNT_RESET_SENT =
-  'This only changes your email sign-in password. Your PIN—and everyone else\'s—stays the same.'
+  'This only changes your email sign-in password. Your PIN — and everyone else’s — stays the same.'
+
+export const ADMIN_REMOVE_MEMBER_CONFIRM = 'Remove'
 
 export function adminRemoveMemberSheetTitle(name: string): string {
   return `Remove ${name}?`
@@ -201,9 +203,9 @@ export function adminRemoveMemberSheetBody(name: string, role: string): string {
     return `${name} is signed out everywhere. Their bucket money returns to ${FLOAT_LABEL}, and their linked accounts move to the household.`
   }
   if (role === 'admin') {
-    return `${name} is signed out everywhere and loses admin access. This can't be undone.`
+    return `${name} is signed out everywhere and loses admin access. This can’t be undone.`
   }
-  return `${name} is signed out everywhere and their PIN is deleted. This can't be undone.`
+  return `${name} is signed out everywhere and their PIN is deleted. This can’t be undone.`
 }
 
 export function adminAssignAccountToKidSheetTitle(
@@ -215,12 +217,10 @@ export function adminAssignAccountToKidSheetTitle(
 
 /** Assign confirm: the balance follows the bank, giving turns off, and the double-count fix. */
 export function adminAssignAccountToKidSheetBody(kidName: string): string {
-  return `${kidName}'s balance will follow this account, and giving in the app turns off for them. If any of their app money is already in this account, take it back on the Kids tab so it isn't counted twice.`
+  return `${kidName}’s balance will follow this account, and giving in the app turns off for them. If any of their app money is already in this account, take it back on the Kids tab so it isn’t counted twice.`
 }
 
-export function adminAssignAccountToKidConfirm(kidName: string): string {
-  return `Assign to ${kidName}`
-}
+export const ADMIN_ASSIGN_ACCOUNT_TO_KID_CONFIRM = 'Assign'
 
 /** Kid row in Admin → Household — linked bank account list + add picker. */
 export const ADMIN_KID_LINKED_ACCOUNTS_LABEL = 'Linked accounts'
@@ -229,6 +229,10 @@ export const ADMIN_KID_NO_LINKED_ACCOUNTS_HINT =
   'None yet — balance lives in the app (Give on the Kids tab).'
 
 export const ADMIN_KID_ADD_LINKED_ACCOUNT_LABEL = 'Add linked account'
+
+/** Kid row when the household has no linked accounts to assign yet. */
+export const ADMIN_KID_NO_LINKED_ACCOUNTS_TO_ASSIGN =
+  'No linked accounts yet. Link a bank in Accounts first.'
 
 export const ADMIN_KID_LINKED_ACCOUNT_NONE_AVAILABLE =
   'All linked accounts are assigned to other kids.'
@@ -264,13 +268,13 @@ export const MANUAL_CARD_AMOUNT_LABEL = 'Balance owed'
 
 export const ADMIN_MANUAL_GROUP_TITLE = 'Manual sources'
 
-export const ADMIN_MONEY_SOURCES_SECTION_TITLE = 'Money sources'
+export const ADMIN_ACCOUNTS_SECTION_TITLE = 'Accounts'
 
 export const ADMIN_PAGE_TAB_HOUSEHOLD_LABEL = 'Household'
 
 export const ADMIN_PAGE_TABS_ARIA_LABEL = 'Admin page sections'
 
-export const ADMIN_ADD_MONEY_SOURCE_ACTION = 'Add money source'
+export const ADMIN_ADD_ACCOUNT_ACTION = 'Add account'
 
 // Linked accounts (banks AND credit cards) come through SimpleFIN — one flow.
 // Manual entry is the try-it / demo path: parallel wording so cash and card

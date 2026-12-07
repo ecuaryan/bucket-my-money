@@ -44,7 +44,7 @@ export default function BucketNotesSheet({
       await onSave(draft.trim() ? draft : null)
       setEditing(false)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save notes.')
+      setError(e instanceof Error ? e.message : 'Couldn’t save notes.')
     } finally {
       setSaving(false)
     }

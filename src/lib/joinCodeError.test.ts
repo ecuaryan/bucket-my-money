@@ -9,7 +9,7 @@ describe('isStaleJoinCodeError', () => {
   it('ignores transient network failures', () => {
     expect(
       isStaleJoinCodeError(
-        new Error('Could not reach the server. Check your connection.'),
+        new Error('Couldn’t reach the server.'),
       ),
     ).toBe(false)
   })

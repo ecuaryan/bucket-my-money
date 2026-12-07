@@ -94,7 +94,7 @@ export default function BiometricSettingsCard() {
         setPin('')
       } else if (confirmedPin !== undefined && (err as { fromServer?: boolean }).fromServer) {
         // Server rejection (wrong PIN, locked): keep the sheet open to retry.
-        setPinError(err instanceof Error ? err.message : 'Could not check your PIN.')
+        setPinError(err instanceof Error ? err.message : 'Couldn’t check your PIN.')
         setPin('')
       } else {
         setPinOpen(false)
@@ -124,7 +124,7 @@ export default function BiometricSettingsCard() {
       clearBiometricBinding()
       setEnrolledCredentialId(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not turn off biometric unlock.')
+      setError(err instanceof Error ? err.message : 'Couldn’t turn off biometric unlock.')
     } finally {
       setBusy(false)
     }
@@ -157,7 +157,9 @@ export default function BiometricSettingsCard() {
         }
       >
         {busy
-          ? 'Working…'
+          ? enrolledHere
+            ? 'Turning off…'
+            : 'Setting up…'
           : enrolledHere
             ? 'Turn off on this device'
             : 'Enable on this device'}
@@ -200,7 +202,7 @@ export default function BiometricSettingsCard() {
               disabled={busy || pin.length !== 4}
               className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black disabled:opacity-50"
             >
-              {busy ? 'Working…' : 'Continue'}
+              {busy ? 'Checking…' : 'Continue'}
             </button>
           </div>
         </form>

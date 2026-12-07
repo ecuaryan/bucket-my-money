@@ -19,6 +19,7 @@ import {
   PLAN_LARGEST_FIRST_LABEL,
   PLAN_DELETE_BUCKET_LINE_BODY,
   PLAN_DELETE_LINE_BODY,
+  PLAN_DELETE_CONFIRM,
   PLAN_DELETE_LINE_LABEL,
   PLAN_MOVE_DOWN_LABEL,
   PLAN_MOVE_UP_LABEL,
@@ -520,7 +521,7 @@ export function PlanLineSheet({
         open={confirmDelete}
         title={planDeleteLineTitle(displayName)}
         body={isBucketLine ? PLAN_DELETE_BUCKET_LINE_BODY : PLAN_DELETE_LINE_BODY}
-        confirmLabel={PLAN_DELETE_LINE_LABEL}
+        confirmLabel={PLAN_DELETE_CONFIRM}
         busyLabel={PLAN_DELETING_LABEL}
         busy={deleting}
         error={deleteError}

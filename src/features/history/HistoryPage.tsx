@@ -461,7 +461,7 @@ export default function HistoryPage() {
   if (loadError && rows === null) {
     return (
       <LoadErrorPanel
-        title="Could not load history"
+        title="Couldn’t load history"
         message={loadError}
         onRetry={() => void loadInitialHistory()}
       />

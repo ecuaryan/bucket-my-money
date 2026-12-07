@@ -90,6 +90,13 @@ If you're the kind of person who has ever looked at their bank account two days 
   - facts that keep a number honest (card-payment lag, pending payment,
     read-only bank access at connect, frozen Teller balances).
 - Plain, direct, no finance jargon.
+- **Punctuation:** curly apostrophes (’), spaced em dashes ( — ), and the single
+  ellipsis character (…) — enforced for `src/lib/brand/` by
+  `src/lib/brand.punctuation.test.ts`.
+- **Errors:** “Couldn’t <do the thing>.” then “Try again.” when retrying can help
+  (not “Could not…” or “Please try again”). A dropped connection always uses
+  `NETWORK_ERROR_MESSAGE`. Busy labels name the action (“Signing in…”, “Giving…”),
+  never “Working…”.
 - **Do not name Teller** (or other vendors) in user-facing UI except where the
   user must act in that vendor (SimpleFIN Bridge setup). Say **refresh** for
   balance freshness (never *sync*); reserve **read** for the read-only assurance.
@@ -103,6 +110,9 @@ If you're the kind of person who has ever looked at their bank account two days 
 - **money source** = anything funding the household: a linked bank or a manual
   amount. Prefer “Add a money source” over “link a bank” when both apply. Credit
   cards always count **against** the household balance — never as funding it.
+- **account** = any row the household tracks, cash or card. Admin’s tab and its
+  add button say **Accounts** / **Add account**, because they hold cards too;
+  Buckets and onboarding keep “money source” for the cash side.
 - Roles: DB `member` → **Shared**, `child` → **Kid**, `admin` → **Admin**
   (`src/lib/memberRoles.ts`). **Household balance** is what admin + Shared co-own
   (not “shared balance,” “adults,” “partners,” or “pool”); keep it out of
@@ -117,8 +127,10 @@ If you're the kind of person who has ever looked at their bank account two days 
   **Consequential** actions (money, access, hard-to-undo structure) confirm with
   `ConfirmSheet`: the title names the action (“Delete Groceries?”), one or two
   sentences give the real effect (“$120 returns to Unbucketed.”), then Cancel and
-  the action — no ×, no bullet lists. Skip confirms for low-impact reversible
-  actions (deleting an empty bucket). Never `window.confirm`.
+  the action — no ×, no bullet lists. The action button is the title’s verb
+  alone (**Delete**, **Remove**, **Unlink**, **Assign**); the title already names
+  the thing. Skip confirms for low-impact reversible actions (deleting an empty
+  bucket). Never `window.confirm`.
 - **Bank refresh vs buckets:** a balance refresh changes **Unbucketed only**;
   buckets move only when someone moves money or an Auto-bucket rule runs. Never
   imply the app moves money at the bank.
@@ -131,7 +143,8 @@ If you're the kind of person who has ever looked at their bank account two days 
 - **Auto-bucket:** the feature name (schema keeps `auto_organize*`; see
   [AUTO_ORGANIZE.md](./AUTO_ORGANIZE.md)). Not “scheduled set-aside,” “organize
   Unbucketed,” or “automation.” User-configured, never an auto-rebalance when the
-  bank moves. The manual move dialog keeps **Set aside**.
+  bank moves. The manual move dialog keeps **Set aside**. Each one is a **rule**
+  (“Add rule”, “Auto-bucket rules”), never a “schedule”.
 
 ## Display name
 

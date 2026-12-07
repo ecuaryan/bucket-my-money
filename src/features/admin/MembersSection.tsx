@@ -29,6 +29,7 @@ import {
   adminPinSheetTitle,
   adminRoleAddHint,
   type HouseholdMemberRole,
+  ADMIN_REMOVE_MEMBER_CONFIRM,
 } from '@/lib/brand'
 import { bindDeviceForPinSignIn } from '@/lib/familyDevice'
 import { roleLabel } from '@/lib/memberRoles'
@@ -152,7 +153,7 @@ export default function MembersSection({
       })
       setLoadError(null)
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load household members.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load household members.'))
     }
   }, [])
 
@@ -661,7 +662,7 @@ export default function MembersSection({
         <ConfirmSheet
           title={adminRemoveMemberSheetTitle(removeTarget.name)}
           body={adminRemoveMemberSheetBody(removeTarget.name, removeTarget.role)}
-          confirmLabel={`Remove ${removeTarget.name}`}
+          confirmLabel={ADMIN_REMOVE_MEMBER_CONFIRM}
           busyLabel="Removing…"
           busy={removing}
           error={removeError}

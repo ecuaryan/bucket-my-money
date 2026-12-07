@@ -61,7 +61,7 @@ export default function BitcoinKidsSection({
       setEntries(await fetchBitcoinEntries())
       setLoadError(null)
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load Bitcoin entries.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load Bitcoin entries.'))
     }
   }, [])
 
@@ -107,7 +107,7 @@ export default function BitcoinKidsSection({
     } catch (e) {
       setConfirmDelete(null)
       toast.error(
-        e instanceof Error ? e.message : 'Could not delete the entry.',
+        e instanceof Error ? e.message : 'Couldn’t delete the entry.',
       )
     } finally {
       setDeleting(false)

@@ -121,7 +121,7 @@ export default function ResetPasswordPage() {
       loginUrl.searchParams.set('info', 'Password updated. Sign in with your new password.')
       window.location.replace(loginUrl.toString())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update password.')
+      setError(err instanceof Error ? err.message : 'Couldn’t update password.')
     } finally {
       setSubmitting(false)
     }

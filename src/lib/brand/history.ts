@@ -11,10 +11,10 @@ export const HISTORY_EMPTY_BUCKET_BODY =
   'Move money in or out of this bucket and it will appear here.'
 
 export const HISTORY_EMPTY_BODY =
-  `Move money between buckets and ${FLOAT_LABEL} in Buckets—it will appear here.`
+  `Move money between buckets and ${FLOAT_LABEL} in Buckets — it will appear here.`
 
 export const HISTORY_EMPTY_SENDS_BODY =
-  'Give money to a kid—or take it back—and it will appear here.'
+  'Give money to a kid — or take it back — and it will appear here.'
 
 export const HISTORY_NOTE_ADD = 'Add note'
 
@@ -26,6 +26,6 @@ export const HISTORY_NOTE_SHEET_TITLE_EDIT = 'Edit note'
 
 export const TRANSACTION_NOTE_FIELD_LABEL = 'Note'
 
-export const TRANSACTION_NOTE_PLACEHOLDER = "What's this for?"
+export const TRANSACTION_NOTE_PLACEHOLDER = "What’s this for?"
 
 export const HISTORY_NOTE_CLEAR = 'Clear note'

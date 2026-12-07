@@ -6,7 +6,8 @@ import {
   ADMIN_KID_LINKED_ACCOUNTS_LABEL,
   ADMIN_KID_LINKED_ACCOUNT_NONE_AVAILABLE,
   ADMIN_KID_NO_LINKED_ACCOUNTS_HINT,
-  adminAssignAccountToKidConfirm,
+  ADMIN_ASSIGN_ACCOUNT_TO_KID_CONFIRM,
+  ADMIN_KID_NO_LINKED_ACCOUNTS_TO_ASSIGN,
   adminAssignAccountToKidSheetBody,
   adminAssignAccountToKidSheetTitle,
   adminUnassignLinkedAccountAria,
@@ -104,7 +105,7 @@ export default function KidAccountAssignment({
   if (linkedAccountsPool.length === 0) {
     return (
       <p className="mt-2 text-xs text-zinc-500">
-        No linked accounts yet. Link a bank in Money sources first.
+        {ADMIN_KID_NO_LINKED_ACCOUNTS_TO_ASSIGN}
       </p>
     )
   }
@@ -216,7 +217,7 @@ function AssignConfirmSheet({
     <ConfirmSheet
       title={adminAssignAccountToKidSheetTitle(kidName, pendingAssign.accountLabel)}
       body={adminAssignAccountToKidSheetBody(kidName)}
-      confirmLabel={adminAssignAccountToKidConfirm(kidName)}
+      confirmLabel={ADMIN_ASSIGN_ACCOUNT_TO_KID_CONFIRM}
       busyLabel="Assigning…"
       busy={saving}
       error={confirmError}

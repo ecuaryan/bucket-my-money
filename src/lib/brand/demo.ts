@@ -14,7 +14,7 @@ export const DEMO_RESETTING_LABEL = 'Starting over…'
 /** Tapped something a demo can't do (bank links, PINs, passkeys, members). */
 export const DEMO_NOT_AVAILABLE = 'Not in the demo'
 
-export const DEMO_START_FAILED = "Couldn't start the demo."
+export const DEMO_START_FAILED = "Couldn’t start the demo."
 export const DEMO_TRY_AGAIN = 'Try again'
 
 /**

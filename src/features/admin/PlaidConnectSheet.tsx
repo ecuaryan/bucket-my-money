@@ -1,4 +1,5 @@
 import { Sheet } from '@/components/ui/Sheet'
+import { SheetHeader } from '@/components/ui/SheetHeader'
 import {
   PLAID_NEW_LINK_CONFIRM_ACTION,
   PLAID_NEW_LINK_SHEET_INTRO,
@@ -35,20 +36,7 @@ export default function PlaidConnectSheet({
 }: Props) {
   return (
     <Sheet open={open} onClose={busy ? () => {} : onClose} aria-label={PLAID_NEW_LINK_SHEET_TITLE}>
-      <header className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold text-zinc-300">
-          {PLAID_NEW_LINK_SHEET_TITLE}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={busy}
-          className="rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-300 disabled:opacity-50"
-          aria-label="Close"
-        >
-          ×
-        </button>
-      </header>
+      <SheetHeader title={PLAID_NEW_LINK_SHEET_TITLE} onClose={onClose} disabled={busy} />
 
       <div className="space-y-4">
         <p className="text-sm text-zinc-400">{PLAID_NEW_LINK_SHEET_INTRO}</p>

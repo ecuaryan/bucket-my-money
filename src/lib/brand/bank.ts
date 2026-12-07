@@ -8,7 +8,7 @@ export const VIEW_RECENT_BANK_ACTIVITY = 'View recent bank activity'
 export const BANK_ACCOUNT_SHARED_TAG = 'Shared'
 
 /** Fallback tag when an assigned member's name is unknown. */
-export const BANK_ACCOUNT_MEMBER_FALLBACK = 'Family member'
+export const BANK_ACCOUNT_MEMBER_FALLBACK = 'Household member'
 
 export const BANK_ACTIVITY_SCOPE = 'Last 2 weeks · up to 50 transactions'
 
@@ -27,7 +27,7 @@ export const BANK_ACTIVITY_PENDING = 'Pending'
  * by {@link BANK_ACTIVITY_RECONNECT_ADMIN} / {@link BANK_ACTIVITY_RECONNECT_MEMBER}.
  */
 export const BANK_ACTIVITY_LOAD_ERROR =
-  "Couldn't load your bank activity right now. Your bank or our sync may be busy—try again in a moment."
+  "Couldn’t load your bank activity right now. Your bank or our sync may be busy — try again in a moment."
 
 /**
  * The bank link is expired or deauthorized (Teller rejected our credentials).
@@ -66,10 +66,10 @@ export const REFRESH_BALANCES_THROTTLED =
 
 /** Some accounts refreshed and others didn't, so "Refreshed just now" is true too. */
 export const REFRESH_BALANCES_PARTIAL =
-  "Some balances refreshed, but others couldn't. Try again in a moment."
+  "Some balances refreshed, but others couldn’t. Try again in a moment."
 
 export const REFRESH_BALANCES_ERROR =
-  "Couldn't refresh your balances right now. Your bank or our sync may be busy—try again in a moment."
+  "Couldn’t refresh your balances right now. Your bank or our sync may be busy — try again in a moment."
 
 // SimpleFIN Bridge is the bank-data provider since Teller shut down. The
 // user subscribes to SimpleFIN directly and pastes a one-time Setup Token;
@@ -89,7 +89,7 @@ export const SIMPLEFIN_TOKEN_FIELD_LABEL = 'Setup Token'
 export const SIMPLEFIN_TOKEN_PLACEHOLDER = 'Paste your one-time Setup Token'
 
 export const SIMPLEFIN_TOKEN_INVALID_HINT =
-  "That doesn't look like a SimpleFIN Setup Token. Copy the whole token from the Bridge site and paste it again."
+  "That doesn’t look like a SimpleFIN Setup Token. Copy the whole token from the Bridge site and paste it again."
 
 export const SIMPLEFIN_CONNECT_ACTION = 'Connect'
 
@@ -98,7 +98,7 @@ export const SIMPLEFIN_CONNECTING_LABEL = 'Connecting…'
 export const SIMPLEFIN_CONFIRM_SHEET_TITLE = 'Choose accounts to import'
 
 export const SIMPLEFIN_CONFIRM_SHEET_INTRO =
-  'Pick which accounts to bring in, and mark each one as cash or a credit card—card balances count against your household balance.'
+  'Pick which accounts to bring in, and mark each one as cash or a credit card — card balances count against your household balance.'
 
 export const SIMPLEFIN_CONFIRM_KIND_CASH = 'Cash'
 
@@ -112,10 +112,10 @@ export const SIMPLEFIN_CONFIRM_EMPTY =
   'SimpleFIN returned no accounts. Connect your bank on the Bridge site first, then create a new Setup Token.'
 
 export const SIMPLEFIN_INVALID_TOKEN_ERROR =
-  "That Setup Token didn't work. Tokens are single-use—create a fresh one on the SimpleFIN Bridge site and try again."
+  "That Setup Token didn’t work. Tokens are single-use — create a fresh one on the SimpleFIN Bridge site and try again."
 
 export const SIMPLEFIN_CLAIM_REJECTED_ERROR =
-  'SimpleFIN rejected the Setup Token. Tokens are single-use—create a fresh one on the Bridge site and try again.'
+  'SimpleFIN rejected the Setup Token. Tokens are single-use — create a fresh one on the Bridge site and try again.'
 
 export function simpleFinImportedSuccess(count: number): string {
   return `Imported ${count} account${count === 1 ? '' : 's'} from SimpleFIN.`
@@ -153,7 +153,7 @@ export const PLAID_UNLINK_KEEPS_ITEM_NOTE =
 
 /** Row/banner note when a Plaid Item needs a Link update-mode repair. */
 export const PLAID_RECONNECT_NEEDED_NOTE =
-  'This bank needs reconnecting. Reconnect repairs the existing connection—it never uses a new slot.'
+  'This bank needs reconnecting. Reconnect repairs the existing connection — it never uses a new slot.'
 
 // Teller withdrew its API product (July 2026). Teller-linked accounts stay
 // with frozen balances; live actions are hidden until a possible Teller v2.
@@ -161,7 +161,7 @@ export const TELLER_SUNSET_ADMIN_NOTE =
   'Teller (this bank connection service) shut down, so this balance no longer refreshes. Unlink it and reconnect the bank with SimpleFIN, or keep it as a frozen snapshot.'
 
 export const TELLER_SUNSET_ACTIVITY_NOTE =
-  'This account was linked through Teller, which shut down—recent activity is unavailable. An admin can reconnect the bank with SimpleFIN.'
+  'This account was linked through Teller, which shut down — recent activity is unavailable. An admin can reconnect the bank with SimpleFIN.'
 
 /** Per-row note on card accounts in Admin and the Bank tab. */
 export const ACCOUNT_CARD_OWED_SUFFIX = 'owed'

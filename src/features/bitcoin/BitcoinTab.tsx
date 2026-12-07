@@ -39,7 +39,7 @@ export default function BitcoinTab() {
       setEntries(await fetchBitcoinEntries())
       setLoadError(null)
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load your Bitcoin.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load your Bitcoin.'))
     }
   }, [])
 

@@ -39,7 +39,7 @@ export default function PinSettingsCard() {
       await auth.refreshMember()
       toast.success('PIN removed.')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove your PIN.')
+      setError(err instanceof Error ? err.message : 'Couldn’t remove your PIN.')
     } finally {
       setRemoving(false)
     }
@@ -73,7 +73,7 @@ export default function PinSettingsCard() {
       setOpen(false)
       setPin('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your PIN.')
+      setError(err instanceof Error ? err.message : 'Couldn’t save your PIN.')
       setPin('')
     } finally {
       setSaving(false)

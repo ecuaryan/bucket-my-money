@@ -1,6 +1,6 @@
 /** User-facing copy — Kids tab and Give. Import from `@/lib/brand`. */
 
-import { FLOAT_LABEL, FLOAT_LABEL_LOWER } from './core'
+import { FLOAT_LABEL } from './core'
 
 export const KIDS_PAGE_TITLE = 'Kids'
 
@@ -78,7 +78,7 @@ export const KIDS_TAKE_SUBMITTING = 'Taking…'
 export const KIDS_TAKE_FAILED = 'Take failed. Try again.'
 
 export function kidsTakeSuccessToast(amountLabel: string, kidName: string): string {
-  return `Took ${amountLabel} from ${kidName} back to shared ${FLOAT_LABEL_LOWER} cash.`
+  return `Took ${amountLabel} from ${kidName} back to ${FLOAT_LABEL}.`
 }
 
 /** Give "To" option for a sibling with a bank account (disabled: they can't receive app money). */

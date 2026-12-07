@@ -60,7 +60,7 @@ export function authLockContentionMessage(): string {
 /** User-facing copy for page/section load failures. */
 export function formatLoadErrorMessage(
   error: unknown,
-  fallback = 'Could not load.',
+  fallback = 'Couldn’t load.',
 ): string {
   if (isAuthLockContentionError(error)) {
     return authLockContentionMessage()
