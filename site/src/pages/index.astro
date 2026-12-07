@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro'
 import DemoPhone from '../components/DemoPhone.astro'
 import Phone from '../components/Phone.astro'
-import { DEMO_URL, SIGN_IN_URL, SIGN_UP_URL } from '../lib/links'
+import { DEMO_URL, SIGN_IN_URL, SIGN_UP_URL, SOURCE_URL } from '../lib/links'
 
 const shot = (name: string) => `/app-assets/screenshots/${name}.png`
 const feature = (name: string) => `/app-assets/features/${name}.png`
@@ -567,11 +567,12 @@ const jsonLd = {
       class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-zinc-400 sm:flex-row"
     >
       <p>© {new Date().getFullYear()} Bucket My Money</p>
-      <div class="flex gap-6">
+      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
         <a href="#faq" class="hover:text-zinc-300">FAQ</a>
         <a href="/privacy/" class="hover:text-zinc-300">Privacy</a>
         <a href="/terms/" class="hover:text-zinc-300">Terms</a>
         <a href="/contact/" class="hover:text-zinc-300">Contact</a>
+        <a href={SOURCE_URL} class="hover:text-zinc-300">GitHub</a>
         <a href={SIGN_IN_URL} class="hover:text-zinc-300">Sign in</a>
       </div>
     </div>

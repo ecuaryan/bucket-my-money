@@ -359,6 +359,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         breakdown: home.breakdown,
         balanceUsesFallback: home.usedFallback,
         householdAdminName: home.householdAdminName,
+        groupLayout: home.groupLayout,
       })
     }
 

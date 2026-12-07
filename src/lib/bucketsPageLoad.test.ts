@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase', () => ({
-  supabase: { rpc: vi.fn() },
+  supabase: { rpc: vi.fn(), from: vi.fn() },
 }))
 
 import { supabase } from '@/lib/supabase'
 import { fetchHomeBootstrap, loadBucketsPage } from '@/lib/bucketsPageLoad'
 
 const rpc = vi.mocked(supabase.rpc)
+const from = vi.mocked(supabase.from)
 
 function enrichedPayload(
   member: unknown,
@@ -23,7 +24,53 @@ function enrichedPayload(
 }
 
 describe('fetchHomeBootstrap', () => {
-  beforeEach(() => rpc.mockReset())
+  beforeEach(() => {
+    rpc.mockReset()
+    from.mockReset()
+  })
+
+  it('carries the bucket groups, so the first paint is already grouped', async () => {
+    rpc.mockResolvedValueOnce({
+      data: enrichedPayload({ id: 'm1', family_id: 'f1' }),
+      error: null,
+    } as never)
+    from.mockImplementation(
+      (table: string) =>
+        ({
+          select: () =>
+            Promise.resolve(
+              table === 'member_bucket_groups'
+                ? {
+                    data: [{ id: 'g1', name: 'Home', is_ungrouped: false, display_order: 0 }],
+                    error: null,
+                  }
+                : { data: [{ bucket_id: 'b1', group_id: 'g1' }], error: null },
+            ),
+        }) as never,
+    )
+
+    const result = await fetchHomeBootstrap()
+
+    expect(result?.page?.groupLayout).toEqual({
+      groups: [{ id: 'g1', name: 'Home', isUngrouped: false, displayOrder: 0 }],
+      bucketGroupIds: { b1: 'g1' },
+    })
+  })
+
+  it('still returns the home payload when the groups fail to load', async () => {
+    rpc.mockResolvedValueOnce({
+      data: enrichedPayload({ id: 'm1', family_id: 'f1' }),
+      error: null,
+    } as never)
+    from.mockImplementation(() => {
+      throw new Error('offline')
+    })
+
+    const result = await fetchHomeBootstrap()
+
+    expect(result?.page?.buckets).toHaveLength(1)
+    expect(result?.page?.groupLayout).toBeUndefined()
+  })
 
   it('returns found + home payload when the member row is present', async () => {
     rpc.mockResolvedValueOnce({

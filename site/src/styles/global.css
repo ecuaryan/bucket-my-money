@@ -16,3 +16,12 @@ html {
     scroll-behavior: auto;
   }
 }
+
+/* The hero phone's slot is as tall as the taller of the screenshot (DemoPhone at
+   320px: a 412×915 image inside p-2) and the live demo frame, so swapping one
+   for the other never moves the hero copy beside it. */
+@media (min-width: 48rem) {
+  .demo-phone-slot {
+    min-height: max(calc(304px * 915 / 412 + 1rem), calc(min(780px, 100svh - 7.5rem) + 1rem));
+  }
+}
