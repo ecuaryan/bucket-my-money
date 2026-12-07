@@ -1,0 +1,3 @@
+User-agent: *
+# Each visit to /demo creates a demo household; keep crawlers out.
+Disallow: /demo

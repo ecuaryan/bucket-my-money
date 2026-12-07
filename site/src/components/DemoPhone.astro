@@ -1,0 +1,50 @@
+---
+/**
+ * The hero phone: a screenshot until the visitor asks for the live demo. On
+ * wide screens public/demo.js swaps in the app at /demo in a frame (loaded
+ * only on click, since every load starts a demo household); elsewhere the
+ * link opens the demo in a new tab.
+ */
+import { DEMO_URL } from '../lib/links'
+
+interface Props {
+  src: string
+  alt: string
+}
+
+const { src, alt } = Astro.props
+---
+
+<div
+  data-demo-phone
+  class="mx-auto w-full max-w-[280px] scroll-mt-20 rounded-[2.25rem] bg-zinc-800 p-2 shadow-2xl ring-1 shadow-emerald-500/10 ring-zinc-700 md:max-w-[320px] data-live:md:max-w-[391px]"
+>
+  <a
+    href={DEMO_URL}
+    target="_blank"
+    rel="noopener nofollow"
+    data-demo
+    class="group relative block rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400"
+  >
+    <img
+      src={src}
+      alt={alt}
+      width="412"
+      height="915"
+      loading="eager"
+      decoding="async"
+      class="block h-auto w-full rounded-[1.75rem] bg-black"
+    />
+    <span
+      class="absolute inset-x-0 bottom-20 mx-auto w-max rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black shadow-lg shadow-black/50 group-hover:bg-emerald-400"
+    >
+      Try it live
+    </span>
+  </a>
+  <template data-demo-frame>
+    <iframe
+      title="Bucket My Money demo"
+      class="block w-full rounded-[1.75rem] border-0 bg-black"
+      style="height: min(780px, calc(100svh - 7.5rem))"></iframe>
+  </template>
+</div>

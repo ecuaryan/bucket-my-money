@@ -8,6 +8,9 @@ import { useSyncExternalStore } from 'react'
  *
  * - Opening /demo marks this tab as a demo tab (sessionStorage); the flag
  *   survives reloads and in-app navigation, and leaving the demo clears it.
+ *   Inside the marketing site's frame the flag has its own key: the frame
+ *   shares sessionStorage with later top-level visits to the app in the same
+ *   tab (same site), and those must not open in demo mode.
  * - The demo session lives in localStorage under its own key, so a visitor who
  *   comes back to /demo picks up where they left off until the demo expires.
  *   Real sessions keep their sessionStorage key and 60-second background
@@ -16,7 +19,17 @@ import { useSyncExternalStore } from 'react'
 
 export const DEMO_PATH = '/demo'
 export const DEMO_AUTH_STORAGE_KEY = 'bucketmymoney-demo-auth'
-const DEMO_TAB_FLAG = 'bucketmymoney:demo-tab'
+
+function isFramed(): boolean {
+  try {
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
+const DEMO_TAB_FLAG =
+  typeof window !== 'undefined' && isFramed() ? 'bucketmymoney:demo-frame' : 'bucketmymoney:demo-tab'
 
 export function detectDemoMode(pathname: string, readFlag: () => string | null): boolean {
   if (pathname === DEMO_PATH) return true
@@ -89,7 +102,7 @@ export const demoAuthStorage = {
 export function leaveDemoTo(path: string): void {
   clearDemoTabFlag()
   const url = new URL(path, window.location.origin).toString()
-  if (window.self !== window.top) {
+  if (isFramed()) {
     window.open(url, '_top')
     return
   }
