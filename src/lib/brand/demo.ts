@@ -3,7 +3,8 @@
 /** Header badge so a demo is never mistaken for someone's real money. */
 export const DEMO_BADGE_LABEL = 'Demo'
 
-export const DEMO_SIGN_UP_LABEL = 'Sign up'
+/** Same words as the marketing site's sign-up buttons. */
+export const DEMO_SIGN_UP_LABEL = 'Get started'
 
 export const DEMO_RESET_LABEL = 'Start over'
 export const DEMO_RESET_CONFIRM_TITLE = 'Start the demo over?'

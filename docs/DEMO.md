@@ -39,7 +39,7 @@ before the Supabase client is created:
   free tier's Realtime connections. Every screen still refreshes after its own
   writes.
 - The header shows a **Demo** badge, **Start over** (confirm → `end_demo` →
-  a fresh demo) and **Sign up** (leaves the demo for `/login?signup=1`;
+  a fresh demo) and **Get started** (leaves the demo for `/login?signup=1`;
   inside the marketing site's frame it opens in the whole window).
 - Controls the backend refuses explain themselves with a `TapHint`
   (`useDemoTapHint`): linking a bank, adding or removing members. PIN, passkey
