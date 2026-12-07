@@ -250,12 +250,17 @@ export async function fetchAutoOrganizes(): Promise<AutoOrganizeWithDetails[]> {
           destination_bucket:buckets!auto_organizes_destination_bucket_id_fkey ( name )`,
         )
         .order('created_at', { ascending: false }),
-      supabase.from('families').select('timezone').maybeSingle(),
+      supabase.from('families').select('timezone, created_at, demo_expires_at').maybeSingle(),
     ])
   if (error) throw error
   if (familyError) throw familyError
 
   const timeZone = family?.timezone ?? 'UTC'
+  const todayIso = localTodayIso(timeZone)
+  // Scheduled runs leave a demo alone on the day it was created (migration
+  // 125), so today is not a run day there; the visitor's Run now is.
+  const demoFirstDay =
+    family?.demo_expires_at != null && localTodayIso(timeZone, new Date(family.created_at)) === todayIso
 
   return (rows ?? []).map((row) => {
     const {
@@ -305,9 +310,8 @@ export async function fetchAutoOrganizes(): Promise<AutoOrganizeWithDetails[]> {
     }
     const occupiedRunOnDates = runs.map((run) => run.run_on)
     const nextRunOn = computeNextRunOn(cadence, timeZone, new Date(), {
-      skipRunOnDates: occupiedRunOnDates,
+      skipRunOnDates: demoFirstDay ? [...occupiedRunOnDates, todayIso] : occupiedRunOnDates,
     })
-    const todayIso = localTodayIso(timeZone)
     const { total, isEstimate } = computeTotalPerRun(kind, lines)
     const destNested = destBucket as { name: string } | null
     return {

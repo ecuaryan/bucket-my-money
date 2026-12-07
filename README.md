@@ -6,7 +6,7 @@
 
 # Bucket My Money
 
-**Live:** [bucketmymoney.com](https://bucketmymoney.com) · App: [app.bucketmymoney.com](https://app.bucketmymoney.com)
+**Live:** [bucketmymoney.com](https://bucketmymoney.com) · App: [app.bucketmymoney.com](https://app.bucketmymoney.com) · **[Try the live demo](https://app.bucketmymoney.com/demo)** (no account)
 
 Bucket My Money is a progressive web app for organizing cash into **buckets**
 — so you know what's actually available, not just what your bank shows. Use it
@@ -51,6 +51,10 @@ other people's data.
   tests and Playwright end-to-end smoke tests run in CI. Merges to `main` deploy
   automatically after CI passes: Vercel for the app, Cloudflare for the marketing
   site, and GitHub Actions applying Supabase migrations (115+) and Edge Functions.
+- **A live demo on the real backend.** Each visitor gets a private, pre-filled
+  household through anonymous sign-in, built by the app's own RPCs, so the demo can't
+  drift from the product. Per-network throttles, a live-demo cap, per-demo row limits
+  and hourly cleanup keep it inside the free tier ([docs/DEMO.md](./docs/DEMO.md)).
 - **Backed up and cost-capped.** A nightly GitHub Action takes a client-side-encrypted
   database dump to a private Cloudflare R2 bucket (30-day retention), restores it into
   a scratch Postgres to prove it works, and opens an issue on any failure. Size caps
@@ -61,6 +65,9 @@ other people's data.
   ([docs/BRAND.md](./docs/BRAND.md)).
 
 ## Demo
+
+**[Try the live demo](https://app.bucketmymoney.com/demo)**: your own sample household,
+no account, gone after two days. Tap **Run now** on Payday and watch every bucket fill.
 
 Your bank shows one balance. Buckets show where that money actually is —
 create a few, set money aside from **Unbucketed**, and put them in the order that
