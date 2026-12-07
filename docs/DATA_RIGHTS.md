@@ -1,0 +1,66 @@
+# Your data: export, delete, leave
+
+Settings → **Your data** (`YourDataSettingsCard`) lets people take their data
+and go without writing to us. It sits at the bottom of Settings on purpose.
+
+| Who | Download my data | Delete / leave |
+| --- | --- | --- |
+| Account owner | ✓ | **Delete household** |
+| Co-admin, Shared | ✓ | **Leave household** |
+| Kid | — | — (an admin removes them) |
+| Demo visitor | ✓ | — (**Start over** is the demo's reset) |
+
+Everything lives in migration 127 as plain SQL, like `end_demo` (migration
+123): no Edge Function, and every rule is covered in
+`tests/db/household_data.test.ts`.
+
+## Export
+
+`export_household_data()` returns one JSON document (`format:
+"bucket-my-money-export"`, `version: 1`): household, members, money sources,
+buckets, history, Auto-bucket rules with their lines, the Plan with its
+lines, and Bitcoin entries. It is `SECURITY INVOKER`, so RLS scopes every row
+exactly as the app's own reads do (history comes from `transactions_client`),
+and each query also filters on `auth_family_id()`. It never includes PIN
+hashes, join codes, auth user ids, bank credentials or provider ids. Kids are
+refused. The client saves it as `bucket-my-money-YYYY-MM-DD.json`
+(`src/lib/householdData.ts`).
+
+When a new table holds household data people would expect back, add it to
+the export (and to the test's secret-free check).
+
+## Delete household
+
+`delete_household()`: account owner of a real (non-demo) household only. It
+calls `_delete_families()`, which deletes the household (bank credentials in
+`simplefin_connections`, `plaid_items` and `teller_enrollments` cascade with
+it) and then every member's `auth.users` row, PIN-only kids and co-admins
+included. A household deleted any other way (cascade from `families`) leaves
+its logins behind; use `_delete_families()`.
+
+No provider is called: SimpleFIN has no revoke API, and the Plaid Item is
+left at Plaid (only the owner's household has the `plaid` flag; see
+[BANK_PROVIDERS.md](./BANK_PROVIDERS.md)). The privacy page says how to
+revoke SimpleFIN access on the Bridge.
+
+No email is kept, so the same address (or Google account) can sign up again
+right away as a new household.
+
+## Leave household
+
+`leave_household()`: any adult but the account owner. Deletes their member
+row and their login. History keeps the `*_name` snapshots; member ids on
+those rows go null, the same as when an admin removes someone.
+
+## Fresh sign-in
+
+Both deletes require a sign-in in the last 10 minutes
+(`_signed_in_recently(auth.jwt())`): the newest `amr` timestamp in the access
+token, which GoTrue sets at sign-in (password, Google, PIN or passkey magic
+link) and keeps across token refreshes. A stale session gets SQLSTATE `28000`.
+The client checks the same claim first (`signedInRecently`) and shows **Sign
+in again to continue** instead of the confirm sheet; that button signs out.
+
+After a successful delete the client clears this device (join code binding
+for a deleted household, passkey binding, remembered member, page caches) and
+reloads, without `signOut`, so the member-removal watch can't race it.

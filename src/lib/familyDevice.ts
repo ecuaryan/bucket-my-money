@@ -75,6 +75,14 @@ export function setDeviceMember(member: DeviceMember): void {
   }
 }
 
+export function clearDeviceMember(): void {
+  try {
+    localStorage.removeItem(DEVICE_MEMBER_KEY)
+  } catch {
+    // private mode / restricted storage
+  }
+}
+
 export function getBoundFamilyId(): string | null {
   try {
     return localStorage.getItem(FAMILY_ID_KEY)
