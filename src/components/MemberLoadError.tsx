@@ -6,6 +6,7 @@ import {
   MEMBER_LOAD_ERROR_TITLE,
 } from '@/lib/brand'
 import { useAuth } from '@/lib/auth'
+import { COMPACT_NEUTRAL_BUTTON, COMPACT_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 /**
  * Shown when the family_members lookup fails transiently (network, expired
@@ -39,7 +40,7 @@ export default function MemberLoadError() {
               type="button"
               onClick={() => void onRetry()}
               disabled={retrying}
-              className="rounded-lg bg-emerald-500/20 px-3 py-2 text-xs font-semibold text-emerald-100 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+              className={COMPACT_PRIMARY_BUTTON}
             >
               {retrying ? 'Retrying…' : MEMBER_LOAD_ERROR_RETRY}
             </button>
@@ -47,7 +48,7 @@ export default function MemberLoadError() {
               type="button"
               onClick={() => void auth.signOut()}
               disabled={retrying}
-              className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-700 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className={COMPACT_NEUTRAL_BUTTON}
             >
               Sign out
             </button>

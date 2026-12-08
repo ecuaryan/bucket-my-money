@@ -93,6 +93,7 @@ import {
 import type { Database } from '@/types/database'
 import { useDemoTapHint } from '@/features/demo/useDemoTapHint'
 import { IS_DEMO } from '@/lib/demoMode'
+import { COMPACT_DANGER_BUTTON, COMPACT_NEUTRAL_BUTTON } from '@/components/ui/buttonStyles'
 
 type Account = Database['public']['Tables']['accounts']['Row']
 
@@ -738,7 +739,7 @@ export default function AdminPage() {
                             unlinkingKey === group.groupKey ||
                             refreshingKey === group.groupKey
                           }
-                          className="rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          className={COMPACT_NEUTRAL_BUTTON}
                         >
                           {reconnectingKey === group.groupKey
                             ? 'Reconnecting…'
@@ -752,7 +753,7 @@ export default function AdminPage() {
                           unlinkingKey === group.groupKey ||
                           refreshingKey === group.groupKey
                         }
-                        className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={COMPACT_DANGER_BUTTON}
                       >
                         {unlinkingKey === group.groupKey
                           ? 'Unlinking…'

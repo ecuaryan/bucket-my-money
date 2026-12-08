@@ -27,6 +27,7 @@ import {
   canFetchBankActivity,
   fetchBankTransactionsFor,
 } from '@/lib/bankProviders'
+import { COMPACT_NEUTRAL_BUTTON } from '@/components/ui/buttonStyles'
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
@@ -145,7 +146,8 @@ export default function BankAccountActivity({
                 isAdmin ? (
                   <Link
                     to="/admin"
-                    className="inline-block rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700"
+                    // Links are never :enabled, so give the hover directly.
+                    className={COMPACT_NEUTRAL_BUTTON + ' hover:bg-zinc-700'}
                   >
                     {BANK_ACTIVITY_RECONNECT_CTA}
                   </Link>
@@ -154,7 +156,7 @@ export default function BankAccountActivity({
                 <button
                   type="button"
                   onClick={retry}
-                  className="rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700"
+                  className={COMPACT_NEUTRAL_BUTTON}
                 >
                   {BANK_ACTIVITY_RETRY}
                 </button>

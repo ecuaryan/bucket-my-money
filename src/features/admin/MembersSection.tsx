@@ -50,7 +50,7 @@ import { accountAssignmentChildId, isLinkedAccount } from '@/lib/accounts'
 import type { Database } from '@/types/database'
 import { useDemoTapHint } from '@/features/demo/useDemoTapHint'
 import { IS_DEMO } from '@/lib/demoMode'
-import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { COMPACT_CAUTION_BUTTON, COMPACT_DANGER_BUTTON, SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 import { FIELD, PIN_FIELD } from '@/components/ui/fieldStyles'
 
 type LinkedAccount = Database['public']['Tables']['accounts']['Row']
@@ -456,7 +456,7 @@ export default function MembersSection({
             type="button"
             onClick={() => void retryLoad()}
             disabled={retrying}
-            className="mt-2 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-100 ring-1 ring-red-500/40 hover:bg-red-500/30"
+            className={'mt-2 ' + COMPACT_DANGER_BUTTON}
           >
             {retrying ? 'Trying…' : 'Try again'}
           </button>
@@ -616,7 +616,7 @@ export default function MembersSection({
                   type="button"
                   onClick={() => void onClearLockout(openMember)}
                   disabled={unlockingId === openMember.id}
-                  className="rounded-lg border border-amber-500/30 px-3 py-1.5 text-xs font-semibold text-amber-200 disabled:opacity-60"
+                  className={COMPACT_CAUTION_BUTTON}
                 >
                   {unlockingId === openMember.id ? 'Unlocking…' : 'Unlock'}
                 </button>

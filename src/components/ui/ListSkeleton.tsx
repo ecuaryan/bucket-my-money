@@ -23,7 +23,7 @@ export function ListSkeleton({ label, rows = 3, className = '' }: Props) {
             <div className="h-4 w-36 rounded bg-zinc-800" />
             <div className="h-3 w-24 rounded bg-zinc-800/80" />
           </div>
-          <div className="h-7 w-16 rounded-lg bg-zinc-800" />
+          <div className="h-8 w-16 rounded-lg bg-zinc-800" />
         </div>
       ))}
     </div>

@@ -53,6 +53,7 @@ import { APP_CHROME_Z_INDEX } from '@/components/layout/navLayout'
 import { useSheetBackdropOpen } from '@/hooks/useSheetBackdropOpen'
 import { type Bucket, FilterBarSkeleton, FilterBar } from '@/features/history/HistoryFilterBar'
 import { type TxRow, HistoryRowShell, TxItem } from '@/features/history/HistoryTxItem'
+import { COMPACT_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 // Initial render and Realtime refreshes pull only the most recent few
 // rows — most sessions just want "what happened today" and a tiny
@@ -644,7 +645,7 @@ export default function HistoryPage() {
               <button
                 type="button"
                 onClick={exitSelectMode}
-                className="shrink-0 rounded-lg bg-emerald-500 px-4 py-1.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                className={COMPACT_PRIMARY_BUTTON}
               >
                 Done
               </button>
