@@ -169,7 +169,7 @@ function AppShellLayout() {
               disabled={signingOut}
               aria-label={signingOut ? HEADER_SIGNING_OUT_LABEL : HEADER_SIGN_OUT_LABEL}
               title={HEADER_SIGN_OUT_LABEL}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-zinc-300 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white/[0.04] text-zinc-300 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {signingOut ? (
                 <LoadingSpinner className="h-5 w-5" />

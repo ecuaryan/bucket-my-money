@@ -104,8 +104,11 @@ If you're the kind of person who has ever looked at their bank account two days 
 - **Fields and buttons share one shape:** 40px tall, `rounded-lg`. Fields use
   `FIELD`, `amountFieldClass()` and `PIN_FIELD` (`components/ui/fieldStyles.ts`);
   sheet buttons use `SHEET_PRIMARY_BUTTON`, `SHEET_SECONDARY_BUTTON`,
-  `SHEET_GHOST_BUTTON` (`components/ui/buttonStyles.ts`). Controls inside list
-  rows, filter bars and the Plan table stay compact on purpose.
+  `SHEET_GHOST_BUTTON` (`components/ui/buttonStyles.ts`). Small actions inside
+  rows, cards and inline panels (Give/Take, Edit/Run now, Unlink, Try again)
+  use the one compact size: 32px, `rounded-lg`, tinted fill
+  (`COMPACT_*_BUTTON`). Pills are only for chips and status. Inline fields in
+  list rows, filter bars and the Plan table stay compact on purpose.
 - **Do not name Teller** (or other vendors) in user-facing UI except where the
   user must act in that vendor (SimpleFIN Bridge setup). Say **refresh** for
   balance freshness (never *sync*); reserve **read** for the read-only assurance.

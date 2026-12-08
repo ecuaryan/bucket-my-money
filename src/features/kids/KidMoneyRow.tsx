@@ -5,6 +5,7 @@ import {
   KIDS_TAKE_ACTION,
 } from '@/lib/brand'
 import type { LinkedKidRow, VirtualKidRow } from '@/lib/kidsPageModel'
+import { COMPACT_NEUTRAL_BUTTON, COMPACT_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type VirtualKidRowProps = {
   kid: VirtualKidRow
@@ -36,7 +37,7 @@ export function VirtualKidRow({
           type="button"
           onClick={onGive}
           aria-label={`Give to ${kid.name}`}
-          className="rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          className={COMPACT_PRIMARY_BUTTON}
         >
           {KIDS_GIVE_ACTION}
         </button>
@@ -45,7 +46,7 @@ export function VirtualKidRow({
             type="button"
             onClick={onTake}
             aria-label={`Take from ${kid.name}`}
-            className="rounded-full bg-zinc-800 px-3.5 py-1.5 text-xs font-semibold text-zinc-300 ring-1 ring-zinc-700 transition hover:bg-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400"
+            className={COMPACT_NEUTRAL_BUTTON}
           >
             {KIDS_TAKE_ACTION}
           </button>
@@ -87,7 +88,7 @@ export function LinkedKidRow({ kid, formatMoney, onTake }: LinkedKidRowProps) {
             type="button"
             onClick={onTake}
             aria-label={`Take from ${kid.name}`}
-            className="shrink-0 rounded-full bg-zinc-800 px-3.5 py-1.5 text-xs font-semibold text-zinc-300 ring-1 ring-zinc-700 transition hover:bg-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400"
+            className={COMPACT_NEUTRAL_BUTTON}
           >
             {KIDS_TAKE_ACTION}
           </button>

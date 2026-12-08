@@ -172,6 +172,8 @@ import { useHeroMathPref } from '@/hooks/useHeroMathPref'
 import BitcoinTab from '@/features/bitcoin/BitcoinTab'
 import { fetchOwnBitcoinEntryCount } from '@/lib/bitcoinData'
 import { useFeatureFlag } from '@/hooks/FeatureFlagsProvider'
+import { FIELD } from '@/components/ui/fieldStyles'
+import { SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
 type Account = Database['public']['Tables']['accounts']['Row']
@@ -1378,12 +1380,12 @@ export default function BucketsPage() {
                   if (createError) setCreateError(null)
                 }}
                 placeholder="New bucket name"
-                inputClassName="w-full rounded-lg border-0 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400"
+                inputClassName={FIELD}
               />
               <button
                 type="submit"
                 disabled={creating || newBucketName.trim().length === 0}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className={SHEET_PRIMARY_BUTTON}
               >
                 {creating ? 'Adding…' : 'Add'}
               </button>

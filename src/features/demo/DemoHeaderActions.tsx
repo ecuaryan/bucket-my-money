@@ -44,14 +44,14 @@ export default function DemoHeaderActions() {
         onClick={() => setConfirming(true)}
         aria-label={DEMO_RESET_LABEL}
         title={DEMO_RESET_LABEL}
-        className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.04] text-zinc-300 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] hover:text-zinc-100"
+        className="grid h-10 w-10 place-items-center rounded-lg bg-white/[0.04] text-zinc-300 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] hover:text-zinc-100"
       >
         <RefreshIcon className="h-5 w-5" />
       </button>
       <button
         type="button"
         onClick={() => leaveDemoTo('/signup')}
-        className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-black transition hover:bg-emerald-400"
+        className="h-10 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-black transition hover:bg-emerald-400"
       >
         {DEMO_SIGN_UP_LABEL}
       </button>

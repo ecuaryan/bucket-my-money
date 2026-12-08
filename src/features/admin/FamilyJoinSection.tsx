@@ -15,6 +15,7 @@ import { formatLoadErrorMessage, withAuthLockRetry } from '@/lib/authLockError'
 import { formatJoinCode } from '@/lib/joinCode'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
+import { COMPACT_CAUTION_BUTTON, COMPACT_DANGER_BUTTON, COMPACT_NEUTRAL_BUTTON } from '@/components/ui/buttonStyles'
 
 export default function FamilyJoinSection() {
   const auth = useAuth()
@@ -141,7 +142,7 @@ export default function FamilyJoinSection() {
             type="button"
             onClick={() => void retryLoad()}
             disabled={retrying}
-            className="mt-2 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-100 ring-1 ring-red-500/40 hover:bg-red-500/30"
+            className={'mt-2 ' + COMPACT_DANGER_BUTTON}
           >
             {retrying ? 'Trying…' : 'Try again'}
           </button>
@@ -217,7 +218,7 @@ export default function FamilyJoinSection() {
               type="button"
               onClick={() => joinUrl && void copyText(joinUrl, 'link')}
               disabled={!joinUrl}
-              className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
+              className={COMPACT_NEUTRAL_BUTTON}
             >
               {copied === 'link' ? 'Copied' : 'Copy link'}
             </button>
@@ -225,7 +226,7 @@ export default function FamilyJoinSection() {
               type="button"
               onClick={openRotateConfirm}
               disabled={rotating}
-              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+              className={COMPACT_CAUTION_BUTTON}
             >
               New code
             </button>

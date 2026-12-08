@@ -17,6 +17,7 @@ import BitcoinEntryTable from './BitcoinEntryTable'
 import BitcoinEntrySheet from './BitcoinEntrySheet'
 import BitcoinPriceBadge from './BitcoinPriceBadge'
 import BtcUnitToggle from './BtcUnitToggle'
+import { COMPACT_BUTTON } from '@/components/ui/buttonStyles'
 
 type BitcoinKidsSectionProps = {
   kids: { id: string; name: string }[]
@@ -129,7 +130,7 @@ export default function BitcoinKidsSection({
               <button
                 type="button"
                 onClick={() => setSheet({ entry: null })}
-                className="rounded-lg px-2 py-1 text-xs font-semibold text-[#F7931A] ring-1 ring-[#F7931A]/40 transition hover:bg-[#F7931A]/10"
+                className={`${COMPACT_BUTTON} bg-[#F7931A]/10 text-[#F7931A] ring-[#F7931A]/40 enabled:hover:bg-[#F7931A]/20`}
               >
                 + Add
               </button>

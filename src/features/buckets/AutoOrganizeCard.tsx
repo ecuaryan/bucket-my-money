@@ -36,6 +36,7 @@ import {
 } from '@/lib/autoOrganize'
 import { autoOrganizeRunNowLastRunContext } from '@/lib/autoOrganizeCadence'
 import type { Database } from '@/types/database'
+import { COMPACT_DANGER_BUTTON, COMPACT_NEUTRAL_BUTTON, COMPACT_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 export type Bucket = Pick<
   Database['public']['Tables']['buckets']['Row'],
@@ -389,7 +390,7 @@ export function AutoOrganizeCard({
             type="button"
             disabled={busyId === row.id}
             onClick={onEdit}
-            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-700 hover:bg-zinc-800"
+            className={COMPACT_NEUTRAL_BUTTON}
           >
             {AUTO_ORGANIZE_EDIT_LABEL}
           </button>
@@ -405,7 +406,7 @@ export function AutoOrganizeCard({
                   : AUTO_ORGANIZE_NO_BUCKETS_ERROR
                 : undefined
             }
-            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/40 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            className={COMPACT_PRIMARY_BUTTON}
           >
             {AUTO_ORGANIZE_RUN_NOW_LABEL}
           </button>
@@ -414,7 +415,7 @@ export function AutoOrganizeCard({
               type="button"
               disabled={busyId === row.id}
               onClick={onPause}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-700 hover:bg-zinc-800"
+              className={COMPACT_NEUTRAL_BUTTON}
             >
               {row.paused ? AUTO_ORGANIZE_RESUME_LABEL : AUTO_ORGANIZE_PAUSE_LABEL}
             </button>
@@ -423,7 +424,7 @@ export function AutoOrganizeCard({
             type="button"
             disabled={busyId === row.id}
             onClick={onDelete}
-            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-300 ring-1 ring-red-500/30 hover:bg-red-500/10"
+            className={COMPACT_DANGER_BUTTON}
           >
             {AUTO_ORGANIZE_DELETE_LABEL}
           </button>

@@ -1,3 +1,4 @@
+import { COMPACT_DANGER_BUTTON } from '@/components/ui/buttonStyles'
 type LoadErrorPanelProps = {
   title: string
   message: string
@@ -24,7 +25,7 @@ export function LoadErrorPanel({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 rounded-lg bg-red-500/20 px-3 py-2 text-xs font-semibold text-red-100 ring-1 ring-red-500/40 hover:bg-red-500/30"
+          className={'mt-3 ' + COMPACT_DANGER_BUTTON}
         >
           Try again
         </button>

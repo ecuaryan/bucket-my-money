@@ -105,13 +105,13 @@ export default function OnboardingCoachCard({
           <button
             type="button"
             onClick={onAddSource}
-            className="inline-flex rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-sky-400"
+            className="inline-flex rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-sky-400"
           >
             {ONBOARDING_COACH_ADD_SOURCE_ACTION}
           </button>
           <Link
             to="/admin"
-            className="inline-flex rounded-lg border border-sky-500/40 px-4 py-2 text-sm font-semibold text-sky-100 transition hover:bg-sky-500/10"
+            className="inline-flex rounded-lg px-4 py-2.5 text-sm font-semibold text-sky-100 ring-1 ring-inset ring-sky-500/40 transition hover:bg-sky-500/10"
           >
             {BUCKETS_ADD_SOURCE_LINK_ACTION}
           </Link>
@@ -122,7 +122,7 @@ export default function OnboardingCoachCard({
         <button
           type="button"
           onClick={onFocusCreateBucket}
-          className="mt-4 inline-flex rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-sky-400"
+          className="mt-4 inline-flex rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-sky-400"
         >
           {ONBOARDING_COACH_CREATE_BUCKET_ACTION}
         </button>
@@ -132,7 +132,7 @@ export default function OnboardingCoachCard({
         <button
           type="button"
           onClick={onSetAside}
-          className="mt-4 inline-flex rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-sky-400"
+          className="mt-4 inline-flex rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-sky-400"
         >
           {ONBOARDING_COACH_SET_ASIDE_ACTION}
         </button>

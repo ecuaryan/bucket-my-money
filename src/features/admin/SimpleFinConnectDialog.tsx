@@ -30,7 +30,7 @@ import {
   type SimpleFinConfirmedAccount,
 } from '@/lib/simplefin'
 import { isValidSetupToken, type NormalizedKind } from '@/lib/simplefinParse'
-import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { COMPACT_NEUTRAL_BUTTON, COMPACT_PRIMARY_BUTTON, SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 import { FIELD_SHELL, FIELD_TONE } from '@/components/ui/fieldStyles'
 
 type Props = {
@@ -256,11 +256,10 @@ export default function SimpleFinConnectDialog({
                             key={k}
                             type="button"
                             onClick={() => setKind(a.id, k)}
-                            className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                              kind === k
-                                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                                : 'border-zinc-700 text-zinc-400 hover:text-zinc-200'
-                            }`}
+                            className={
+                              kind === k ? COMPACT_PRIMARY_BUTTON : COMPACT_NEUTRAL_BUTTON
+                            }
+                            aria-pressed={kind === k}
                           >
                             {k === 'cash'
                               ? SIMPLEFIN_CONFIRM_KIND_CASH

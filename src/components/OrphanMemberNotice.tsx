@@ -1,5 +1,6 @@
 import { useAuth } from '@/lib/auth'
 import { isPinAuthEmail, ORPHAN_MEMBER_MESSAGE } from '@/lib/pinAuth'
+import { COMPACT_CAUTION_BUTTON } from '@/components/ui/buttonStyles'
 
 export default function OrphanMemberNotice() {
   const auth = useAuth()
@@ -19,7 +20,7 @@ export default function OrphanMemberNotice() {
       <button
         type="button"
         onClick={() => void auth.signOut()}
-        className="rounded-lg bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-100 ring-1 ring-amber-500/40 hover:bg-amber-500/30"
+        className={COMPACT_CAUTION_BUTTON}
       >
         Sign out
       </button>

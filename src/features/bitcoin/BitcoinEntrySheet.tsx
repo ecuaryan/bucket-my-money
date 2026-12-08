@@ -202,7 +202,7 @@ export default function BitcoinEntrySheet({
         <button
           type="submit"
           disabled={submitting || !valid}
-          className="w-full rounded-xl bg-[#F7931A] py-3 text-sm font-semibold text-black transition hover:bg-[#F7931A]/90 disabled:opacity-50"
+          className="w-full rounded-lg bg-[#F7931A] py-2.5 text-sm font-semibold text-black transition hover:bg-[#F7931A]/90 disabled:opacity-50"
         >
           {submitting ? 'Saving…' : editing ? 'Save changes' : 'Add entry'}
         </button>
