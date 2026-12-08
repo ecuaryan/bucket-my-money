@@ -256,32 +256,20 @@ describe('move_money RPC', () => {
     await moveMoney(admin, { fromBucketId: fun, toBucketId: null, amount: 50 })
     expect(await getBucketAllocation(svc, fun)).toBe(-50)
 
-    // Guarded by a trigger, so it holds even for the service role (no RLS).
-    for (const client of [admin, svc]) {
-      const { error } = await client
-        .from('buckets')
-        .update({ owner_member_id: child.memberId })
-        .eq('id', fun)
-      expect(error?.message).toMatch(/below zero cannot belong to a kid/i)
-    }
+    // Clients can't change a bucket's owner at all (migration 129); the
+    // trigger also holds for the service role (no RLS, full grants).
+    const { error: adminError } = await admin
+      .from('buckets')
+      .update({ owner_member_id: child.memberId })
+      .eq('id', fun)
+    expect(adminError?.code).toBe('42501')
+    const { error } = await svc
+      .from('buckets')
+      .update({ owner_member_id: child.memberId })
+      .eq('id', fun)
+    expect(error?.message).toMatch(/below zero cannot belong to a kid/i)
     const { data } = await svc.from('buckets').select('owner_member_id').eq('id', fun).single()
     expect(data?.owner_member_id).toBeNull()
-  })
-
-  it('an adult cannot take a kid bucket below zero either', async () => {
-    const family = await createAdminFamily('move-kid-floor-adult')
-    const child = await addMember(family.familyId, 'child', 'Robin')
-    const svc = serviceClient()
-    const kidBucket = await insertBucket(svc, family.familyId, 'Toys', child.memberId, 10)
-
-    const admin = await userClient(family.adminEmail, family.adminPassword)
-    const { error } = await admin.rpc('move_money', {
-      p_from_bucket_id: kidBucket,
-      p_to_bucket_id: null,
-      p_amount: 25,
-    })
-    expect(error?.message).toMatch(/insufficient funds/i)
-    expect(await getBucketAllocation(svc, kidBucket)).toBe(10)
   })
 
   it('child can move from unallocated to their own bucket', async () => {
@@ -373,5 +361,125 @@ describe('move_money RPC', () => {
 
     expect(error).not.toBeNull()
     expect(await getBucketAllocation(svc, bucketId)).toBe(5)
+  })
+})
+
+describe('move_money: adults and kid buckets', () => {
+  async function familyWithKidBucket(slug: string) {
+    const family = await createAdminFamily(slug)
+    const member = await addMember(family.familyId, 'member', 'Jamie')
+    const child = await addMember(family.familyId, 'child', 'Kid')
+    const svc = serviceClient()
+    const poolId = await insertBucket(svc, family.familyId, 'Groceries', null, 50)
+    const kidId = await insertBucket(svc, family.familyId, 'Kid stash', child.memberId, 20)
+    return { family, member, child, svc, poolId, kidId }
+  }
+
+  for (const role of ['admin', 'member'] as const) {
+    it(`${role} cannot move out of a kid's bucket`, async () => {
+      const { family, member, svc, poolId, kidId } = await familyWithKidBucket(
+        `move-${role}-from-kid`,
+      )
+      const client =
+        role === 'admin'
+          ? await userClient(family.adminEmail, family.adminPassword)
+          : await userClient(member.email, member.password)
+
+      for (const to of [poolId, null]) {
+        const { error } = await client.rpc('move_money', {
+          p_from_bucket_id: kidId,
+          p_to_bucket_id: to,
+          p_amount: 5,
+        })
+        expect(error?.code).toBe('42501')
+        expect(error?.message).toMatch(/adults cannot move money out of a kid's bucket/i)
+      }
+      expect(await getBucketAllocation(svc, kidId)).toBe(20)
+      expect(await getBucketAllocation(svc, poolId)).toBe(50)
+    })
+
+    it(`${role} cannot move into a kid's bucket`, async () => {
+      const { family, member, svc, poolId, kidId } = await familyWithKidBucket(
+        `move-${role}-to-kid`,
+      )
+      const client =
+        role === 'admin'
+          ? await userClient(family.adminEmail, family.adminPassword)
+          : await userClient(member.email, member.password)
+
+      for (const from of [poolId, null]) {
+        const { error } = await client.rpc('move_money', {
+          p_from_bucket_id: from,
+          p_to_bucket_id: kidId,
+          p_amount: 5,
+        })
+        expect(error?.code).toBe('42501')
+        expect(error?.message).toMatch(/adults cannot move money into a kid's bucket/i)
+      }
+      expect(await getBucketAllocation(svc, kidId)).toBe(20)
+      expect(await getBucketAllocation(svc, poolId)).toBe(50)
+    })
+  }
+
+  it('kid still moves their own buckets and household moves still work', async () => {
+    const { family, child, svc, poolId, kidId } = await familyWithKidBucket(
+      'move-kid-and-household-ok',
+    )
+    const kidSavings = await insertBucket(svc, family.familyId, 'Savings', child.memberId)
+    const gas = await insertBucket(svc, family.familyId, 'Gas', null)
+
+    const childClient = await userClient(child.email, child.password)
+    await moveMoney(childClient, { fromBucketId: kidId, toBucketId: kidSavings, amount: 7 })
+    await moveMoney(childClient, { fromBucketId: kidSavings, toBucketId: null, amount: 2 })
+    expect(await getBucketAllocation(svc, kidId)).toBe(13)
+    expect(await getBucketAllocation(svc, kidSavings)).toBe(5)
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    await moveMoney(admin, { fromBucketId: poolId, toBucketId: gas, amount: 10 })
+    expect(await getBucketAllocation(svc, poolId)).toBe(40)
+    expect(await getBucketAllocation(svc, gas)).toBe(10)
+  })
+
+  it("no one can hand a funded bucket to a kid or take a kid's away by owner", async () => {
+    const { family, child, svc, poolId, kidId } = await familyWithKidBucket(
+      'move-owner-change-deny',
+    )
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    const childClient = await userClient(child.email, child.password)
+
+    const attempts = [
+      { client: admin, bucketId: poolId, owner: child.memberId },
+      { client: childClient, bucketId: kidId, owner: null },
+    ]
+    for (const { client, bucketId, owner } of attempts) {
+      const { error } = await client
+        .from('buckets')
+        .update({ owner_member_id: owner })
+        .eq('id', bucketId)
+      expect(error?.code).toBe('42501')
+    }
+
+    const { data } = await svc
+      .from('buckets')
+      .select('id, owner_member_id')
+      .in('id', [poolId, kidId])
+    expect(new Map(data?.map((b) => [b.id, b.owner_member_id]))).toEqual(
+      new Map([
+        [poolId, null],
+        [kidId, child.memberId],
+      ]),
+    )
+
+    // Renaming (a separate column grant) still works for both.
+    expect((await admin.from('buckets').update({ name: 'Food' }).eq('id', poolId)).error).toBeNull()
+    expect(
+      (await childClient.from('buckets').update({ name: 'Stash' }).eq('id', kidId)).error,
+    ).toBeNull()
+    const { data: renamed } = await svc
+      .from('buckets')
+      .select('name')
+      .in('id', [poolId, kidId])
+      .order('name')
+    expect(renamed?.map((b) => b.name)).toEqual(['Food', 'Stash'])
   })
 })

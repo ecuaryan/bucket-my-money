@@ -116,6 +116,25 @@ describe('delete_bucket', () => {
     expect(error?.message.toLowerCase()).toContain('not authorized')
   })
 
+  it("rejects an admin deleting a kid's bucket; the kid still can", async () => {
+    const family = await createAdminFamily('delete-bucket-admin-kid-deny')
+    const svc = serviceClient()
+    const child = await addMember(family.familyId, 'child', 'Kid')
+    const kidId = await insertBucket(svc, family.familyId, 'Kid stash', child.memberId, 15)
+
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    const { error } = await admin.rpc('delete_bucket', { p_bucket_id: kidId })
+    expect(error?.message.toLowerCase()).toContain('not authorized')
+    const { data: kept } = await svc.from('buckets').select('id').eq('id', kidId)
+    expect(kept).toHaveLength(1)
+
+    const childClient = await userClient(child.email, child.password)
+    const { error: kidError } = await childClient.rpc('delete_bucket', { p_bucket_id: kidId })
+    expect(kidError).toBeNull()
+    const { data: gone } = await svc.from('buckets').select('id').eq('id', kidId)
+    expect(gone).toHaveLength(0)
+  })
+
   it('records bucket→Float reclaim in History when deleting a funded bucket', async () => {
     const family = await createAdminFamily('delete-bucket-reclaim')
     const svc = serviceClient()

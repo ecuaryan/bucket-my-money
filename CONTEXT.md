@@ -200,7 +200,9 @@ sheet; automatic **Auto-bucket** runs do not. See [docs/AUTO_ORGANIZE.md](./docs
 - **Admin** creates and manages family-pool and shared-balance buckets
 - **Shared** moves money and reorders buckets (no create/delete of bucket structure)
 - **Kid** creates and manages only their own buckets (hidden from the shared-balance Buckets tab); moves
-  money between their unbucketed cash and their own buckets only
+  money between their unbucketed cash and their own buckets only. Adults can't move money in or out of
+  a kid's bucket or delete it, enforced in `move_money` / `delete_bucket` (migration 129); they reach a
+  kid's money only through Give and Take
 - See [README.md § Implementation status](./README.md) for what is shipped on `main`
 - No targets — just current allocated amounts (a household bucket may be below $0 —
   overspent until refilled; see Balance Model)
@@ -234,8 +236,8 @@ sheet; automatic **Auto-bucket** runs do not. See [docs/AUTO_ORGANIZE.md](./docs
 
 ### Transaction History
 - **Admin** sees all `send` rows in the family plus `bucket_move` that are not a
-  kid's internal moves (unbucketed cash ↔ their buckets). Shared-balance-initiated moves
-  involving a kid's bucket (e.g. funding from the family pool) remain visible.
+  kid's internal moves (unbucketed cash ↔ their buckets). Older adult-initiated moves
+  involving a kid's bucket (from before migration 129) remain visible.
 - **Shared** sees all `send` rows in the family plus `bucket_move` on family-pool
   and shared-balance buckets (each other's moves included). Kids' bucket moves
   stay hidden.

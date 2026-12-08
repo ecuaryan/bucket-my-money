@@ -1,4 +1,4 @@
-import { seedAdminEmail, SEED_PIN } from './constants'
+import { seedAdminEmail, SEED_PASSWORD, SEED_PIN } from './constants'
 import { GOLDEN_BUCKET_NAMES } from './golden'
 import {
   PWA_SCREENSHOT_ADMIN_DISPLAY_NAME,
@@ -269,7 +269,10 @@ async function seedHousehold(
 
   await moveMoney(adminClient, { fromBucketId: null, toBucketId: groceriesId, amount: 300 })
   await moveMoney(adminClient, { fromBucketId: null, toBucketId: funId, amount: 100 })
-  await moveMoney(adminClient, { fromBucketId: null, toBucketId: allowanceId, amount: 75 })
+  // A kid's buckets are theirs: give Sam the money, then Sam sets it aside.
+  await giveMoney(adminClient, { toMemberId: sam.memberId, amount: 75, note: 'Allowance' })
+  const samClient = await userClient(sam.email, SEED_PASSWORD)
+  await moveMoney(samClient, { fromBucketId: null, toBucketId: allowanceId, amount: 75 })
   await giveMoney(adminClient, {
     toMemberId: sam.memberId,
     amount: 40,
@@ -312,8 +315,10 @@ async function seedLinkedKid(id: ScenarioId): Promise<SeedResult> {
   const allowanceId = await insertBucket(svc, admin.familyId, 'Allowance', sam.memberId)
   const spendingId = await insertBucket(svc, admin.familyId, 'Spending', sam.memberId)
 
-  await moveMoney(adminClient, { fromBucketId: null, toBucketId: allowanceId, amount: 50 })
-  await moveMoney(adminClient, { fromBucketId: null, toBucketId: spendingId, amount: 25 })
+  // Sam sets aside part of their linked savings; only Sam can fill Sam's buckets.
+  const samClient = await userClient(sam.email, SEED_PASSWORD)
+  await moveMoney(samClient, { fromBucketId: null, toBucketId: allowanceId, amount: 50 })
+  await moveMoney(samClient, { fromBucketId: null, toBucketId: spendingId, amount: 25 })
   await giveMoney(adminClient, { toMemberId: sam.memberId, amount: 20, note: 'Weekend' })
 
   const joinCode = await getJoinCode(admin.familyId)
@@ -345,9 +350,12 @@ async function seedKidView(id: ScenarioId): Promise<SeedResult> {
   const spendingId = await insertBucket(svc, admin.familyId, 'Spending', sam.memberId)
   const savingsId = await insertBucket(svc, admin.familyId, 'Savings', sam.memberId)
 
-  await moveMoney(adminClient, { fromBucketId: null, toBucketId: allowanceId, amount: 60 })
-  await moveMoney(adminClient, { fromBucketId: null, toBucketId: spendingId, amount: 35 })
-  await moveMoney(adminClient, { fromBucketId: null, toBucketId: savingsId, amount: 40 })
+  // A kid's buckets are theirs: give Sam the money, then Sam sets it aside.
+  await giveMoney(adminClient, { toMemberId: sam.memberId, amount: 135, note: 'Allowance' })
+  const samClient = await userClient(sam.email, SEED_PASSWORD)
+  await moveMoney(samClient, { fromBucketId: null, toBucketId: allowanceId, amount: 60 })
+  await moveMoney(samClient, { fromBucketId: null, toBucketId: spendingId, amount: 35 })
+  await moveMoney(samClient, { fromBucketId: null, toBucketId: savingsId, amount: 40 })
   await giveMoney(adminClient, { toMemberId: sam.memberId, amount: 15, note: 'Chores' })
 
   const joinCode = await getJoinCode(admin.familyId)
@@ -427,9 +435,11 @@ async function seedHistory(id: ScenarioId): Promise<SeedResult> {
   const funId = await insertBucket(svc, admin.familyId, 'Fun', null)
   const allowanceId = await insertBucket(svc, admin.familyId, 'Allowance', sam.memberId)
 
+  // Every third move fills Sam's Allowance, which only Sam can do.
+  const samClient = await userClient(sam.email, SEED_PASSWORD)
   for (let i = 1; i <= 25; i++) {
     const toBucket = i % 3 === 0 ? allowanceId : i % 2 === 0 ? funId : groceriesId
-    await moveMoney(adminClient, {
+    await moveMoney(toBucket === allowanceId ? samClient : adminClient, {
       fromBucketId: null,
       toBucketId: toBucket,
       amount: 10 + (i % 7),
