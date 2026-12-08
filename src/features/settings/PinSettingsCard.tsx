@@ -7,6 +7,7 @@ import { clearOwnPin, setOwnPin } from '@/lib/memberAuth'
 import { toast } from '@/lib/toast'
 import KeypadIcon from '@/components/ui/KeypadIcon'
 import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { PIN_FIELD } from '@/components/ui/fieldStyles'
 
 /**
  * Self-service PIN management for the signed-in member (any role). Non-admins
@@ -100,7 +101,7 @@ export default function PinSettingsCard() {
       <button
         type="button"
         onClick={openSheet}
-        className="mt-3 w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
+        className="mt-3 w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
       >
         {hasPin ? 'Change PIN' : 'Set a PIN'}
       </button>
@@ -148,21 +149,21 @@ export default function PinSettingsCard() {
               if (error) setError(null)
             }}
             disabled={saving}
-            className="mt-4 block w-full rounded-lg bg-zinc-950 px-3 py-3 text-center text-2xl tracking-[0.5em] text-zinc-300 ring-1 ring-zinc-700"
+            className={'mt-4 ' + PIN_FIELD}
           />
           <div className="mt-4 flex gap-2">
             <button
               type="button"
               onClick={closeSheet}
               disabled={saving}
-              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+              className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || pin.length !== 4}
-              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+              className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
             >
               {saving ? 'Saving…' : 'Save PIN'}
             </button>

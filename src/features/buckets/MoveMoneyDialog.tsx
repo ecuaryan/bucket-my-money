@@ -37,6 +37,7 @@ import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import type { Database } from '@/types/database'
 import { SHEET_GHOST_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD, FIELD_SHELL, FIELD_TONE, FIELD_TONE_INVALID } from '@/components/ui/fieldStyles'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
 
@@ -335,9 +336,8 @@ export default function MoveMoneyDialog({
                 </span>
               }
               inputClassName={
-                overdraft
-                  ? 'w-full rounded-lg border border-red-500/60 bg-zinc-950 py-2 pl-7 pr-3 text-base tabular-nums text-zinc-300 placeholder:text-zinc-500 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500/40'
-                  : 'w-full rounded-lg border-0 bg-zinc-950 py-2 pl-7 pr-3 text-base tabular-nums text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400'
+                // text-base (not text-sm) so iOS doesn't zoom; py-2 keeps it 40px.
+                `${FIELD_SHELL} ${overdraft ? FIELD_TONE_INVALID : FIELD_TONE} py-2 pl-7 pr-3 text-base tabular-nums`
               }
             />
             <AmountLimitHint
@@ -358,7 +358,7 @@ export default function MoveMoneyDialog({
               maxLength={280}
               placeholder={TRANSACTION_NOTE_PLACEHOLDER}
               clearAriaLabel={HISTORY_NOTE_CLEAR}
-              inputClassName="w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400"
+              inputClassName={FIELD}
             />
           </label>
 
@@ -393,14 +393,14 @@ export default function MoveMoneyDialog({
             <button
               type="button"
               onClick={onClose}
-              className={'rounded-lg ' + SHEET_GHOST_BUTTON}
+              className={SHEET_GHOST_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className={'rounded-lg ' + SHEET_PRIMARY_BUTTON}
+              className={SHEET_PRIMARY_BUTTON}
             >
               {submitting
                 ? moveMoneyDialogSubmittingLabel(intent)
@@ -450,7 +450,7 @@ function Picker({
         className={
           embedded
             ? 'w-full rounded-lg border-0 bg-zinc-900 px-2 py-2 text-sm text-zinc-300 focus:outline focus:outline-2 focus:outline-emerald-400'
-            : 'w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 focus:outline focus:outline-2 focus:outline-emerald-400'
+            : FIELD
         }
       >
         {endpoints.map((e) => {

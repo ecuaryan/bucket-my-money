@@ -3,6 +3,7 @@ import { BUCKET_NOTES_MAX_LENGTH } from '@/lib/buckets'
 import { Sheet } from '@/components/ui/Sheet'
 import type { Database } from '@/types/database'
 import { SHEET_GHOST_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD } from '@/components/ui/fieldStyles'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
 
@@ -83,7 +84,7 @@ export default function BucketNotesSheet({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="What is this bucket for? What should come out of it?"
-            className="min-h-32 w-full resize-y rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-600 focus:outline focus:outline-2 focus:outline-emerald-400"
+            className={FIELD + ' min-h-32 resize-y'}
           />
           {error && (
             <p
@@ -98,7 +99,7 @@ export default function BucketNotesSheet({
               type="button"
               onClick={() => setEditing(false)}
               disabled={saving}
-              className={'rounded-lg ' + SHEET_GHOST_BUTTON}
+              className={SHEET_GHOST_BUTTON}
             >
               Cancel
             </button>
@@ -106,7 +107,7 @@ export default function BucketNotesSheet({
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className={'rounded-lg ' + SHEET_PRIMARY_BUTTON}
+              className={SHEET_PRIMARY_BUTTON}
             >
               {saving ? 'Saving…' : 'Save'}
             </button>

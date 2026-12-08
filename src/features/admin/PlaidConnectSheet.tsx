@@ -67,7 +67,7 @@ export default function PlaidConnectSheet({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+            className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
           >
             Cancel
           </button>
@@ -75,7 +75,7 @@ export default function PlaidConnectSheet({
             type="button"
             onClick={onConnectNew}
             disabled={busy}
-            className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+            className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
           >
             {busy ? 'Connecting…' : PLAID_NEW_LINK_CONFIRM_ACTION}
           </button>

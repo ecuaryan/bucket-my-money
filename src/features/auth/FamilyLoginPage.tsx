@@ -80,6 +80,7 @@ import { isStaleJoinCodeError } from '@/lib/joinCodeError'
 import { normalizeJoinCode } from '@/lib/joinCode'
 import { setSignInPreference } from '@/lib/signInPreference'
 import { IS_APPLE_DEVICE } from '@/lib/appleDevice'
+import { PIN_FIELD } from '@/components/ui/fieldStyles'
 
 type LocationState = AuthLocationState
 
@@ -473,13 +474,13 @@ export default function FamilyLoginPage() {
                   onClick={() => void runBiometric(selected.id)}
                   onContextMenu={(e) => e.preventDefault()}
                   aria-label={biometricUnlockAriaLabel(IS_APPLE_DEVICE)}
-                  className="flex w-full cursor-pointer touch-manipulation select-none items-center justify-center gap-2.5 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300 ring-1 ring-emerald-500/40 transition [-webkit-touch-callout:none] hover:bg-emerald-500/20 hover:text-emerald-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  className="flex w-full cursor-pointer touch-manipulation select-none items-center justify-center gap-2.5 rounded-lg bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-300 ring-1 ring-emerald-500/40 transition [-webkit-touch-callout:none] hover:bg-emerald-500/20 hover:text-emerald-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   <FingerprintIcon className="pointer-events-none h-5 w-5" />
                   {biometricUnlockLabel(IS_APPLE_DEVICE)}
                 </button>
               ) : (
-                <span className="flex h-12 items-center justify-center">
+                <span className="flex h-10 items-center justify-center">
                   <LoadingSpinner className="h-6 w-6" />
                 </span>
               )}
@@ -500,7 +501,7 @@ export default function FamilyLoginPage() {
               error={Boolean(pinError)}
               onChange={onPinChange}
               placeholder="····"
-              className="block w-full rounded-xl border-0 bg-zinc-950 px-4 py-4 text-center text-2xl tracking-[0.5em] text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-600 focus:outline focus:outline-2 focus:outline-emerald-400"
+              className={PIN_FIELD}
             />
           )}
           {(pinError || biometricError) && (
@@ -579,7 +580,7 @@ export default function FamilyLoginPage() {
           <button
             type="submit"
             disabled={binding || codeInput.length < 6}
-            className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+            className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
           >
             {binding ? 'Checking…' : 'Continue'}
           </button>

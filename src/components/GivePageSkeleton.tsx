@@ -8,7 +8,7 @@ function FieldSkeleton({ labelWidth }: { labelWidth: string }) {
       <div className="flex h-5 items-center">
         <div className={`h-3.5 rounded bg-zinc-800 ${labelWidth}`} />
       </div>
-      <div className="mt-1 h-[42px] rounded-xl bg-zinc-800/60" />
+      <div className="mt-1 h-10 rounded-lg bg-zinc-800/60" />
     </div>
   )
 }
@@ -50,7 +50,7 @@ export default function GivePageSkeleton() {
           </div>
         </div>
         <FieldSkeleton labelWidth="w-24" />
-        <div className="h-10 rounded-xl bg-zinc-800" />
+        <div className="h-10 rounded-lg bg-zinc-800" />
       </div>
     </div>
   )

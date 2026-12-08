@@ -101,10 +101,11 @@ If you're the kind of person who has ever looked at their bank account two days 
   it is **fingerprint or face** (`IS_APPLE_DEVICE` + the `biometric*` helpers in
   `brand/auth.ts`).
 - **Add, not Create:** “Add a bucket”, “Add rule”, “Add account”.
-- **Sheet buttons** are all 40px tall (like ConfirmSheet) with one hover and
-  disabled look: `SHEET_PRIMARY_BUTTON`, `SHEET_SECONDARY_BUTTON`,
-  `SHEET_GHOST_BUTTON` in `components/ui/buttonStyles.ts`. Corners follow the
-  fields in the same sheet (`rounded-lg` or `rounded-xl`).
+- **Fields and buttons share one shape:** 40px tall, `rounded-lg`. Fields use
+  `FIELD`, `amountFieldClass()` and `PIN_FIELD` (`components/ui/fieldStyles.ts`);
+  sheet buttons use `SHEET_PRIMARY_BUTTON`, `SHEET_SECONDARY_BUTTON`,
+  `SHEET_GHOST_BUTTON` (`components/ui/buttonStyles.ts`). Controls inside list
+  rows, filter bars and the Plan table stay compact on purpose.
 - **Do not name Teller** (or other vendors) in user-facing UI except where the
   user must act in that vendor (SimpleFIN Bridge setup). Say **refresh** for
   balance freshness (never *sync*); reserve **read** for the read-only assurance.

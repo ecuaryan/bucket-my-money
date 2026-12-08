@@ -31,6 +31,7 @@ import {
 } from '@/lib/simplefin'
 import { isValidSetupToken, type NormalizedKind } from '@/lib/simplefinParse'
 import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD_SHELL, FIELD_TONE } from '@/components/ui/fieldStyles'
 
 type Props = {
   open: boolean
@@ -179,7 +180,7 @@ export default function SimpleFinConnectDialog({
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 font-mono text-xs text-zinc-100"
+              className={`mt-1 ${FIELD_SHELL} ${FIELD_TONE} px-3 py-2.5 font-mono text-xs`}
             />
             {showTokenHint ? (
               <p className="mt-1 text-xs text-amber-300/90">
@@ -195,14 +196,14 @@ export default function SimpleFinConnectDialog({
               type="button"
               onClick={close}
               disabled={busy}
-              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+              className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!tokenValid || busy}
-              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+              className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
             >
               {busy ? SIMPLEFIN_CONNECTING_LABEL : SIMPLEFIN_CONNECT_ACTION}
             </button>
@@ -281,7 +282,7 @@ export default function SimpleFinConnectDialog({
               type="button"
               onClick={close}
               disabled={busy}
-              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+              className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
@@ -290,7 +291,7 @@ export default function SimpleFinConnectDialog({
                 type="button"
                 onClick={() => void onImport()}
                 disabled={busy || includedCount === 0}
-                className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+                className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
               >
                 {busy
                   ? SIMPLEFIN_CONFIRM_IMPORTING_LABEL

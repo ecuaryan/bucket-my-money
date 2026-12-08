@@ -62,9 +62,9 @@ import {
 import type { PlanSection, PlanUnit } from '@/lib/planMath'
 import { PLAN_COLUMNS, PLAN_NOTES_MAX_LENGTH, type PlanColumn, type PlanLine, type PlanViewPrefs } from '@/lib/plan'
 import { parseCellInput } from './planCells'
+import { FIELD } from '@/components/ui/fieldStyles'
 
-const INPUT_CLASS =
-  'w-full rounded-lg border-0 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-200 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400'
+const INPUT_CLASS = FIELD
 const PRIMARY_CLASS =
   'w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:opacity-50'
 const ERROR_CLASS =

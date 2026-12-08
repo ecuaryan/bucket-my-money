@@ -102,7 +102,7 @@ export function OAuthButtons({
           type="button"
           disabled={disabled || busy !== null}
           onClick={() => void go(provider)}
-          className={`relative flex h-11 w-full items-center justify-center gap-2.5 rounded-xl text-sm font-semibold shadow-sm transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`relative flex h-10 w-full items-center justify-center gap-2.5 rounded-lg text-sm font-semibold shadow-sm transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 ${
             provider === 'google'
               ? 'bg-white text-zinc-900 hover:bg-zinc-100'
               : 'bg-zinc-950 text-white ring-1 ring-zinc-600 hover:bg-zinc-800'

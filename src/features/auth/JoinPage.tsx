@@ -103,7 +103,7 @@ export default function JoinPage() {
         <button
           type="button"
           onClick={continueInBrowser}
-          className="mt-6 w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400"
+          className="mt-6 w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
         >
           Continue in this browser
         </button>

@@ -55,6 +55,7 @@ import { sanitizeAmountInput } from '@/lib/amountInput'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { useHideAmounts, usePeekTarget } from '@/lib/HideAmountsProvider'
 import type { Database } from '@/types/database'
+import { FIELD, amountFieldClass } from '@/components/ui/fieldStyles'
 
 type Member = Pick<
   Database['public']['Tables']['family_members']['Row'],
@@ -305,7 +306,7 @@ export default function GivePage() {
           <p className="mt-2 text-sm text-zinc-400">{GIVE_LINKED_KID_BODY}</p>
           <Link
             to="/"
-            className="mt-4 inline-flex rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
+            className="mt-4 inline-flex rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
           >
             {GIVE_BACK_TO_BUCKETS}
           </Link>
@@ -377,7 +378,7 @@ export default function GivePage() {
               value={toMemberId}
               onChange={(e) => setToMemberId(e.target.value)}
               required
-              className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className={'mt-1 ' + FIELD}
             >
               <option value="">{GIVE_RECIPIENT_PLACEHOLDER}</option>
               {recipients.map((m) => (
@@ -418,11 +419,7 @@ export default function GivePage() {
                   $
                 </span>
               }
-              inputClassName={`w-full rounded-xl border bg-zinc-950 py-2.5 pl-7 pr-3 text-sm tabular-nums text-zinc-100 focus:outline-none focus:ring-1 ${
-                overdraft
-                  ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500/40'
-                  : 'border-zinc-700 focus:border-emerald-500 focus:ring-emerald-500'
-              }`}
+              inputClassName={amountFieldClass(overdraft)}
             />
             <AmountLimitHint
               id="give-amount-hint"
@@ -444,7 +441,7 @@ export default function GivePage() {
               onFocus={(e) => scrollFocusedIntoView(e.currentTarget)}
               placeholder={TRANSACTION_NOTE_PLACEHOLDER}
               clearAriaLabel={HISTORY_NOTE_CLEAR}
-              inputClassName="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              inputClassName={FIELD}
             />
           </label>
 
@@ -456,7 +453,7 @@ export default function GivePage() {
           <button
             type="submit"
             disabled={submitting || overdraft}
-            className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? KIDS_GIVE_SUBMITTING : KIDS_GIVE_SUBMIT}
           </button>
