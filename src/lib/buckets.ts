@@ -131,6 +131,9 @@ function humaniseMoveError(msg: string): string {
   if (lower.includes('children can only move to their own buckets')) {
     return 'You can only move money to your own buckets.'
   }
+  if (lower.includes("kid's bucket")) {
+    return "A kid's buckets are theirs to move."
+  }
   if (lower.includes('insufficient float balance')) {
     return `Not enough ${FLOAT_LABEL_LOWER} for that amount.`
   }

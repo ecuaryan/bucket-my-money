@@ -13,6 +13,36 @@ import {
   TRANSACTIONS_CLIENT,
 } from './fixtures'
 
+/**
+ * Adults can no longer move money into a kid's bucket (migration 129), but
+ * History still holds such rows from before; insert one as it was recorded.
+ */
+async function insertLegacyAdultMoveToKid(
+  svc: ReturnType<typeof serviceClient>,
+  args: {
+    familyId: string
+    memberId: string
+    fromBucketId: string
+    toBucketId: string
+    amount: number
+  },
+): Promise<string> {
+  const { data, error } = await svc
+    .from('transactions')
+    .insert({
+      family_id: args.familyId,
+      type: 'bucket_move',
+      amount: args.amount,
+      from_bucket_id: args.fromBucketId,
+      to_bucket_id: args.toBucketId,
+      from_member_id: args.memberId,
+    })
+    .select('id')
+    .single()
+  if (error) throw error
+  return data.id
+}
+
 
 describe('RLS: transaction history visibility', () => {
   it('member sees bucket_move between family-pool buckets', async () => {
@@ -52,10 +82,9 @@ describe('RLS: transaction history visibility', () => {
       'Alex allowance',
       child.memberId,
     )
-    await setBucketAllocation(svc, poolId, 200)
-
-    const admin = await userClient(family.adminEmail, family.adminPassword)
-    const txId = await moveMoney(admin, {
+    const txId = await insertLegacyAdultMoveToKid(svc, {
+      familyId: family.familyId,
+      memberId: family.adminMemberId,
       fromBucketId: poolId,
       toBucketId: childBucketId,
       amount: 25,
@@ -82,10 +111,9 @@ describe('RLS: transaction history visibility', () => {
       'Alex spending',
       child.memberId,
     )
-    await setBucketAllocation(svc, poolId, 100)
-
-    const admin = await userClient(family.adminEmail, family.adminPassword)
-    const txId = await moveMoney(admin, {
+    const txId = await insertLegacyAdultMoveToKid(svc, {
+      familyId: family.familyId,
+      memberId: family.adminMemberId,
       fromBucketId: poolId,
       toBucketId: childBucketId,
       amount: 10,
@@ -163,7 +191,7 @@ describe('RLS: transaction history visibility', () => {
     })
   })
 
-  it('admin sees adult-initiated move to a child bucket', async () => {
+  it('admin sees an older adult-initiated move to a child bucket', async () => {
     const family = await createAdminFamily('tx-admin-fund-child')
     const child = await addMember(family.familyId, 'child', 'Alex')
     const svc = serviceClient()
@@ -174,15 +202,15 @@ describe('RLS: transaction history visibility', () => {
       'Alex',
       child.memberId,
     )
-    await setBucketAllocation(svc, poolId, 50)
-
-    const admin = await userClient(family.adminEmail, family.adminPassword)
-    const txId = await moveMoney(admin, {
+    const txId = await insertLegacyAdultMoveToKid(svc, {
+      familyId: family.familyId,
+      memberId: family.adminMemberId,
       fromBucketId: poolId,
       toBucketId: childBucketId,
       amount: 12,
     })
 
+    const admin = await userClient(family.adminEmail, family.adminPassword)
     const { data, error } = await admin
       .from(TRANSACTIONS_CLIENT)
       .select('id')
@@ -428,10 +456,9 @@ describe('update_transaction_note', () => {
       'Alex',
       child.memberId,
     )
-    await setBucketAllocation(svc, poolId, 60)
-
-    const admin = await userClient(family.adminEmail, family.adminPassword)
-    const txId = await moveMoney(admin, {
+    const txId = await insertLegacyAdultMoveToKid(svc, {
+      familyId: family.familyId,
+      memberId: family.adminMemberId,
       fromBucketId: poolId,
       toBucketId: childBucketId,
       amount: 10,
