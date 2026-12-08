@@ -11,6 +11,9 @@ export const DELETE_HOUSEHOLD_CONFIRM_TITLE = 'Delete this household?'
 export const DELETE_HOUSEHOLD_CONFIRM_BODY =
   'Everyone’s sign-in, buckets, history and bank links are deleted, kids included. This can’t be undone.'
 export const DELETE_HOUSEHOLD_CONFIRM = 'Delete'
+/** Typed before Delete unlocks, so two stray taps can't delete a household. */
+export const DELETE_HOUSEHOLD_TYPE_WORD = 'DELETE'
+export const DELETE_HOUSEHOLD_TYPE_LABEL = `Type ${DELETE_HOUSEHOLD_TYPE_WORD} to confirm`
 export const DELETE_HOUSEHOLD_BUSY = 'Deleting…'
 
 export const LEAVE_HOUSEHOLD_LABEL = 'Leave household'

@@ -42,6 +42,11 @@ export function signedInRecently(accessToken: string, nowMs: number): boolean {
   return at !== null && nowMs - at <= RECENT_SIGN_IN_MS
 }
 
+/** Typed confirmation: ignores case and surrounding spaces (phones auto-capitalize). */
+export function typedConfirmMatches(typed: string, word: string): boolean {
+  return typed.trim().toUpperCase() === word.toUpperCase()
+}
+
 /** `bucket-my-money-2026-12-07.json`, in the viewer's own calendar. */
 export function exportFileName(date: Date): string {
   const y = date.getFullYear()
