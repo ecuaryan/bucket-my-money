@@ -39,6 +39,12 @@ import {
   simpleFinImportedSuccess,
   TELLER_SUNSET_ADMIN_NOTE,
   VIEW_RECENT_BANK_ACTIVITY,
+  ADMIN_ACCOUNTS_EMPTY,
+  ADMIN_ACCOUNTS_LOADING,
+  ADMIN_ACCOUNTS_LOAD_ERROR_FALLBACK,
+  ADMIN_ACCOUNTS_LOAD_ERROR_TITLE,
+  ADMIN_ONLY_TITLE,
+  LOADING_HOUSEHOLD_LABEL,
 } from '@/lib/brand'
 import { toast } from '@/lib/toast'
 import {
@@ -76,7 +82,6 @@ import { useRefreshHeaderGlow } from '@/hooks/HeaderGlowProvider'
 import { useHideAmounts, usePeekTarget } from '@/lib/HideAmountsProvider'
 import { BusyOverlay } from '@/components/ui/BusyOverlay'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
-import { LoadingStatus } from '@/components/ui/LoadingStatus'
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs'
 import { SegmentedTabIcon } from '@/components/ui/SegmentedTabIcons'
 import {
@@ -235,7 +240,7 @@ export default function AdminPage() {
       if (accountsLoadedRef.current) refreshHeaderGlow()
       accountsLoadedRef.current = true
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load accounts.'))
+      setLoadError(formatLoadErrorMessage(e, ADMIN_ACCOUNTS_LOAD_ERROR_FALLBACK))
     }
   }, [refreshHeaderGlow])
 
@@ -513,13 +518,13 @@ export default function AdminPage() {
   }
 
   if (!member) {
-    return <LoadingStatus label="Loading household…" className="py-8" />
+    return <ListSkeleton label={LOADING_HOUSEHOLD_LABEL} />
   }
 
   if (!isAdmin) {
     return (
       <div className="rounded-2xl bg-amber-500/10 p-4 text-sm text-amber-200 ring-1 ring-amber-500/30">
-        <p className="font-semibold">Admins only</p>
+        <p className="font-semibold">{ADMIN_ONLY_TITLE}</p>
         <p className="mt-1">{adminLinkedAccountsMemberGate(householdAdminName)}</p>
       </div>
     )
@@ -629,17 +634,17 @@ export default function AdminPage() {
 
         {loadError ? (
           <LoadErrorPanel
-            title="Couldn’t load accounts"
+            title={ADMIN_ACCOUNTS_LOAD_ERROR_TITLE}
             message={loadError}
             onRetry={retryAdminLoad}
             className="rounded-lg p-3"
           />
         ) : accounts === null ? (
-          <ListSkeleton label="Loading accounts…" rows={2} />
+          <ListSkeleton label={ADMIN_ACCOUNTS_LOADING} rows={2} />
         ) : groups.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-700 p-6 text-center">
             <p className="text-sm font-medium text-zinc-300">
-              No accounts yet
+              {ADMIN_ACCOUNTS_EMPTY}
             </p>
           </div>
         ) : (

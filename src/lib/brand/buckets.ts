@@ -32,6 +32,9 @@ export function moveMoneyBucketIsAtHint(bucketName: string, formattedBalance: st
   return `${bucketName} is at ${formattedBalance}.`
 }
 
+/** Move sheet: the button that swaps the From and To pickers. */
+export const MOVE_MONEY_SWAP_LABEL = 'Swap From and To'
+
 /** Confirm button for every bucket delete; the title names the bucket. */
 export const BUCKETS_DELETE_BUCKET_CONFIRM = 'Delete'
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthShell } from '@/components/AuthShell'
 import { bindFamily } from '@/lib/familyDevice'
+import { PIN_SIGN_IN_LABEL } from '@/lib/brand'
 import { formatJoinCode } from '@/lib/joinCode'
 import { validateJoinCode } from '@/lib/memberAuth'
 import { isStandaloneDisplay } from '@/lib/pwa'
@@ -62,7 +63,7 @@ export default function JoinPage() {
         <p className="text-sm text-zinc-400">
           Missing join code. Scan your household QR or enter the code on the{' '}
           <Link to="/login/family" className="text-emerald-400 hover:underline">
-            PIN sign-in
+            {PIN_SIGN_IN_LABEL}
           </Link>{' '}
           page.
         </p>

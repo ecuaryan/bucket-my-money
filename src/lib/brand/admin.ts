@@ -246,6 +246,8 @@ export function adminUnassignLinkedAccountAria(
 
 export const MANUAL_SOURCE_DIALOG_TITLE = 'Add a money source'
 
+export const MANUAL_SOURCE_EDIT_DIALOG_TITLE = 'Edit money source'
+
 export const MANUAL_SOURCE_LABEL_PLACEHOLDER = 'Cash on hand'
 
 export const MANUAL_SOURCE_DEFAULT_LABEL = 'Cash on hand'
@@ -269,6 +271,17 @@ export const MANUAL_CARD_AMOUNT_LABEL = 'Balance owed'
 export const ADMIN_MANUAL_GROUP_TITLE = 'Manual sources'
 
 export const ADMIN_ACCOUNTS_SECTION_TITLE = 'Accounts'
+
+export const ADMIN_ACCOUNTS_EMPTY = 'No accounts yet'
+
+export const ADMIN_ACCOUNTS_LOADING = 'Loading accounts…'
+
+export const ADMIN_ACCOUNTS_LOAD_ERROR_TITLE = 'Couldn’t load accounts'
+
+export const ADMIN_ACCOUNTS_LOAD_ERROR_FALLBACK = 'Couldn’t load accounts.'
+
+/** Title of the notice a non-admin sees on the Admin page. */
+export const ADMIN_ONLY_TITLE = 'Admins only'
 
 export const ADMIN_PAGE_TAB_HOUSEHOLD_LABEL = 'Household'
 

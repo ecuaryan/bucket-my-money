@@ -18,6 +18,9 @@ import {
   LOGIN_SIGNUP_SUCCESS,
   LOGIN_SIGNUP_TITLE,
   NETWORK_ERROR_MESSAGE,
+  GENERIC_ERROR_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  SIGNING_YOU_IN,
 } from '@/lib/brand'
 import {
   clearRequireFreshSignIn,
@@ -279,7 +282,7 @@ export default function LoginPage() {
     if (auth.memberLoading) {
       return (
         <div className="flex min-h-svh items-center justify-center bg-black px-4 pb-[calc(10rem+max(0.5rem,env(safe-area-inset-bottom,0px))+var(--keyboard-inset,0px))]">
-          <p className="text-sm text-zinc-500">Signing you in…</p>
+          <p className="text-sm text-zinc-500">{SIGNING_YOU_IN}</p>
         </div>
       )
     }
@@ -338,7 +341,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       const status = (err as { status?: number } | null)?.status
-      const msg = err instanceof Error ? err.message : 'Something went wrong.'
+      const msg = err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE
       const lower = msg.toLowerCase()
       if (lower.includes('invalid login')) {
         setPassword('')
@@ -355,7 +358,7 @@ export default function LoginPage() {
         lower.includes('unexpected')
       ) {
         // Never surface raw server/database internals to the user.
-        setError('Something went wrong on our end. Try again in a moment.')
+        setError(SERVER_ERROR_MESSAGE)
       } else {
         setError(msg)
       }
