@@ -45,6 +45,7 @@ import { toast } from '@/lib/toast'
 import { formatErrorMessage } from '@/lib/errorMessage'
 import { type Bucket, AutoOrganizeLoadingCards, AutoOrganizeCard } from '@/features/buckets/AutoOrganizeCard'
 import { RunNowAmountHeader, RunNowAmountRow } from '@/features/buckets/AutoOrganizeRunNowRows'
+import { SHEET_GHOST_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Props = {
   isAdmin: boolean
@@ -577,7 +578,7 @@ export default function AutoOrganizeSection({
                   type="button"
                   onClick={() => setRunConfirm(null)}
                   disabled={busyId === runConfirm.id}
-                  className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
+                  className={'rounded-lg ' + SHEET_GHOST_BUTTON}
                 >
                   Cancel
                 </button>
@@ -588,7 +589,7 @@ export default function AutoOrganizeSection({
                     runConfirmComputed.totalMove === 0
                   }
                   onClick={() => void confirmRunNow()}
-                  className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black hover:bg-emerald-400 disabled:opacity-50"
+                  className={'rounded-lg ' + SHEET_PRIMARY_BUTTON}
                 >
                   {busyId === runConfirm.id
                     ? AUTO_ORGANIZE_RUN_NOW_SUBMITTING_LABEL

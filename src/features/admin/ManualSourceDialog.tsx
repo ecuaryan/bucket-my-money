@@ -24,6 +24,7 @@ import {
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import { formatErrorMessage } from '@/lib/errorMessage'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Props = {
   open: boolean
@@ -177,14 +178,14 @@ export default function ManualSourceDialog({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="flex-1 rounded-lg border border-zinc-600 px-4 py-2 text-sm font-semibold text-zinc-200"
+            className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="flex-1 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
+            className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
           >
             {submitting ? 'Saving…' : mode === 'create' ? 'Add' : 'Save'}
           </button>

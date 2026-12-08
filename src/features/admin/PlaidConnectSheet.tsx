@@ -8,6 +8,7 @@ import {
   plaidReattachAction,
 } from '@/lib/brand'
 import type { PlaidItemMeta } from '@/lib/plaid'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Props = {
   open: boolean
@@ -66,7 +67,7 @@ export default function PlaidConnectSheet({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="flex-1 rounded-lg border border-zinc-700 py-2 text-sm text-zinc-400 disabled:opacity-50"
+            className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
           >
             Cancel
           </button>
@@ -74,7 +75,7 @@ export default function PlaidConnectSheet({
             type="button"
             onClick={onConnectNew}
             disabled={busy}
-            className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:opacity-50"
+            className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
           >
             {busy ? 'Connecting…' : PLAID_NEW_LINK_CONFIRM_ACTION}
           </button>

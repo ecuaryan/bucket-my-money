@@ -97,6 +97,14 @@ If you're the kind of person who has ever looked at their bank account two days 
   (not “Could not…” or “Please try again”). A dropped connection always uses
   `NETWORK_ERROR_MESSAGE`. Busy labels name the action (“Signing in…”, “Giving…”),
   never “Working…”.
+- **Biometric unlock:** say **Face ID / Touch ID** only on Apple devices; elsewhere
+  it is **fingerprint or face** (`IS_APPLE_DEVICE` + the `biometric*` helpers in
+  `brand/auth.ts`).
+- **Add, not Create:** “Add a bucket”, “Add rule”, “Add account”.
+- **Sheet buttons** are all 40px tall (like ConfirmSheet) with one hover and
+  disabled look: `SHEET_PRIMARY_BUTTON`, `SHEET_SECONDARY_BUTTON`,
+  `SHEET_GHOST_BUTTON` in `components/ui/buttonStyles.ts`. Corners follow the
+  fields in the same sheet (`rounded-lg` or `rounded-xl`).
 - **Do not name Teller** (or other vendors) in user-facing UI except where the
   user must act in that vendor (SimpleFIN Bridge setup). Say **refresh** for
   balance freshness (never *sync*); reserve **read** for the read-only assurance.

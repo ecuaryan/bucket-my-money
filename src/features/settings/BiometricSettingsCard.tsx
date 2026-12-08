@@ -16,6 +16,9 @@ import FingerprintIcon from '@/components/ui/FingerprintIcon'
 import PinInput from '@/components/ui/PinInput'
 import { Sheet } from '@/components/ui/Sheet'
 import { SheetHeader } from '@/components/ui/SheetHeader'
+import { IS_APPLE_DEVICE } from '@/lib/appleDevice'
+import { biometricSettingsBody } from '@/lib/brand'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 /**
  * Enroll / remove a biometric passkey for the current member on THIS device.
@@ -137,9 +140,7 @@ export default function BiometricSettingsCard() {
         Biometric unlock
       </h2>
       <p className="mt-1 text-xs text-zinc-500">
-        {enrolledHere
-          ? 'Face ID / Touch ID is on for this device. Open the app and unlock without typing your PIN or password.'
-          : 'Use Face ID / Touch ID to open the app on this device without typing your PIN or password. Only turn this on for your own device.'}
+        {biometricSettingsBody(IS_APPLE_DEVICE, enrolledHere)}
       </p>
       {error && (
         <p className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30">
@@ -193,14 +194,14 @@ export default function BiometricSettingsCard() {
               type="button"
               onClick={closePinSheet}
               disabled={busy}
-              className="flex-1 rounded-lg border border-zinc-700 py-2 text-sm text-zinc-400 disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy || pin.length !== 4}
-              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {busy ? 'Checking…' : 'Continue'}
             </button>

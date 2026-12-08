@@ -78,3 +78,37 @@ export function pinPickerPendingLead(
 export function pinNoMembersYet(adminName: string | null | undefined): string {
   return `No household members yet. Ask ${householdAdminLabel(adminName)} to add you and set your PIN.`
 }
+
+// Biometric (passkey) unlock. Apple devices call it Face ID / Touch ID; Android
+// and Windows unlock the same passkey with a fingerprint or face scan, so they
+// get the generic name. Pass IS_APPLE_DEVICE from '@/lib/appleDevice'.
+
+/** Button and heading: "Unlock with Face ID / Touch ID". */
+export function biometricUnlockLabel(apple: boolean): string {
+  return apple ? 'Unlock with Face ID / Touch ID' : 'Unlock with fingerprint or face'
+}
+
+/** Screen-reader label for the unlock button (no slash to read aloud). */
+export function biometricUnlockAriaLabel(apple: boolean): string {
+  return apple ? 'Unlock with Face ID or Touch ID' : 'Unlock with fingerprint or face'
+}
+
+/** PIN screen subtitle when the member can use either. */
+export function biometricOrPinSubtitle(apple: boolean): string {
+  return apple
+    ? 'Use Face ID / Touch ID, or enter your PIN'
+    : 'Use fingerprint or face, or enter your PIN'
+}
+
+/** Status line on a member row when biometric is the method that works. */
+export function biometricStatusLabel(apple: boolean): string {
+  return apple ? 'Face ID / Touch ID' : 'Fingerprint or face'
+}
+
+/** Settings → Biometric unlock card body. */
+export function biometricSettingsBody(apple: boolean, enrolledHere: boolean): string {
+  const name = apple ? 'Face ID / Touch ID' : 'fingerprint or face unlock'
+  return enrolledHere
+    ? `${apple ? name : 'Fingerprint or face unlock'} is on for this device. Open the app and unlock without typing your PIN or password.`
+    : `Use ${name} to open the app on this device without typing your PIN or password. Only turn this on for your own device.`
+}

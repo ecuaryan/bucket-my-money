@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BUCKET_NOTES_MAX_LENGTH } from '@/lib/buckets'
 import { Sheet } from '@/components/ui/Sheet'
 import type { Database } from '@/types/database'
+import { SHEET_GHOST_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
 
@@ -97,7 +98,7 @@ export default function BucketNotesSheet({
               type="button"
               onClick={() => setEditing(false)}
               disabled={saving}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
+              className={'rounded-lg ' + SHEET_GHOST_BUTTON}
             >
               Cancel
             </button>
@@ -105,7 +106,7 @@ export default function BucketNotesSheet({
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black hover:bg-emerald-400 disabled:opacity-50"
+              className={'rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {saving ? 'Saving…' : 'Save'}
             </button>

@@ -36,6 +36,7 @@ import { useHideAmounts } from '@/lib/HideAmountsProvider'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import type { Database } from '@/types/database'
+import { SHEET_GHOST_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
 
@@ -392,14 +393,14 @@ export default function MoveMoneyDialog({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-300"
+              className={'rounded-lg ' + SHEET_GHOST_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className={'rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {submitting
                 ? moveMoneyDialogSubmittingLabel(intent)

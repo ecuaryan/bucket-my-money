@@ -30,6 +30,7 @@ import {
   type SimpleFinConfirmedAccount,
 } from '@/lib/simplefin'
 import { isValidSetupToken, type NormalizedKind } from '@/lib/simplefinParse'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Props = {
   open: boolean
@@ -194,14 +195,14 @@ export default function SimpleFinConnectDialog({
               type="button"
               onClick={close}
               disabled={busy}
-              className="flex-1 rounded-lg border border-zinc-600 px-4 py-2 text-sm font-semibold text-zinc-200"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!tokenValid || busy}
-              className="flex-1 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {busy ? SIMPLEFIN_CONNECTING_LABEL : SIMPLEFIN_CONNECT_ACTION}
             </button>
@@ -280,7 +281,7 @@ export default function SimpleFinConnectDialog({
               type="button"
               onClick={close}
               disabled={busy}
-              className="flex-1 rounded-lg border border-zinc-600 px-4 py-2 text-sm font-semibold text-zinc-200"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
@@ -289,7 +290,7 @@ export default function SimpleFinConnectDialog({
                 type="button"
                 onClick={() => void onImport()}
                 disabled={busy || includedCount === 0}
-                className="flex-1 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
+                className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
               >
                 {busy
                   ? SIMPLEFIN_CONFIRM_IMPORTING_LABEL

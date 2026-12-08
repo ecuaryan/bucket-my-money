@@ -20,11 +20,15 @@ import {
   PIN_HOUSEHOLD_LOAD_ERROR_TITLE,
   PIN_JOIN_PAGE_SUBTITLE,
   PIN_JOIN_PAGE_TITLE,
+  PIN_MEMBER_NOT_SET_LABEL,
   PIN_UNBIND_JOIN_CODE_CONFIRM,
   PIN_UNBIND_JOIN_CODE_LINK,
   PIN_UNBIND_JOIN_CODE_SHEET_BODY,
   PIN_UNBIND_JOIN_CODE_SHEET_TITLE,
-  PIN_MEMBER_NOT_SET_LABEL,
+  biometricOrPinSubtitle,
+  biometricStatusLabel,
+  biometricUnlockAriaLabel,
+  biometricUnlockLabel,
   pinNoMembersYet,
   pinPickerPendingLead,
   LOADING_HOUSEHOLD_LABEL,
@@ -75,6 +79,7 @@ import { postSignInPath } from '@/lib/authNavigation'
 import { isStaleJoinCodeError } from '@/lib/joinCodeError'
 import { normalizeJoinCode } from '@/lib/joinCode'
 import { setSignInPreference } from '@/lib/signInPreference'
+import { IS_APPLE_DEVICE } from '@/lib/appleDevice'
 
 type LocationState = AuthLocationState
 
@@ -442,10 +447,10 @@ export default function FamilyLoginPage() {
     const hasPinForSelected = selected.hasPin
     const subtitle = hasPinForSelected
       ? printReady
-        ? 'Use Face ID / Touch ID, or enter your PIN'
+        ? biometricOrPinSubtitle(IS_APPLE_DEVICE)
         : 'Enter your 4-digit PIN'
       : biometricSlot
-        ? 'Unlock with Face ID / Touch ID'
+        ? biometricUnlockLabel(IS_APPLE_DEVICE)
         : 'Ask your admin to set your PIN'
     return (
       <AuthShell title={selected.name} subtitle={subtitle}>
@@ -467,11 +472,11 @@ export default function FamilyLoginPage() {
                   type="button"
                   onClick={() => void runBiometric(selected.id)}
                   onContextMenu={(e) => e.preventDefault()}
-                  aria-label="Unlock with Face ID or Touch ID"
+                  aria-label={biometricUnlockAriaLabel(IS_APPLE_DEVICE)}
                   className="flex w-full cursor-pointer touch-manipulation select-none items-center justify-center gap-2.5 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300 ring-1 ring-emerald-500/40 transition [-webkit-touch-callout:none] hover:bg-emerald-500/20 hover:text-emerald-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                 >
                   <FingerprintIcon className="pointer-events-none h-5 w-5" />
-                  Unlock with Face ID / Touch ID
+                  {biometricUnlockLabel(IS_APPLE_DEVICE)}
                 </button>
               ) : (
                 <span className="flex h-12 items-center justify-center">
@@ -640,7 +645,7 @@ export default function FamilyLoginPage() {
               const statusLine =
                 biometricReady && pinUnavailable
                   ? ({
-                      text: 'Face ID / Touch ID',
+                      text: biometricStatusLabel(IS_APPLE_DEVICE),
                       visible: true,
                       tone: 'ready',
                     } as const)
