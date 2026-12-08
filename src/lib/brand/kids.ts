@@ -93,3 +93,17 @@ export const GIVE_LINKED_KID_BODY =
 
 export const GIVE_DB_NOT_READY_BODY =
   'Give is temporarily unavailable while the server finishes updating. Try again in a few minutes, then refresh.'
+
+export const GIVE_PAGE_TITLE = 'Give'
+
+export const GIVE_LOADING_ARIA_LABEL = 'Loading Give'
+
+export const GIVE_LOAD_ERROR_TITLE = 'Couldn’t load Give'
+
+export const GIVE_LOAD_ERROR_FALLBACK = 'Couldn’t load Give.'
+
+export const GIVE_AVAILABLE_LABEL = 'You can give'
+
+export const GIVE_RECIPIENT_PLACEHOLDER = 'Select a person'
+
+export const GIVE_BACK_TO_BUCKETS = 'Back to Buckets'

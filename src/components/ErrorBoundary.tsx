@@ -1,5 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { isChunkLoadError, reportError } from '@/lib/errorReports'
+import {
+  ERROR_BOUNDARY_BODY,
+  ERROR_BOUNDARY_RELOAD,
+  ERROR_BOUNDARY_TITLE,
+} from '@/lib/brand'
 
 /**
  * App-wide error boundary. Without one, any render-time throw unmounts the whole
@@ -56,16 +61,16 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-zinc-950 px-6 text-center text-zinc-300">
-        <h1 className="text-lg font-semibold">Something went wrong</h1>
+        <h1 className="text-lg font-semibold">{ERROR_BOUNDARY_TITLE}</h1>
         <p className="max-w-sm text-sm text-zinc-400">
-          The app hit an unexpected error. Reloading usually fixes it.
+          {ERROR_BOUNDARY_BODY}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
           className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
         >
-          Reload
+          {ERROR_BOUNDARY_RELOAD}
         </button>
         {error.message ? (
           <p className="mt-2 max-w-sm break-words font-mono text-xs text-zinc-600">

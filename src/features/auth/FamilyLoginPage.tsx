@@ -27,6 +27,10 @@ import {
   PIN_MEMBER_NOT_SET_LABEL,
   pinNoMembersYet,
   pinPickerPendingLead,
+  LOADING_HOUSEHOLD_LABEL,
+  PIN_PICK_MEMBER_SUBTITLE,
+  PIN_SIGN_IN_LABEL,
+  SIGNING_YOU_IN,
 } from '@/lib/brand'
 import { formatLoadErrorMessage } from '@/lib/authLockError'
 import { pickHouseholdAdminName } from '@/lib/householdAdmin'
@@ -350,7 +354,7 @@ export default function FamilyLoginPage() {
   if (auth.status === 'signedIn') {
     if (auth.memberLoading) {
       return (
-        <AuthShell title={APP_NAME} subtitle="Signing you in…">
+        <AuthShell title={APP_NAME} subtitle={SIGNING_YOU_IN}>
           <LoadingStatus className="py-4" />
         </AuthShell>
       )
@@ -421,7 +425,7 @@ export default function FamilyLoginPage() {
 
   if (selected && (submitting || biometricBusy)) {
     return (
-      <AuthShell title={selected.name} subtitle="Signing you in…">
+      <AuthShell title={selected.name} subtitle={SIGNING_YOU_IN}>
         <LoadingStatus className="py-4" />
       </AuthShell>
     )
@@ -520,15 +524,15 @@ export default function FamilyLoginPage() {
 
   if (loading) {
     return (
-      <AuthShell title={APP_NAME} subtitle="Loading household…">
-        <LoadingStatus label="Loading household…" className="py-4" />
+      <AuthShell title={APP_NAME} subtitle={LOADING_HOUSEHOLD_LABEL}>
+        <LoadingStatus label={LOADING_HOUSEHOLD_LABEL} className="py-4" />
       </AuthShell>
     )
   }
 
   if (rosterLoadError && getBoundJoinCode()?.trim()) {
     return (
-      <AuthShell title={APP_NAME} subtitle="PIN sign-in">
+      <AuthShell title={APP_NAME} subtitle={PIN_SIGN_IN_LABEL}>
         <LoadErrorPanel
           title={PIN_HOUSEHOLD_LOAD_ERROR_TITLE}
           message={rosterLoadError}
@@ -602,7 +606,7 @@ export default function FamilyLoginPage() {
   }
 
   return (
-    <AuthShell title={APP_NAME} subtitle="Who's signing in?">
+    <AuthShell title={APP_NAME} subtitle={PIN_PICK_MEMBER_SUBTITLE}>
       {rosterMembers.length === 0 ? (
         <p className="text-sm text-zinc-400">
           {pinNoMembersYet(householdAdminName)}

@@ -36,6 +36,24 @@ export const FLOAT_LABEL_LOWER = FLOAT_LABEL.toLowerCase()
 /** Default label beside the shared loading spinner (pages, overlays, auth). */
 export const LOADING_STATUS_LABEL = 'Loading…'
 
+/** Loading label while the signed-in household resolves (PIN sign-in, Admin). */
+export const LOADING_HOUSEHOLD_LABEL = 'Loading household…'
+
+/** Last-resort error when nothing more specific is known. */
+export const GENERIC_ERROR_MESSAGE = 'Something went wrong.'
+
+/** Server or database failure: never show the raw internals. */
+export const SERVER_ERROR_MESSAGE =
+  'Something went wrong on our end. Try again in a moment.'
+
+/** Full-screen crash page (ErrorBoundary). */
+export const ERROR_BOUNDARY_TITLE = 'Something went wrong'
+
+export const ERROR_BOUNDARY_BODY =
+  'The app hit an unexpected error. Reloading usually fixes it.'
+
+export const ERROR_BOUNDARY_RELOAD = 'Reload'
+
 /** Install / share sheet blurb (may echo the tagline). */
 export const PWA_DESCRIPTION =
   'Bucket budgeting on what you really have — cash minus card balances. Solo or with your household.'

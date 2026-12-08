@@ -1,4 +1,4 @@
-import { NETWORK_ERROR_MESSAGE } from '@/lib/brand'
+import { GENERIC_ERROR_MESSAGE, NETWORK_ERROR_MESSAGE } from '@/lib/brand'
 
 /** Best-effort raw message from any caught value ('' when there is none). */
 export function rawErrorMessage(error: unknown): string {
@@ -40,7 +40,7 @@ export function isNetworkError(error: unknown): boolean {
  */
 export function formatErrorMessage(
   error: unknown,
-  fallback = 'Something went wrong.',
+  fallback = GENERIC_ERROR_MESSAGE,
 ): string {
   if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE
   return rawErrorMessage(error) || fallback

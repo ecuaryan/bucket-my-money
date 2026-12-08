@@ -18,10 +18,19 @@ import {
   type BucketsBalanceBreakdown,
 } from '@/lib/availableBalance'
 import {
+  GIVE_AVAILABLE_LABEL,
+  GIVE_BACK_TO_BUCKETS,
   GIVE_DB_NOT_READY_BODY,
   GIVE_LINKED_KID_BODY,
   GIVE_LINKED_KID_TITLE,
+  GIVE_LOAD_ERROR_FALLBACK,
+  GIVE_LOAD_ERROR_TITLE,
+  GIVE_PAGE_TITLE,
+  GIVE_RECIPIENT_PLACEHOLDER,
   FLOAT_LABEL_LOWER,
+  KIDS_GIVE_FAILED,
+  KIDS_GIVE_SUBMIT,
+  KIDS_GIVE_SUBMITTING,
   giveLinkedRecipientOption,
   kidsGiveAvailableHint,
   kidsGiveOverdraftMessage,
@@ -39,7 +48,8 @@ import { AmountLimitHint } from '@/components/AmountLimitHint'
 import { ClearableInput } from '@/components/ui/ClearableInput'
 import { FieldLabel } from '@/components/ui/FieldLabel'
 import { BusyOverlay } from '@/components/ui/BusyOverlay'
-import { LoadingStatus } from '@/components/ui/LoadingStatus'
+import GivePageSkeleton from '@/components/GivePageSkeleton'
+import { useContentFade } from '@/hooks/useContentFade'
 import { amountLimitDescribedBy } from '@/lib/amountLimitHint'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
@@ -115,7 +125,7 @@ export default function GivePage() {
         setGiveEnabled(!usedFallback)
       })
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load Give.'))
+      setLoadError(formatLoadErrorMessage(e, GIVE_LOAD_ERROR_FALLBACK))
     }
   }, [memberId])
 
@@ -247,25 +257,32 @@ export default function GivePage() {
       await loadData()
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : 'Give failed. Try again.',
+        err instanceof Error ? err.message : KIDS_GIVE_FAILED,
       )
     } finally {
       setSubmitting(false)
     }
   }
 
+  const showSkeleton =
+    members === null ||
+    available === null ||
+    accounts === null ||
+    linkedChildIds === null
+  const contentFade = useContentFade(showSkeleton)
+
   if (loadError) {
     return (
       <LoadErrorPanel
-        title="Couldn’t load Give"
+        title={GIVE_LOAD_ERROR_TITLE}
         message={loadError}
         onRetry={() => void loadData()}
       />
     )
   }
 
-  if (members === null || available === null || accounts === null || linkedChildIds === null) {
-    return <LoadingStatus className="py-8" />
+  if (showSkeleton) {
+    return <GivePageSkeleton />
   }
 
   if (isAdult) {
@@ -274,9 +291,9 @@ export default function GivePage() {
 
   if (isLinkedChildUser) {
     return (
-      <div className="mx-auto max-w-md space-y-6">
+      <div className={'mx-auto max-w-md space-y-6 ' + (contentFade ?? '')}>
         <header>
-          <h1 className="text-xl font-semibold">Give</h1>
+          <h1 className="text-xl font-semibold">{GIVE_PAGE_TITLE}</h1>
         </header>
         <section
           className="rounded-2xl bg-zinc-900 px-4 py-5 ring-1 ring-zinc-800"
@@ -290,7 +307,7 @@ export default function GivePage() {
             to="/"
             className="mt-4 inline-flex rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
           >
-            Back to Buckets
+            {GIVE_BACK_TO_BUCKETS}
           </Link>
         </section>
       </div>
@@ -304,10 +321,10 @@ export default function GivePage() {
   const availableTone = available >= 0 ? HERO_TONE_POSITIVE : HERO_TONE_NEGATIVE
 
   return (
-    <BusyOverlay busy={submitting} label="Giving…">
-      <div className="mx-auto max-w-md space-y-6">
+    <BusyOverlay busy={submitting} label={KIDS_GIVE_SUBMITTING}>
+      <div className={'mx-auto max-w-md space-y-6 ' + (contentFade ?? '')}>
       <header>
-        <h1 className="text-xl font-semibold">Give</h1>
+        <h1 className="text-xl font-semibold">{GIVE_PAGE_TITLE}</h1>
       </header>
 
       <section
@@ -315,7 +332,7 @@ export default function GivePage() {
         aria-label={`Your ${FLOAT_LABEL_LOWER} balance`}
       >
         <p className="text-[11.5px] font-semibold uppercase leading-4 tracking-[0.1em] opacity-75">
-          You can give
+          {GIVE_AVAILABLE_LABEL}
         </p>
         <p
           className={
@@ -362,7 +379,7 @@ export default function GivePage() {
               required
               className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             >
-              <option value="">Select a person</option>
+              <option value="">{GIVE_RECIPIENT_PLACEHOLDER}</option>
               {recipients.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -441,7 +458,7 @@ export default function GivePage() {
             disabled={submitting || overdraft}
             className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'Giving…' : 'Give'}
+            {submitting ? KIDS_GIVE_SUBMITTING : KIDS_GIVE_SUBMIT}
           </button>
         </form>
       ) : null}

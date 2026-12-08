@@ -19,6 +19,7 @@ import {
   MANUAL_SOURCE_DIALOG_TITLE,
   MANUAL_SOURCE_LABEL_PLACEHOLDER,
   MANUAL_SOURCE_SUGGESTED_AMOUNT,
+  MANUAL_SOURCE_EDIT_DIALOG_TITLE,
 } from '@/lib/brand'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
@@ -90,7 +91,7 @@ export default function ManualSourceDialog({
       : MANUAL_CARD_EDIT_DIALOG_TITLE
     : mode === 'create'
       ? MANUAL_SOURCE_DIALOG_TITLE
-      : 'Edit money source'
+      : MANUAL_SOURCE_EDIT_DIALOG_TITLE
 
   const amount = Number.parseFloat(amountStr)
   const amountValid =

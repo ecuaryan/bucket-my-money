@@ -20,6 +20,7 @@ import {
   HISTORY_NOTE_CLEAR,
   TRANSACTION_NOTE_FIELD_LABEL,
   TRANSACTION_NOTE_PLACEHOLDER,
+  MOVE_MONEY_SWAP_LABEL,
 } from '@/lib/brand'
 import {
   detectMoveMoneyIntent,
@@ -287,8 +288,8 @@ export default function MoveMoneyDialog({
                   setFromKey(toKey)
                   setToKey(fromKey)
                 }}
-                aria-label="Swap From and To"
-                title="Swap From and To"
+                aria-label={MOVE_MONEY_SWAP_LABEL}
+                title={MOVE_MONEY_SWAP_LABEL}
                 className="shrink-0 self-center rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-300 focus:outline focus:outline-2 focus:outline-emerald-400"
               >
                 <svg

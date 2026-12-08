@@ -55,6 +55,13 @@ export const PIN_UNBIND_JOIN_CODE_CONFIRM = 'Forget this code'
 
 export const PIN_HOUSEHOLD_LOAD_ERROR_TITLE = 'Couldn’t load household'
 
+/** Name of the PIN sign-in screen (its subtitle, and links to it). */
+export const PIN_SIGN_IN_LABEL = 'PIN sign-in'
+
+export const PIN_PICK_MEMBER_SUBTITLE = 'Who’s signing in?'
+
+export const SIGNING_YOU_IN = 'Signing you in…'
+
 export const PIN_MEMBER_NOT_SET_LABEL = 'PIN not set yet'
 
 export function pinPickerPendingLead(
