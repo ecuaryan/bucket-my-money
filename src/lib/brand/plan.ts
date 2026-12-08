@@ -7,7 +7,7 @@ import type { PlanMoneyUnit, PlanSection } from '../planMath'
 
 export const PLAN_TAB_LABEL = 'Plan'
 export const PLAN_LOADING_ARIA_LABEL = 'Loading plan'
-export const PLAN_LOAD_ERROR_TITLE = 'Could not load your plan'
+export const PLAN_LOAD_ERROR_TITLE = 'Couldn’t load your plan'
 
 /** Income the plan hasn't given a job yet. Deliberately not "Unallocated" (vs Unbucketed). */
 export const PLAN_UNPLANNED_LABEL = 'Unplanned'
@@ -82,6 +82,7 @@ export const PLAN_PAID_BY_LABEL = 'Paid by'
 export const PLAN_SAVE_LABEL = 'Save'
 export const PLAN_ADD_LABEL = 'Add'
 export const PLAN_DELETE_LINE_LABEL = 'Delete line'
+export const PLAN_DELETE_CONFIRM = 'Delete'
 export const PLAN_MOVE_UP_LABEL = 'Move up'
 export const PLAN_MOVE_DOWN_LABEL = 'Move down'
 
@@ -123,7 +124,7 @@ export const PLAN_NOTE_ICON_LABEL = 'Has a note'
 export const PLAN_EMPTY_VALUE = '—'
 /** A % while Hide amounts is on. */
 export const PLAN_MASKED_PERCENT = '•••%'
-export const PLAN_RELOAD_ERROR = 'Could not refresh your plan.'
+export const PLAN_RELOAD_ERROR = 'Couldn’t refresh your plan.'
 
 export const PLAN_INVALID_AMOUNT = 'Enter an amount like 125 or 125.50.'
 export const PLAN_INVALID_PERCENT = 'Enter a percent from 0 to 100.'

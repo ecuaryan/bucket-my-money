@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { SheetHeader } from '@/components/ui/SheetHeader'
 import { Sheet } from '@/components/ui/Sheet'
 import { FieldLabel } from '@/components/ui/FieldLabel'
 import { ClearableInput } from '@/components/ui/ClearableInput'
@@ -95,7 +96,7 @@ export default function BitcoinEntrySheet({
       onClose()
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : 'Could not save the entry.',
+        err instanceof Error ? err.message : 'Couldn’t save the entry.',
       )
     } finally {
       setSubmitting(false)
@@ -109,18 +110,7 @@ export default function BitcoinEntrySheet({
   return (
     <Sheet open onClose={handleClose} aria-label={title}>
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
-        <header className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold text-zinc-300">{title}</h2>
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={submitting}
-            className="rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-300 disabled:opacity-50"
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </header>
+        <SheetHeader title={title} onClose={handleClose} disabled={submitting} />
 
         <label className="block">
           <FieldLabel spacing="tight">Kid</FieldLabel>

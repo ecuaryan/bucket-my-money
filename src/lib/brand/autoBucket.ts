@@ -7,12 +7,12 @@ import { FLOAT_LABEL } from './core'
 /** Buckets tab section header. Schema: `auto_organizes`. */
 export const AUTO_ORGANIZE_SECTION_TITLE = 'Auto-bucket'
 
-export const AUTO_ORGANIZE_LOAD_ERROR_TITLE = 'Could not load Auto-bucket'
+export const AUTO_ORGANIZE_LOAD_ERROR_TITLE = 'Couldn’t load Auto-bucket'
 
 export const AUTO_ORGANIZE_LOADING_ARIA_LABEL = 'Loading Auto-bucket'
 
 /** Admin CTA in the section header (empty state uses the same label). */
-export const AUTO_ORGANIZE_ADD_LABEL = 'Add'
+export const AUTO_ORGANIZE_ADD_LABEL = 'Add rule'
 
 /** Empty state when no auto-organizes exist (admin). */
 export const AUTO_ORGANIZE_EMPTY_BODY =

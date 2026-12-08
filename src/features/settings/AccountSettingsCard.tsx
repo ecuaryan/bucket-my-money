@@ -55,7 +55,7 @@ export default function AccountSettingsCard() {
       setSent(true)
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Could not send reset email.',
+        err instanceof Error ? err.message : 'Couldn’t send reset email.',
       )
     } finally {
       setSubmitting(false)

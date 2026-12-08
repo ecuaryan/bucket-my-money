@@ -1,5 +1,5 @@
 import {
-  ADMIN_MONEY_SOURCES_SECTION_TITLE,
+  ADMIN_ACCOUNTS_SECTION_TITLE,
   ADMIN_PAGE_TAB_HOUSEHOLD_LABEL,
 } from '@/lib/brand'
 
@@ -11,7 +11,7 @@ export const ADMIN_PAGE_TAB_OPTIONS: {
   value: AdminPageTab
   label: string
 }[] = [
-  { value: 'money-sources', label: ADMIN_MONEY_SOURCES_SECTION_TITLE },
+  { value: 'money-sources', label: ADMIN_ACCOUNTS_SECTION_TITLE },
   { value: 'household', label: ADMIN_PAGE_TAB_HOUSEHOLD_LABEL },
 ]
 

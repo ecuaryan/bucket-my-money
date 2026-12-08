@@ -1,4 +1,5 @@
 import { toast } from '@/lib/toast'
+import { NETWORK_ERROR_MESSAGE } from '@/lib/brand'
 
 /** Local dev only — preview toast styling. Not included in production builds. */
 export default function DevToastPreview() {
@@ -24,7 +25,7 @@ export default function DevToastPreview() {
         <button
           type="button"
           onClick={() =>
-            toast.error('Could not reach the server. Check your connection.')
+            toast.error(NETWORK_ERROR_MESSAGE)
           }
           className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-200 ring-1 ring-red-500/40"
         >

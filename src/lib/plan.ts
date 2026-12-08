@@ -83,7 +83,7 @@ export async function fetchPlanLines(): Promise<PlanLine[]> {
   const { data, error } = await supabase
     .from('plan_lines')
     .select('id, section, name, unit, amount_cents, percent_bp, bucket_id, paid_by, notes, sort_order')
-  if (error) throw new Error(formatErrorMessage(error, 'Could not load your plan.'))
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t load your plan.'))
   return sortPlanLines((data ?? []).map(planLineFromRow))
 }
 

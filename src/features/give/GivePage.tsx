@@ -25,6 +25,9 @@ import {
   giveLinkedRecipientOption,
   kidsGiveAvailableHint,
   kidsGiveOverdraftMessage,
+  HISTORY_NOTE_CLEAR,
+  TRANSACTION_NOTE_FIELD_LABEL,
+  TRANSACTION_NOTE_PLACEHOLDER,
 } from '@/lib/brand'
 import { subscribeHouseholdRosterRefresh } from '@/lib/householdRosterRefresh'
 import { filterGiveRecipients, isLinkedChild } from '@/lib/giveRecipients'
@@ -112,7 +115,7 @@ export default function GivePage() {
         setGiveEnabled(!usedFallback)
       })
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load give screen.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load Give.'))
     }
   }, [memberId])
 
@@ -254,7 +257,7 @@ export default function GivePage() {
   if (loadError) {
     return (
       <LoadErrorPanel
-        title="Could not load give"
+        title="Couldn’t load Give"
         message={loadError}
         onRetry={() => void loadData()}
       />
@@ -413,7 +416,7 @@ export default function GivePage() {
 
           <label className="block">
             <FieldLabel spacing="tight" optional>
-              Note
+              {TRANSACTION_NOTE_FIELD_LABEL}
             </FieldLabel>
             <ClearableInput
               wrapperClassName="mt-1"
@@ -422,8 +425,8 @@ export default function GivePage() {
               value={note}
               onValueChange={setNote}
               onFocus={(e) => scrollFocusedIntoView(e.currentTarget)}
-              placeholder="Lunch, allowance, …"
-              clearAriaLabel="Clear note"
+              placeholder={TRANSACTION_NOTE_PLACEHOLDER}
+              clearAriaLabel={HISTORY_NOTE_CLEAR}
               inputClassName="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
           </label>

@@ -151,7 +151,7 @@ export default function KidsPage() {
     } catch (e) {
       // Remembered data is on screen: keep it rather than swap in an error panel.
       if (servingCacheRef.current) return
-      setLoadError(formatLoadErrorMessage(e, 'Could not load kids.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load kids.'))
     }
   }, [familyId, memberId, isAdult])
 
@@ -274,7 +274,7 @@ export default function KidsPage() {
   if (loadError) {
     return (
       <LoadErrorPanel
-        title="Could not load kids"
+        title="Couldn’t load kids"
         message={loadError}
         onRetry={() => void loadData()}
       />

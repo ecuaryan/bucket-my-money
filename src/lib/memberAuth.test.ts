@@ -53,7 +53,7 @@ describe('validateJoinCode', () => {
 
     const promise = validateJoinCode('ABC123')
     const assertion = expect(promise).rejects.toThrow(
-      /Could not reach the server\. Check your connection\./,
+      /reach the server/,
     )
     await vi.runAllTimersAsync()
     await assertion

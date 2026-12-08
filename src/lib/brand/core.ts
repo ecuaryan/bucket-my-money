@@ -38,7 +38,7 @@ export const LOADING_STATUS_LABEL = 'Loading…'
 
 /** Install / share sheet blurb (may echo the tagline). */
 export const PWA_DESCRIPTION =
-  'Bucket budgeting on what you really have—cash minus card balances. Solo or with your household.'
+  'Bucket budgeting on what you really have — cash minus card balances. Solo or with your household.'
 
 /** Logo on our own pages (header, sign-in): the bucket alone on transparency, filling its square. */
 export const APP_LOGO = '/icons/logo-192.png' as const
@@ -59,17 +59,17 @@ export const OFFLINE_PAGE_BODY =
  * Chromium); this reassures a non-technical user that it's transient.
  */
 export const NETWORK_ERROR_MESSAGE =
-  "Couldn't reach the server. This is usually a brief connection hiccup—try again."
+  "Couldn’t reach the server. This is usually a brief connection hiccup — try again."
 
 /** Shown when a stored session can no longer be refreshed (dead refresh token). */
 export const SESSION_EXPIRED_MESSAGE =
   'Your session expired. Please sign out and sign back in, then try again.'
 
 /** Membership lookup failed transiently — distinct from being removed. */
-export const MEMBER_LOAD_ERROR_TITLE = "Couldn't load your profile"
+export const MEMBER_LOAD_ERROR_TITLE = "Couldn’t load your profile"
 
 export const MEMBER_LOAD_ERROR_BODY =
-  'This is usually a brief connection hiccup. Try again—if it keeps happening, sign out and sign back in.'
+  'This is usually a brief connection hiccup. Try again — if it keeps happening, sign out and sign back in.'
 
 export const MEMBER_LOAD_ERROR_RETRY = 'Try again'
 
@@ -126,4 +126,4 @@ export const INPUT_CLEAR_ARIA_LABEL = 'Clear'
 
 /** A money RPC returned without a transaction id, so the save can't be confirmed. */
 export const MONEY_SAVE_UNCONFIRMED =
-  "Couldn't confirm that saved. Check History before trying again."
+  "Couldn’t confirm that saved. Check History before trying again."

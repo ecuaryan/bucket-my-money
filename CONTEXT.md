@@ -95,7 +95,7 @@ UI labels: **Admin**, **Shared**, **Kid** (`memberRoles.ts`). DB/API values rema
   [docs/BANK_PROVIDERS.md](./docs/BANK_PROVIDERS.md)) and/or one or more
   **manual amounts** (admin-entered; no bank connection). They sum into the
   family cash pool.
-- Only the **admin** links or unlinks banks and adds/edits/removes manual sources (**Admin → Money sources**).
+- Only the **admin** links or unlinks banks and adds/edits/removes manual sources (**Admin → Accounts**).
 - **Link a bank (SimpleFIN):** the admin subscribes at SimpleFIN Bridge (paid to
   SimpleFIN directly), connects banks there, creates a one-time **Setup Token**,
   and pastes it into Admin. A confirm step picks which discovered accounts to

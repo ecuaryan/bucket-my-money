@@ -11,6 +11,7 @@ import {
   BUCKET_GROUP_RENAME_TITLE,
   bucketGroupDeleteBody,
   bucketGroupDeleteTitle,
+  BUCKET_GROUP_DELETE_CONFIRM,
 } from '@/lib/brand'
 import { BUCKET_GROUP_NAME_MAX_LENGTH } from '@/lib/bucketGroups'
 
@@ -43,7 +44,7 @@ export function BucketGroupNameSheet({
     try {
       await onSubmit(name)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save group.')
+      setError(err instanceof Error ? err.message : 'Couldn’t save group.')
       setSaving(false)
     }
   }
@@ -126,7 +127,7 @@ export function BucketGroupDeleteSheet({
     try {
       await onConfirm()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete group.')
+      setError(err instanceof Error ? err.message : 'Couldn’t delete group.')
       setDeleting(false)
     }
   }
@@ -135,7 +136,7 @@ export function BucketGroupDeleteSheet({
     <ConfirmSheet
       title={bucketGroupDeleteTitle(name)}
       body={bucketGroupDeleteBody(bucketCount)}
-      confirmLabel="Delete group"
+      confirmLabel={BUCKET_GROUP_DELETE_CONFIRM}
       busyLabel="Deleting…"
       busy={deleting}
       error={error}

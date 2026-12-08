@@ -254,7 +254,7 @@ export default function FamilyLoginPage() {
         return
       }
       setRosterLoadError(
-        formatLoadErrorMessage(err, 'Could not load household. Try again.'),
+        formatLoadErrorMessage(err, 'Couldn’t load household. Try again.'),
       )
     }
   }, [refreshRoster])

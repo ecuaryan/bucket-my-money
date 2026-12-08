@@ -124,7 +124,7 @@ export default function AutoOrganizeSection({
       setRows(data)
       setPlanRuleId(linkedId)
     } catch (e) {
-      setLoadError(formatErrorMessage(e, 'Could not load Auto-bucket.'))
+      setLoadError(formatErrorMessage(e, 'Couldn’t load Auto-bucket.'))
     }
   }, [isChild])
 

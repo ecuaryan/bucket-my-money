@@ -151,5 +151,5 @@ function humaniseDeleteBucketError(error: unknown): string {
   ) {
     return BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_BLOCK
   }
-  return formatErrorMessage(error, 'Could not delete bucket.')
+  return formatErrorMessage(error, 'Couldn’t delete bucket.')
 }

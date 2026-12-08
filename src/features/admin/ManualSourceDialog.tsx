@@ -118,7 +118,7 @@ export default function ManualSourceDialog({
       onClose()
       await onSaved({ label: trimmed, mode })
     } catch (err) {
-      setError(formatErrorMessage(err, 'Could not save. Please try again.'))
+      setError(formatErrorMessage(err, 'Couldn’t save. Try again.'))
     } finally {
       setSubmitting(false)
     }

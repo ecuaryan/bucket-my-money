@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react'
+import { SheetHeader } from '@/components/ui/SheetHeader'
 import {
   HISTORY_NOTE_ADD,
   HISTORY_NOTE_CLEAR,
@@ -233,7 +234,7 @@ export function TxItem({
       setNoteExpanded(Boolean(next))
       toast.success(HISTORY_NOTE_SAVED)
     } catch (err) {
-      setNoteError(err instanceof Error ? err.message : 'Could not save note')
+      setNoteError(err instanceof Error ? err.message : 'Couldn’t save note.')
     } finally {
       setSavingNote(false)
     }
@@ -311,18 +312,7 @@ export function TxItem({
         aria-label={sheetTitle}
       >
         <form onSubmit={saveNote} className="space-y-4">
-          <header className="flex items-baseline justify-between">
-            <h2 className="text-lg font-semibold text-zinc-300">{sheetTitle}</h2>
-            <button
-              type="button"
-              onClick={closeNoteEditor}
-              disabled={savingNote}
-              className="rounded p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-300 disabled:opacity-50"
-              aria-label="Close"
-            >
-              ×
-            </button>
-          </header>
+          <SheetHeader title={sheetTitle} onClose={closeNoteEditor} disabled={savingNote} />
 
           <label className="block">
             <FieldLabel optional>{TRANSACTION_NOTE_FIELD_LABEL}</FieldLabel>

@@ -83,5 +83,5 @@ export async function fetchBankOrder(): Promise<string[]> {
 
 export async function saveBankOrder(keys: string[]): Promise<void> {
   const { error } = await supabase.rpc('save_bank_order', { p_keys: keys })
-  if (error) throw new Error(formatErrorMessage(error, 'Could not save order.'))
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t save order.'))
 }

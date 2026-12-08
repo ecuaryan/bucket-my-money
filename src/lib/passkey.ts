@@ -154,7 +154,7 @@ export async function loginWithPasskey(input: {
       | null
     if (!opts || opts.error) {
       const err = new Error(
-        opts?.error ?? 'Could not start biometric sign-in',
+        opts?.error ?? 'Couldn’t start biometric sign-in.',
       ) as PasskeyError
       if (opts?.noPasskey) err.noPasskey = true
       throw err
@@ -211,7 +211,7 @@ export function passkeyErrorMessage(
   if (name === 'SecurityError') {
     return 'Biometric unlock needs a secure (https) connection.'
   }
-  return `Could not unlock with biometrics. Use ${alt}.`
+  return `Couldn’t unlock with biometrics. Use ${alt}.`
 }
 
 /** A short, non-technical message for a passkey ENROLLMENT (setup) failure. */
@@ -220,5 +220,5 @@ export function passkeySetupErrorMessage(err: unknown): string {
   if (name === 'SecurityError') {
     return 'Biometric setup needs a secure (https) connection.'
   }
-  return 'Could not set up biometric unlock. Please try again.'
+  return 'Couldn’t set up biometric unlock. Try again.'
 }

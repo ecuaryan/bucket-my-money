@@ -39,7 +39,7 @@ export default function FamilyJoinSection() {
       })
       setLoadError(null)
     } catch (e) {
-      setLoadError(formatLoadErrorMessage(e, 'Could not load join code.'))
+      setLoadError(formatLoadErrorMessage(e, 'Couldn’t load join code.'))
     }
   }, [])
 
@@ -126,7 +126,7 @@ export default function FamilyJoinSection() {
         setCopied((current) => (current === target ? null : current))
       }, 2000)
     } catch {
-      toast.error('Could not copy to clipboard')
+      toast.error('Couldn’t copy to clipboard.')
     }
   }
 

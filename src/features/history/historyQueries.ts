@@ -191,7 +191,7 @@ export async function fetchHistoryPage(
   } catch (error) {
     return {
       ok: false,
-      error: formatLoadErrorMessage(error, 'Could not load history.'),
+      error: formatLoadErrorMessage(error, 'Couldn’t load history.'),
     }
   }
 }

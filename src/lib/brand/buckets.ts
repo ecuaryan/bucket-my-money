@@ -32,19 +32,16 @@ export function moveMoneyBucketIsAtHint(bucketName: string, formattedBalance: st
   return `${bucketName} is at ${formattedBalance}.`
 }
 
-export function bucketsDeleteBucketConfirm(name: string): string {
-  return `Delete ${name}`
-}
+/** Confirm button for every bucket delete; the title names the bucket. */
+export const BUCKETS_DELETE_BUCKET_CONFIRM = 'Delete'
 
 /** Delete confirm when the bucket is still in Auto-bucket rules (listed below it). */
 export const BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_BODY =
   'It’s in these Auto-bucket rules. Deleting removes it from each, and a rule left with no buckets is deleted too.'
 
-export const BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_CONFIRM_LABEL = 'Remove and delete'
-
 /** Delete failed on an Auto-bucket reference; delete removes it from rules itself. */
 export const BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_BLOCK =
-  'Could not delete bucket. Try again — delete removes this bucket from any schedules automatically.'
+  'Couldn’t delete bucket. Try again — deleting also removes it from any Auto-bucket rules.'
 
 /** Rule lookup failed: the delete still cleans up rules server-side. */
 export const BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_LOAD_FALLBACK =
@@ -53,7 +50,7 @@ export const BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_LOAD_FALLBACK =
 export function bucketsDeleteBucketAutoOrganizeConfirmAriaLabel(
   bucketName: string,
 ): string {
-  return `Remove ${bucketName} from schedules and delete bucket`
+  return `Remove ${bucketName} from Auto-bucket rules and delete it`
 }
 
 /** Screen-reader label for the reorder grip popover (visual uses the grip icon). */
@@ -63,7 +60,7 @@ export const BUCKETS_REORDER_POPOVER_LABEL =
 export function bucketsKidFloatHint(
   adminName: string | null | undefined,
 ): string {
-  return `When someone gives you money, move it into buckets—or ask ${householdAdminLabel(adminName)} to link your bank account.`
+  return `When someone gives you money, move it into buckets — or ask ${householdAdminLabel(adminName)} to link your bank account.`
 }
 
 /** Subtitle under the Unbucketed amount when the breakdown panel is hidden. */
@@ -78,12 +75,12 @@ export const FLOAT_HERO_SUBTITLE_WITH_CARDS = 'Left over after buckets and cards
  * number; `overAmountLabel` is the formatted absolute gap.
  */
 export function floatOverbucketedHint(overAmountLabel: string): string {
-  return `You've bucketed ${overAmountLabel} more than you have.`
+  return `You’ve bucketed ${overAmountLabel} more than you have.`
 }
 
 /** Negative Unbucketed when kids' money is the only thing set aside (no buckets). */
 export function floatOverSetAsideForKidsHint(overAmountLabel: string): string {
-  return `Kids' balances are ${overAmountLabel} more than your cash.`
+  return `Kids’ balances are ${overAmountLabel} more than your cash.`
 }
 
 /**
@@ -178,7 +175,7 @@ export const BUCKETS_ADD_SOURCE_LINK_ACTION = 'Or link a bank'
 export function bucketsAddSourceMemberBody(
   adminName: string | null | undefined,
 ): string {
-  return `Ask ${householdAdminLabel(adminName)} to add a money source—a linked bank or just an amount—so Buckets can show balances.`
+  return `Ask ${householdAdminLabel(adminName)} to add a money source — a linked bank or just an amount — so Buckets can show balances.`
 }
 
 export const BREAKDOWN_CASH_LABEL = 'Cash'
@@ -251,6 +248,8 @@ export const BUCKET_GROUP_CREATE_TITLE = 'New group'
 export const BUCKET_GROUP_CREATE_HINT = 'Only you see your groups. No money moves.'
 
 export const BUCKET_GROUP_RENAME_TITLE = 'Rename group'
+
+export const BUCKET_GROUP_DELETE_CONFIRM = 'Delete'
 
 export function bucketGroupDeleteTitle(name: string | null): string {
   return name ? `Delete group “${name}”?` : 'Delete this group?'

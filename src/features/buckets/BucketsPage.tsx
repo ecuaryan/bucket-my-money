@@ -17,12 +17,11 @@ import {
   BUCKETS_EMPTY_TITLE,
   bucketsAddSourceMemberBody,
   bucketsDeleteBucketAutoOrganizeConfirmAriaLabel,
-  bucketsDeleteBucketConfirm,
+  BUCKETS_DELETE_BUCKET_CONFIRM,
   bucketsDeleteBucketSheetBody,
   bucketsDeleteBucketSheetTitle,
   bucketsDeleteNegativeBucketSheetBody,
   BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_BODY,
-  BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_CONFIRM_LABEL,
   BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_LOAD_FALLBACK,
   bucketsKidFloatHint,
   BUCKETS_DB_UPDATE_PENDING_BODY,
@@ -977,7 +976,7 @@ export default function BucketsPage() {
           }
         } catch (e) {
           setDeleteAutoOrganizeRefsLoadError(
-            formatErrorMessage(e, 'Could not load schedule details.'),
+            formatErrorMessage(e, 'Couldn’t load Auto-bucket rules.'),
           )
           setDeleteTarget(b)
           return
@@ -1020,7 +1019,7 @@ export default function BucketsPage() {
       setAutoOrganizeRefreshToken((token) => token + 1)
     } catch (e) {
       setBuckets(snapshot)
-      setDeleteError(formatErrorMessage(e, 'Could not delete bucket.'))
+      setDeleteError(formatErrorMessage(e, 'Couldn’t delete bucket.'))
     } finally {
       setDeletingBucket(false)
       setSyncing(false)
@@ -1088,7 +1087,7 @@ export default function BucketsPage() {
   if (loadError) {
     return (
       <LoadErrorPanel
-        title="Could not load buckets"
+        title="Couldn’t load buckets"
         message={loadError}
         onRetry={() => void loadData()}
       />
@@ -1577,11 +1576,7 @@ export default function BucketsPage() {
                         : null,
                     )
           }
-          confirmLabel={
-            deleteHasAutoOrganizeRefs
-              ? BUCKETS_DELETE_BUCKET_AUTO_ORGANIZE_CONFIRM_LABEL
-              : bucketsDeleteBucketConfirm(deleteTarget.name)
-          }
+          confirmLabel={BUCKETS_DELETE_BUCKET_CONFIRM}
           confirmAriaLabel={
             deleteHasAutoOrganizeRefs || deleteAutoOrganizeRefsLoadError
               ? bucketsDeleteBucketAutoOrganizeConfirmAriaLabel(deleteTarget.name)

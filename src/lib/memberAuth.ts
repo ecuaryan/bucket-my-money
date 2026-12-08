@@ -4,6 +4,7 @@ import { getFreshAccessToken, refreshAccessToken } from '@/lib/sessionToken'
 import { supabase, supabaseUrl } from '@/lib/supabase'
 import { withTimeout } from '@/lib/timeout'
 import { normalizeJoinCode } from '@/lib/joinCode'
+import { NETWORK_ERROR_MESSAGE } from '@/lib/brand'
 
 const publishableKey = resolveSupabasePublishableKey(import.meta.env)
 
@@ -41,7 +42,7 @@ function networkFailureMessage(authenticated: boolean): string {
   const hint = authenticated
     ? ' If you were idle a long time, sign out and sign in again, then retry.'
     : ''
-  return `Could not reach the server. Check your connection.${hint}`
+  return `${NETWORK_ERROR_MESSAGE}${hint}`
 }
 
 function mapPostFunctionNetworkError(
@@ -236,7 +237,7 @@ export async function createMember(input: {
 export async function signOutOtherAuthSessions(): Promise<void> {
   const { error } = await supabase.auth.signOut({ scope: 'others' })
   if (error) {
-    throw new Error(`Could not sign out other devices: ${error.message}`)
+    throw new Error(`Couldn’t sign out other devices: ${error.message}`)
   }
   // GoTrue may rotate tokens after revoking other sessions; refresh so the next
   // admin Edge call (e.g. updating a child's PIN right after) does not fail.
