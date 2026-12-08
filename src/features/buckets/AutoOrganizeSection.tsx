@@ -333,7 +333,7 @@ export default function AutoOrganizeSection({
   }, [runConfirm])
 
   const addButtonClassName =
-    'shrink-0 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50'
+    'shrink-0 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50'
 
   function openAddFlow() {
     setEditing(null)
@@ -578,7 +578,7 @@ export default function AutoOrganizeSection({
                   type="button"
                   onClick={() => setRunConfirm(null)}
                   disabled={busyId === runConfirm.id}
-                  className={'rounded-lg ' + SHEET_GHOST_BUTTON}
+                  className={SHEET_GHOST_BUTTON}
                 >
                   Cancel
                 </button>
@@ -589,7 +589,7 @@ export default function AutoOrganizeSection({
                     runConfirmComputed.totalMove === 0
                   }
                   onClick={() => void confirmRunNow()}
-                  className={'rounded-lg ' + SHEET_PRIMARY_BUTTON}
+                  className={SHEET_PRIMARY_BUTTON}
                 >
                   {busyId === runConfirm.id
                     ? AUTO_ORGANIZE_RUN_NOW_SUBMITTING_LABEL

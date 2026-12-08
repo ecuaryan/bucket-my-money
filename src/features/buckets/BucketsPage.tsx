@@ -1234,13 +1234,13 @@ export default function BucketsPage() {
               <button
                 type="button"
                 onClick={() => setManualSourceOpen(true)}
-                className="inline-flex rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400"
+                className="inline-flex rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
               >
                 {BUCKETS_ADD_SOURCE_MANUAL_ACTION}
               </button>
               <Link
                 to="/admin"
-                className="inline-flex rounded-lg border border-emerald-500/40 px-4 py-2 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/10"
+                className="inline-flex rounded-lg border border-emerald-500/40 px-4 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/10"
               >
                 {BUCKETS_ADD_SOURCE_LINK_ACTION}
               </Link>

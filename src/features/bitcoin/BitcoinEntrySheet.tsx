@@ -11,6 +11,7 @@ import {
   type BitcoinEntryRow,
 } from '@/lib/bitcoinData'
 import { btcInputValue, sanitizeBtcInput } from './formatBtc'
+import { FIELD_SHELL } from '@/components/ui/fieldStyles'
 
 type BitcoinEntrySheetProps = {
   kids: { id: string; name: string }[]
@@ -31,7 +32,8 @@ function todayDateString(): string {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-[#F7931A] focus:outline-none focus:ring-1 focus:ring-[#F7931A]'
+  // Bitcoin's orange focus outline; otherwise the standard field.
+  `${FIELD_SHELL} text-zinc-300 ring-zinc-700 focus:outline-[#F7931A] px-3 py-2.5 text-sm`
 
 export default function BitcoinEntrySheet({
   kids,

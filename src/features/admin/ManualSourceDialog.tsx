@@ -25,6 +25,7 @@ import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import { formatErrorMessage } from '@/lib/errorMessage'
 import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD } from '@/components/ui/fieldStyles'
 
 type Props = {
   open: boolean
@@ -144,7 +145,7 @@ export default function ManualSourceDialog({
                 ? MANUAL_CARD_LABEL_PLACEHOLDER
                 : MANUAL_SOURCE_LABEL_PLACEHOLDER
             }
-            inputClassName="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100"
+            inputClassName={FIELD}
           />
         </label>
 
@@ -160,7 +161,7 @@ export default function ManualSourceDialog({
             value={amountStr}
             onValueChange={(v) => setAmountStr(sanitizeAmountInput(v))}
             onFocus={onAmountFocus}
-            inputClassName="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm tabular-nums text-zinc-100"
+            inputClassName={FIELD + ' tabular-nums'}
           />
           <AmountLimitHint
             id="manual-source-amount-hint"
@@ -178,14 +179,14 @@ export default function ManualSourceDialog({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+            className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!canSubmit}
-            className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+            className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
           >
             {submitting ? 'Saving…' : mode === 'create' ? 'Add' : 'Save'}
           </button>

@@ -4,6 +4,7 @@ import { AuthShell } from '@/components/AuthShell'
 import { FieldLabel } from '@/components/ui/FieldLabel'
 import { supabase } from '@/lib/supabase'
 import { passwordResetRedirectUrl } from '@/lib/passwordReset'
+import { FIELD } from '@/components/ui/fieldStyles'
 
 type ForgotLocationState = { email?: string } | null
 
@@ -82,7 +83,7 @@ export default function ForgotPasswordPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
-              className="mt-1 block w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 focus:outline focus:outline-2 focus:outline-emerald-400"
+              className={'mt-1 ' + FIELD}
             />
           </label>
           {error && (
@@ -93,7 +94,7 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+            className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
           >
             {submitting ? 'Sending…' : 'Send reset link'}
           </button>

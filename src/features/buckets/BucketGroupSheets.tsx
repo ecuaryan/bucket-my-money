@@ -15,6 +15,7 @@ import {
 } from '@/lib/brand'
 import { BUCKET_GROUP_NAME_MAX_LENGTH } from '@/lib/bucketGroups'
 import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD } from '@/components/ui/fieldStyles'
 
 type NameSheetProps = {
   mode: 'create' | 'rename'
@@ -73,7 +74,7 @@ export function BucketGroupNameSheet({
               if (error) setError(null)
             }}
             placeholder={BUCKET_GROUP_NAME_PLACEHOLDER}
-            inputClassName="w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400"
+            inputClassName={FIELD}
           />
         </div>
         {mode === 'create' && (
@@ -89,14 +90,14 @@ export function BucketGroupNameSheet({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+            className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+            className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
           >
             {saving ? 'Saving…' : mode === 'create' ? 'Create group' : 'Save'}
           </button>

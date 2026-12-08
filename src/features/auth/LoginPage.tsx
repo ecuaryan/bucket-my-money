@@ -55,6 +55,7 @@ import { oauthReturnError } from '@/lib/oauth'
 import LegalLinks from '@/components/LegalLinks'
 import { LastUsedBadge, OAuthButtons } from './OAuthButtons'
 import { IS_APPLE_DEVICE } from '@/lib/appleDevice'
+import { FIELD_SHELL, FIELD_TONE, PIN_FIELD } from '@/components/ui/fieldStyles'
 
 type Mode = 'signIn' | 'signUp'
 
@@ -422,7 +423,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Creating account…' : 'Create account'}
               </button>
@@ -458,7 +459,7 @@ export default function LoginPage() {
                       onChange={onPinChange}
                       disabled={pinBusy}
                       placeholder="····"
-                      className="block w-full rounded-xl border-0 bg-zinc-950 px-4 py-4 text-center text-2xl tracking-[0.5em] text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-600 focus:outline focus:outline-2 focus:outline-emerald-400"
+                      className={PIN_FIELD}
                     />
                     {pinError && <AuthMessage tone="error">{pinError}</AuthMessage>}
                     <button
@@ -512,7 +513,7 @@ export default function LoginPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="relative w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="relative w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {submitting ? 'Signing in…' : 'Sign in'}
                       {lastSignIn === 'email' && <LastUsedBadge />}
@@ -641,7 +642,7 @@ function Field({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required={required}
-          className={`block w-full rounded-lg border-0 bg-zinc-950 py-2 pl-3 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400 ${
+          className={`${FIELD_SHELL} ${FIELD_TONE} py-2.5 pl-3 text-sm ${
             trailing ? (trailingWide ? 'pr-20' : 'pr-11') : 'pr-3'
           }`}
         />

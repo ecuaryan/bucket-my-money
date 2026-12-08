@@ -21,6 +21,7 @@ import { returnFromChild } from '@/lib/give'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import { SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD, amountFieldClass } from '@/components/ui/fieldStyles'
 
 type ReturnKidSheetProps = {
   kidId: string
@@ -151,11 +152,7 @@ export default function ReturnKidSheet({
                 $
               </span>
             }
-            inputClassName={`w-full rounded-xl border bg-zinc-950 py-2.5 pl-7 pr-3 text-sm tabular-nums text-zinc-100 focus:outline-none focus:ring-1 ${
-              overdraft
-                ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500/40'
-                : 'border-zinc-700 focus:border-emerald-500 focus:ring-emerald-500'
-            }`}
+            inputClassName={amountFieldClass(overdraft)}
           />
           <AmountLimitHint
             id="take-kid-amount-hint"
@@ -176,7 +173,7 @@ export default function ReturnKidSheet({
             value={note}
             onValueChange={setNote}
             onFocus={(e) => scrollFocusedIntoView(e.currentTarget)}
-            inputClassName="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            inputClassName={FIELD}
           />
         </label>
 
@@ -197,7 +194,7 @@ export default function ReturnKidSheet({
             availableHint,
             overdraftMessage,
           )}
-          className={'w-full rounded-xl ' + SHEET_PRIMARY_BUTTON}
+          className={'w-full ' + SHEET_PRIMARY_BUTTON}
         >
           {submitting ? KIDS_TAKE_SUBMITTING : kidsTakeSubmitLabel()}
         </button>

@@ -90,6 +90,7 @@ import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import { type Bucket, type BucketDraft, defaultCadenceForKind, scheduleForKind, cadenceFromInitial, bucketDraftsFromBuckets, snapshotFromState, buildSnapshot } from '@/features/buckets/autoOrganizeEditorState'
 import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD, amountFieldClass } from '@/components/ui/fieldStyles'
 
 type Props = {
   open: boolean
@@ -122,11 +123,9 @@ const PLAN_LINKABLE_FREQUENCIES: readonly AutoOrganizeFrequencySelection[] = [
   'monthly-twice',
 ]
 
-const fieldInputClassName =
-  'w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400'
+const fieldInputClassName = FIELD
 
-const amountInputClassName =
-  'w-full min-w-[8.5rem] rounded-lg border-0 bg-zinc-950 py-2 pl-7 pr-3 text-sm tabular-nums text-zinc-300 ring-1 ring-inset ring-zinc-700 placeholder:text-zinc-500 focus:outline focus:outline-2 focus:outline-emerald-400'
+const amountInputClassName = amountFieldClass() + ' min-w-[8.5rem]'
 
 const bucketRowGridClassName =
   'grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-3'
@@ -947,7 +946,7 @@ export default function AutoOrganizeEditor({
               type="button"
               onClick={requestClose}
               disabled={submitting}
-              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+              className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
@@ -955,7 +954,7 @@ export default function AutoOrganizeEditor({
               type="button"
               disabled={submitting}
               onClick={() => void onSubmit()}
-              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+              className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
             >
               {submitting ? 'Saving…' : AUTO_ORGANIZE_SAVE_LABEL}
             </button>

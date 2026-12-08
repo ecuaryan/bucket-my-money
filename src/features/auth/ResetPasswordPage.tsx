@@ -9,6 +9,7 @@ import { clearPasswordRecoveryFlow } from '@/lib/passwordRecoveryFlow'
 import { setSignInPreference } from '@/lib/signInPreference'
 import { isHumanAuthEmail } from '@/lib/passwordReset'
 import { supabase } from '@/lib/supabase'
+import { FIELD, FIELD_SHELL } from '@/components/ui/fieldStyles'
 
 export default function ResetPasswordPage() {
   const formRef = useRef<HTMLFormElement>(null)
@@ -171,7 +172,7 @@ export default function ResetPasswordPage() {
             defaultValue={accountEmail}
             readOnly
             required
-            className="mt-1 block w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-400 ring-1 ring-inset ring-zinc-700"
+            className={`mt-1 ${FIELD_SHELL} px-3 py-2.5 text-sm text-zinc-400 ring-zinc-700`}
           />
         </label>
         <label className="block">
@@ -183,7 +184,7 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             minLength={8}
             required
-            className="mt-1 block w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 focus:outline focus:outline-2 focus:outline-emerald-400"
+            className={'mt-1 ' + FIELD}
           />
         </label>
         <label className="block">
@@ -195,7 +196,7 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             minLength={8}
             required
-            className="mt-1 block w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 focus:outline focus:outline-2 focus:outline-emerald-400"
+            className={'mt-1 ' + FIELD}
           />
         </label>
         {error && (
@@ -206,7 +207,7 @@ export default function ResetPasswordPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+          className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50"
         >
           {submitting ? 'Saving…' : 'Update password'}
         </button>

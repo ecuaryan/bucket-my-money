@@ -51,6 +51,7 @@ import type { Database } from '@/types/database'
 import { useDemoTapHint } from '@/features/demo/useDemoTapHint'
 import { IS_DEMO } from '@/lib/demoMode'
 import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
+import { FIELD, PIN_FIELD } from '@/components/ui/fieldStyles'
 
 type LinkedAccount = Database['public']['Tables']['accounts']['Row']
 
@@ -73,8 +74,7 @@ const ROLE_OPTIONS = (['admin', 'member', 'child'] as const).map((role) => ({
   label: roleLabel(role),
 }))
 
-const fieldInputClassName =
-  'w-full rounded-lg border-0 bg-zinc-950 px-3 py-2 text-sm text-zinc-300 ring-1 ring-inset ring-zinc-700 focus:outline focus:outline-2 focus:outline-emerald-400'
+const fieldInputClassName = FIELD
 
 const sheetActionClassName =
   'rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800'
@@ -548,14 +548,14 @@ export default function MembersSection({
               type="button"
               onClick={() => setAddOpen(false)}
               disabled={creating}
-              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+              className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating || !newName.trim()}
-              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+              className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
             >
               {creating ? 'Adding…' : 'Add'}
             </button>
@@ -710,21 +710,21 @@ export default function MembersSection({
               aria-label={`4-digit PIN for ${pinTarget.name}`}
               value={pinValue}
               onChange={setPinValue}
-              className="mt-4 block w-full rounded-lg bg-zinc-950 px-3 py-3 text-center text-2xl tracking-[0.5em] text-zinc-300 ring-1 ring-zinc-700"
+              className={'mt-4 ' + PIN_FIELD}
             />
             <div className="mt-4 flex gap-2">
               <button
                 type="button"
                 onClick={closePinSheet}
                 disabled={savingPin}
-                className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
+                className={'flex-1 ' + SHEET_SECONDARY_BUTTON}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingPin || pinValue.length !== 4}
-                className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
+                className={'flex-1 ' + SHEET_PRIMARY_BUTTON}
               >
                 {savingPin ? 'Saving…' : 'Save PIN'}
               </button>

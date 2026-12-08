@@ -294,7 +294,7 @@ export default function BitcoinKidsSection({
                 type="button"
                 onClick={() => void handleDeleteConfirmed(confirmDelete)}
                 disabled={deleting}
-                className="flex-1 rounded-xl bg-red-500/90 py-3 text-sm font-semibold text-black transition hover:bg-red-400 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-red-500/90 py-2.5 text-sm font-semibold text-black transition hover:bg-red-400 disabled:opacity-50"
               >
                 {deleting ? 'Deleting…' : 'Delete entry'}
               </button>
@@ -302,7 +302,7 @@ export default function BitcoinKidsSection({
                 type="button"
                 onClick={() => setConfirmDelete(null)}
                 disabled={deleting}
-                className="flex-1 rounded-xl bg-zinc-800 py-3 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-700 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-zinc-800 py-2.5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-700 disabled:opacity-50"
               >
                 Cancel
               </button>
