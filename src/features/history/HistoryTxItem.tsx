@@ -38,6 +38,7 @@ import {
 import { HistoryEntityTransfer } from '@/features/history/HistoryEntityTransfer'
 import { historyBalanceSides } from '@/lib/historyBalanceSides'
 import { historyTransactionNoteDisplay } from '@/lib/historyTransactionNote'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 export type TxRow = HistoryDisplayRow
 
@@ -344,14 +345,14 @@ export function TxItem({
               type="button"
               onClick={closeNoteEditor}
               disabled={savingNote}
-              className="flex-1 rounded-lg border border-zinc-700 py-2 text-sm text-zinc-400"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingNote}
-              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {savingNote ? 'Saving…' : 'Save'}
             </button>

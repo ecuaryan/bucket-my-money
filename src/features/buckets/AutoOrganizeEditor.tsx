@@ -89,6 +89,7 @@ import { useHideAmounts } from '@/lib/HideAmountsProvider'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import { type Bucket, type BucketDraft, defaultCadenceForKind, scheduleForKind, cadenceFromInitial, bucketDraftsFromBuckets, snapshotFromState, buildSnapshot } from '@/features/buckets/autoOrganizeEditorState'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type Props = {
   open: boolean
@@ -946,7 +947,7 @@ export default function AutoOrganizeEditor({
               type="button"
               onClick={requestClose}
               disabled={submitting}
-              className="flex-1 rounded-lg border border-zinc-600 px-4 py-2 text-sm font-semibold text-zinc-200"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
@@ -954,7 +955,7 @@ export default function AutoOrganizeEditor({
               type="button"
               disabled={submitting}
               onClick={() => void onSubmit()}
-              className="flex-1 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {submitting ? 'Saving…' : AUTO_ORGANIZE_SAVE_LABEL}
             </button>

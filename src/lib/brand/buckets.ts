@@ -140,13 +140,13 @@ export const ONBOARDING_COACH_TITLE = 'Getting started'
 
 export const ONBOARDING_COACH_STEP_ADD_SOURCE = 'Add a money source'
 
-export const ONBOARDING_COACH_STEP_CREATE_BUCKET = 'Create a bucket'
+export const ONBOARDING_COACH_STEP_CREATE_BUCKET = 'Add a bucket'
 
 export const ONBOARDING_COACH_STEP_SET_ASIDE = 'Set money aside'
 
 export const ONBOARDING_COACH_ADD_SOURCE_ACTION = 'Add a money source'
 
-export const ONBOARDING_COACH_CREATE_BUCKET_ACTION = 'Create a bucket'
+export const ONBOARDING_COACH_CREATE_BUCKET_ACTION = 'Add a bucket'
 
 export const ONBOARDING_COACH_SET_ASIDE_ACTION = 'Set money aside'
 

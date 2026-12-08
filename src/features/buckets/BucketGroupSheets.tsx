@@ -14,6 +14,7 @@ import {
   BUCKET_GROUP_DELETE_CONFIRM,
 } from '@/lib/brand'
 import { BUCKET_GROUP_NAME_MAX_LENGTH } from '@/lib/bucketGroups'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type NameSheetProps = {
   mode: 'create' | 'rename'
@@ -88,14 +89,14 @@ export function BucketGroupNameSheet({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="flex-1 rounded-lg px-4 py-2 text-sm font-medium text-zinc-300 ring-1 ring-inset ring-zinc-700 transition hover:bg-zinc-800 disabled:opacity-50"
+            className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
           >
             {saving ? 'Saving…' : mode === 'create' ? 'Create group' : 'Save'}
           </button>

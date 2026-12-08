@@ -50,6 +50,7 @@ import { accountAssignmentChildId, isLinkedAccount } from '@/lib/accounts'
 import type { Database } from '@/types/database'
 import { useDemoTapHint } from '@/features/demo/useDemoTapHint'
 import { IS_DEMO } from '@/lib/demoMode'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type LinkedAccount = Database['public']['Tables']['accounts']['Row']
 
@@ -547,14 +548,14 @@ export default function MembersSection({
               type="button"
               onClick={() => setAddOpen(false)}
               disabled={creating}
-              className="flex-1 rounded-lg py-2.5 text-sm font-medium text-zinc-300 ring-1 ring-inset ring-zinc-700 transition hover:bg-zinc-800 disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating || !newName.trim()}
-              className="flex-1 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {creating ? 'Adding…' : 'Add'}
             </button>
@@ -716,14 +717,14 @@ export default function MembersSection({
                 type="button"
                 onClick={closePinSheet}
                 disabled={savingPin}
-                className="flex-1 rounded-lg border border-zinc-700 py-2 text-sm text-zinc-400"
+                className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingPin || pinValue.length !== 4}
-                className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
               >
                 {savingPin ? 'Saving…' : 'Save PIN'}
               </button>

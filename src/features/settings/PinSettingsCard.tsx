@@ -6,6 +6,7 @@ import { SheetHeader } from '@/components/ui/SheetHeader'
 import { clearOwnPin, setOwnPin } from '@/lib/memberAuth'
 import { toast } from '@/lib/toast'
 import KeypadIcon from '@/components/ui/KeypadIcon'
+import { SHEET_PRIMARY_BUTTON, SHEET_SECONDARY_BUTTON } from '@/components/ui/buttonStyles'
 
 /**
  * Self-service PIN management for the signed-in member (any role). Non-admins
@@ -154,14 +155,14 @@ export default function PinSettingsCard() {
               type="button"
               onClick={closeSheet}
               disabled={saving}
-              className="flex-1 rounded-lg border border-zinc-700 py-2 text-sm text-zinc-400 disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || pin.length !== 4}
-              className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black disabled:opacity-50"
+              className={'flex-1 rounded-lg ' + SHEET_PRIMARY_BUTTON}
             >
               {saving ? 'Saving…' : 'Save PIN'}
             </button>

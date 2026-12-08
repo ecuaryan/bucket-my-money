@@ -7,6 +7,9 @@ import {
   setMemberPin,
 } from '../db/fixtures'
 
+/** The unlock button's name: Apple wording on Apple user agents, generic elsewhere. */
+const BIOMETRIC_UNLOCK_BUTTON = /^Unlock with (Face ID or Touch ID|fingerprint or face)$/
+
 /** Sign in via the family roster. Handles a fresh device (needs the join code) */
 /** and an already-bound one (roster shows straight away). */
 async function signInWithPin(
@@ -105,7 +108,7 @@ test.describe('Self-service PIN', () => {
     const pinButton = page.getByRole('button', { name: 'PIN', exact: true })
     await expect(pinButton).toBeVisible()
     await expect(
-      page.getByRole('button', { name: 'Unlock with Face ID or Touch ID' }),
+      page.getByRole('button', { name: BIOMETRIC_UNLOCK_BUTTON }),
     ).toHaveCount(0)
 
     await pinButton.click()

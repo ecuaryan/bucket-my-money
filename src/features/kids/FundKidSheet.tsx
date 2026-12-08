@@ -18,6 +18,7 @@ import {
 import { giveMoney } from '@/lib/give'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
+import { SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
 type FundKidSheetProps = {
   kidId: string
@@ -190,7 +191,7 @@ export default function FundKidSheet({
             availableHint,
             overdraftMessage,
           )}
-          className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:opacity-50"
+          className={'w-full rounded-xl ' + SHEET_PRIMARY_BUTTON}
         >
           {submitting ? KIDS_GIVE_SUBMITTING : KIDS_GIVE_SUBMIT}
         </button>

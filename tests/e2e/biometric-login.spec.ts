@@ -8,6 +8,9 @@ import {
   setMemberPin,
 } from '../db/fixtures'
 
+/** The unlock button's name: Apple wording on Apple user agents, generic elsewhere. */
+const BIOMETRIC_UNLOCK_BUTTON = /^Unlock with (Face ID or Touch ID|fingerprint or face)$/
+
 // Biometric (WebAuthn passkey) login. We drive a CDP virtual authenticator so
 // there is no real Touch ID prompt: `transport: 'internal'` makes the app see a
 // platform authenticator, and `isUserVerified: true` auto-passes verification.
@@ -55,7 +58,7 @@ test.describe('Biometric login', () => {
     // No passkey yet → the email page must not show the fingerprint unlock.
     await page.goto('/login')
     await expect(
-      page.getByRole('button', { name: 'Unlock with Face ID or Touch ID' }),
+      page.getByRole('button', { name: BIOMETRIC_UNLOCK_BUTTON }),
     ).toHaveCount(0)
 
     // Enroll on this device from Settings.
@@ -74,7 +77,7 @@ test.describe('Biometric login', () => {
 
     // The fingerprint now appears on the email/password page; tapping it signs in.
     const unlock = page.getByRole('button', {
-      name: 'Unlock with Face ID or Touch ID',
+      name: BIOMETRIC_UNLOCK_BUTTON,
     })
     await expect(unlock).toBeVisible()
     await unlock.click()
@@ -155,7 +158,7 @@ test.describe('Biometric login', () => {
       )
       .toBeNull()
     await expect(
-      page.getByRole('button', { name: 'Unlock with Face ID or Touch ID' }),
+      page.getByRole('button', { name: BIOMETRIC_UNLOCK_BUTTON }),
     ).toHaveCount(0)
   })
 
@@ -204,7 +207,7 @@ test.describe('Biometric login', () => {
     await page.goto('/login/family')
 
     const unlock = page.getByRole('button', {
-      name: 'Unlock with Face ID or Touch ID',
+      name: BIOMETRIC_UNLOCK_BUTTON,
     })
     await expect(unlock).toBeVisible()
     await unlock.click()
@@ -249,7 +252,7 @@ test.describe('Biometric login', () => {
 
     // She auto-lands on her unlock screen: fingerprint shown, no PIN field.
     const unlock = page.getByRole('button', {
-      name: 'Unlock with Face ID or Touch ID',
+      name: BIOMETRIC_UNLOCK_BUTTON,
     })
     await expect(unlock).toBeVisible()
     await expect(page.getByLabel('4-digit PIN')).toHaveCount(0)

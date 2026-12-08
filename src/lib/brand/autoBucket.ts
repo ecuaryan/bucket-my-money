@@ -192,7 +192,7 @@ export const AUTO_ORGANIZE_SAVE_LABEL = 'Save'
 export const AUTO_ORGANIZE_SAVED_TOAST = 'Saved.'
 
 export const AUTO_ORGANIZE_ADD_REQUIRES_BUCKETS_HINT =
-  'Create a shared bucket first.'
+  'Add a shared bucket first.'
 
 export const AUTO_ORGANIZE_FREQUENCY_MANUAL_LABEL = 'Manual only'
 
