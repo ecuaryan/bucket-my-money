@@ -12,6 +12,8 @@ type Props = {
   confirmLabel: string
   busyLabel?: string
   busy?: boolean
+  /** Keeps the action disabled (e.g. until a typed confirmation matches). */
+  confirmDisabled?: boolean
   error?: string | null
   /** `danger` (red) removes something; `caution` (amber) changes access or links. */
   tone?: 'danger' | 'caution'
@@ -38,6 +40,7 @@ export function ConfirmSheet({
   confirmLabel,
   busyLabel,
   busy = false,
+  confirmDisabled = false,
   error,
   tone = 'danger',
   cancelLabel = 'Cancel',
@@ -71,7 +74,7 @@ export function ConfirmSheet({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={busy}
+          disabled={busy || confirmDisabled}
           aria-label={confirmAriaLabel}
           className={
             'flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition disabled:opacity-50 ' +

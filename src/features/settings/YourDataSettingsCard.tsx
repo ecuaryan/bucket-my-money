@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
 import DataIcon from '@/components/ui/DataIcon'
+import { FieldLabel } from '@/components/ui/FieldLabel'
+import { FIELD } from '@/components/ui/fieldStyles'
 import { useAuth } from '@/lib/auth'
 import { clearLocalAuthSession } from '@/lib/authStorage'
 import {
@@ -9,6 +11,8 @@ import {
   DELETE_HOUSEHOLD_CONFIRM_BODY,
   DELETE_HOUSEHOLD_CONFIRM_TITLE,
   DELETE_HOUSEHOLD_LABEL,
+  DELETE_HOUSEHOLD_TYPE_LABEL,
+  DELETE_HOUSEHOLD_TYPE_WORD,
   LEAVE_HOUSEHOLD_BUSY,
   LEAVE_HOUSEHOLD_CONFIRM,
   LEAVE_HOUSEHOLD_CONFIRM_BODY,
@@ -30,6 +34,7 @@ import {
   forgetMemberOnDevice,
   leaveHousehold,
   signedInRecently,
+  typedConfirmMatches,
 } from '@/lib/householdData'
 import { takeOrphanMemberNotice } from '@/lib/pinAuth'
 import { clearSignedInState } from '@/lib/signedInState'
@@ -53,11 +58,14 @@ export default function YourDataSettingsCard() {
   const [sheet, setSheet] = useState<SheetState>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [typed, setTyped] = useState('')
 
   if (auth.status !== 'signedIn' || !auth.member) return null
   const { member, session } = auth
   if (member.role !== 'admin' && member.role !== 'member') return null
   const isOwner = member.is_account_owner
+  // Deleting the whole household needs the word typed; leaving (rejoinable) doesn't.
+  const typedOk = !isOwner || typedConfirmMatches(typed, DELETE_HOUSEHOLD_TYPE_WORD)
 
   async function onDownload() {
     setDownloading(true)
@@ -73,10 +81,12 @@ export default function YourDataSettingsCard() {
 
   function openDelete() {
     setError(null)
+    setTyped('')
     setSheet(signedInRecently(session.access_token, Date.now()) ? 'confirm' : 'reauth')
   }
 
   async function onConfirmDelete() {
+    if (!typedOk) return
     setBusy(true)
     setError(null)
     try {
@@ -115,6 +125,7 @@ export default function YourDataSettingsCard() {
   function closeSheet() {
     setSheet(null)
     setError(null)
+    setTyped('')
   }
 
   return (
@@ -130,7 +141,7 @@ export default function YourDataSettingsCard() {
         type="button"
         onClick={() => void onDownload()}
         disabled={downloading}
-        className="mt-3 w-full rounded-xl bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] disabled:opacity-60"
+        className="mt-3 w-full rounded-lg bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] disabled:opacity-60"
       >
         {downloading ? YOUR_DATA_DOWNLOADING : YOUR_DATA_DOWNLOAD}
       </button>
@@ -152,10 +163,33 @@ export default function YourDataSettingsCard() {
         confirmLabel={isOwner ? DELETE_HOUSEHOLD_CONFIRM : LEAVE_HOUSEHOLD_CONFIRM}
         busyLabel={isOwner ? DELETE_HOUSEHOLD_BUSY : LEAVE_HOUSEHOLD_BUSY}
         busy={busy}
+        confirmDisabled={!typedOk}
         error={error}
         onConfirm={() => void onConfirmDelete()}
         onClose={closeSheet}
-      />
+      >
+        {isOwner ? (
+          <label className="block">
+            <FieldLabel>{DELETE_HOUSEHOLD_TYPE_LABEL}</FieldLabel>
+            <input
+              type="text"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              // Enter / "Done" only closes the keyboard; deleting takes a tap on Delete.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault()
+              }}
+              disabled={busy}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              enterKeyHint="done"
+              className={FIELD}
+            />
+          </label>
+        ) : null}
+      </ConfirmSheet>
       <ConfirmSheet
         open={sheet === 'reauth'}
         title={REAUTH_TITLE}

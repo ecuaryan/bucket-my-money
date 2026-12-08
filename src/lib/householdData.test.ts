@@ -10,6 +10,7 @@ import {
   RECENT_SIGN_IN_MS,
   signedInAtMs,
   signedInRecently,
+  typedConfirmMatches,
 } from '@/lib/householdData'
 
 function token(claims: unknown): string {
@@ -68,5 +69,19 @@ describe('deleteHousehold / leaveHousehold', () => {
     const refused = { code: '42501', message: 'Only the account owner can delete the household' }
     rpc.mockResolvedValueOnce({ error: refused })
     await expect(deleteHousehold()).rejects.toBe(refused)
+  })
+})
+
+describe('typedConfirmMatches', () => {
+  it('accepts the word in any case with stray spaces', () => {
+    expect(typedConfirmMatches('DELETE', 'DELETE')).toBe(true)
+    expect(typedConfirmMatches(' delete ', 'DELETE')).toBe(true)
+    expect(typedConfirmMatches('Delete', 'DELETE')).toBe(true)
+  })
+
+  it('rejects anything else', () => {
+    expect(typedConfirmMatches('', 'DELETE')).toBe(false)
+    expect(typedConfirmMatches('DELET', 'DELETE')).toBe(false)
+    expect(typedConfirmMatches('DELETE IT', 'DELETE')).toBe(false)
   })
 })

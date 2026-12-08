@@ -31,6 +31,10 @@ the export (and to the test's secret-free check).
 
 ## Delete household
 
+In the app the owner must type **DELETE** (any case) before the red button
+unlocks, so two stray taps can't delete a household. Leave household keeps
+the plain confirm: a leaver can rejoin with a join code.
+
 `delete_household()`: account owner of a real (non-demo) household only. It
 calls `_delete_families()`, which deletes the household (bank credentials in
 `simplefin_connections`, `plaid_items` and `teller_enrollments` cascade with
