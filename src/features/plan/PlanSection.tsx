@@ -689,7 +689,7 @@ export default function PlanSection({
 
   return (
     <section ref={sectionRef} aria-label={PLAN_TAB_LABEL}>
-      {lines.length === 0 ? (
+      {lines.length === 0 && !isAdmin ? null : lines.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl bg-zinc-950 px-6 py-12 text-center ring-1 ring-zinc-800">
           <p className="text-base text-zinc-300">{PLAN_EMPTY_BODY}</p>
           {isAdmin ? (

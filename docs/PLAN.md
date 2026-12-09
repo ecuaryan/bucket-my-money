@@ -57,7 +57,7 @@ No approval flow is needed, but **live sync between phones is essential**.
 | Role   | Plan tab | Edit |
 | ------ | -------- | ---- |
 | Admin  | Always   | Yes  |
-| Shared | Once the plan has at least one line (like Auto-bucket, which appears once a rule exists) | No: view only, on purpose, to avoid accidental changes |
+| Shared | Once the plan has at least one line (like Auto-bucket, which appears once a rule exists), or right away with the `gift_budgets` flag; an empty plan then shows only gift budgets | No: view only, on purpose, to avoid accidental changes (gift budgets excepted, see [GIFT_BUDGETS.md](./GIFT_BUDGETS.md)) |
 | Child  | Never    | No. Blocked in RLS, since the plan shows household income |
 
 Kids don't need a Plan. Their buckets plus their own Auto-bucket rules already

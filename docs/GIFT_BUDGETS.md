@@ -40,7 +40,7 @@ to the bucket the money is saved in.
 | Role   | Sees | Edits |
 | ------ | ---- | ----- |
 | Admin  | Yes  | Yes   |
-| Shared | Yes  | Yes: it's operational, like moving money, and the shopper may be the shared adult |
+| Shared | Yes: the flag gives them the Plan tab even before the plan has a line | Yes: it's operational, like moving money, and the shopper may be the shared adult |
 | Child  | Never: blocked in RLS. The whole point is that the kids don't know |
 
 Plan's **Lock editing** doesn't apply: like the plan's Notes, it guards the

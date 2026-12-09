@@ -281,7 +281,7 @@ export default function BucketsPage() {
   const showBitcoinTab =
     bitcoinEnabled && isChild && bitcoinTabAvailable === true
   const isSharedMember = member?.role === 'member'
-  const showPlanTab = shouldShowPlanTab(member?.role, planHasLines)
+  const showPlanTab = shouldShowPlanTab(member?.role, planHasLines, giftBudgetsEnabled)
   const showBucketsPageTabs =
     showPlanTab || showAutoOrganizeTab || showAccountTab || showBitcoinTab
   const bucketsTabOptions = bucketsPageTabOptions({
@@ -588,8 +588,10 @@ export default function BucketsPage() {
     // accounts to resolve lets a deep link (e.g. from the Kids page) land on
     // the Bank tab instead of bouncing to Buckets.
     const tabUnavailable =
-      // Plan is never for children; a shared member waits for the probe.
-      (urlTab === 'plan' && (isChild || (isSharedMember && planHasLines === false))) ||
+      // Plan is never for children; a shared member waits for the probe
+      // (gift budgets give them the tab on their own).
+      (urlTab === 'plan' &&
+        (isChild || (isSharedMember && planHasLines === false && !giftBudgetsEnabled))) ||
       (urlTab === 'auto-bucket' && !showAutoOrganizeTab) ||
       (urlTab === 'bank' && accounts !== null && !showAccountTab) ||
       // Only strip ?tab=bitcoin after the availability probe resolves — while
@@ -605,6 +607,7 @@ export default function BucketsPage() {
     accounts,
     autoOrganizeTabAvailable,
     bitcoinTabAvailable,
+    giftBudgetsEnabled,
     isAutoOrganizeAuthor,
     isChild,
     isSharedMember,

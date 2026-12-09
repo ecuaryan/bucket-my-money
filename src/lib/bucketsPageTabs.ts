@@ -87,14 +87,16 @@ export function shouldShowAutoOrganizeTab(
 
 /**
  * Plan shows the household's income, so children never get it. Admins always
- * do (incl. the empty state); a view-only shared member only once a plan exists.
+ * do (incl. the empty state); a view-only shared member once a plan exists,
+ * or right away when the household has gift budgets, which they edit.
  */
 export function shouldShowPlanTab(
   role: string | null | undefined,
   planHasLines: boolean | null,
+  giftBudgets = false,
 ): boolean {
   if (role === 'admin') return true
-  return role === 'member' && planHasLines === true
+  return role === 'member' && (planHasLines === true || giftBudgets)
 }
 
 export function isAutoOrganizeTabAvailabilityPending(
