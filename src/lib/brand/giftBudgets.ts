@@ -12,6 +12,8 @@ export const GIFT_BUDGET_LOADING_ARIA_LABEL = 'Loading gift budgets'
 export const GIFT_BUDGET_LOAD_ERROR = 'Couldn’t refresh gift budgets.'
 export const GIFT_BUDGET_LOAD_ERROR_TITLE = 'Couldn’t load gift budgets'
 export const GIFT_BUDGET_EDIT_LABEL = 'Edit'
+/** A linked bucket's options menu: opens its gift budget on the Plan tab. */
+export const GIFT_LIST_MENU_LABEL = 'Gift list'
 /** Screen readers: which Edit this is (a budget or a person). */
 export function giftEditAria(name: string): string {
   return `Edit ${name}`

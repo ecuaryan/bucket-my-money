@@ -123,6 +123,10 @@ interface Props {
   giftBudgetsEnabled?: boolean
   /** Open the move sheet as a cover from this bucket, amount filled in (Gift budgets). */
   onCoverFromBucket?: (bucketId: string, amountCents: bigint) => void
+  /** Show the gift budget on this bucket (a bucket's Gift list); a new nonce asks again. */
+  giftFocus?: { bucketId: string; nonce: number } | null
+  /** The buckets gift budgets use, whenever they load. */
+  onGiftBucketsChange?: (bucketIds: string[]) => void
 }
 
 
@@ -139,6 +143,8 @@ export default function PlanSection({
   giftBudgetsEnabled = false,
   bucketsReady = true,
   onCoverFromBucket,
+  giftFocus = null,
+  onGiftBucketsChange,
 }: Props) {
   const { formatMoney } = useHideAmounts()
   const masked = formatMoney(0) === HIDDEN_MONEY_LABEL
@@ -690,6 +696,10 @@ export default function PlanSection({
         bucketsReady={bucketsReady}
         // A shared adult with an empty plan sees nothing above them.
         flush={lines !== null && lines.length === 0 && !isAdmin}
+        // The plan above has its final height: a scroll to a budget lands.
+        settled={lines !== null || loadError !== null}
+        focusRequest={giftFocus}
+        onBucketsInUse={onGiftBucketsChange}
         onCoverFromBucket={onCoverFromBucket}
       />
     ) : null

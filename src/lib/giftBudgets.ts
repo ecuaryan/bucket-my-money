@@ -74,6 +74,13 @@ async function readAll<T>(page: (from: number, to: number) => Page<T>): Promise<
 
 const READ_PAGE_ROWS = 1000
 
+/** The buckets the household's gift budgets use, each once (the Gift list shortcut). */
+export async function fetchGiftBudgetBucketIds(): Promise<string[]> {
+  const { data, error } = await supabase.from('gift_budgets').select('bucket_id').not('bucket_id', 'is', null)
+  throwOn(error)
+  return [...new Set((data ?? []).map((r) => r.bucket_id).filter((id): id is string => id !== null))]
+}
+
 /** Every gift budget the household has, people and gifts in their saved order. */
 export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
   // Ordered by id so the pages never overlap or skip a row.
@@ -346,18 +353,24 @@ export async function deleteGiftItem(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Which people rows are open: per person, per device (like the plan's View).
+// Which people rows are open, and which budget cards are folded: per row, per
+// device (like the plan's View).
 // ---------------------------------------------------------------------------
 
 const OPEN_STORAGE_PREFIX = 'bucketmymoney_gift_open:'
+const FOLDED_STORAGE_PREFIX = 'bucketmymoney_gift_folded:'
 
 export function giftOpenStorageKey(memberId: string): string {
   return `${OPEN_STORAGE_PREFIX}${memberId}`
 }
 
-export function readOpenPeople(memberId: string): Set<string> {
+export function giftFoldedStorageKey(memberId: string): string {
+  return `${FOLDED_STORAGE_PREFIX}${memberId}`
+}
+
+function readIdSet(key: string): Set<string> {
   try {
-    const raw = localStorage.getItem(giftOpenStorageKey(memberId))
+    const raw = localStorage.getItem(key)
     const parsed: unknown = raw ? JSON.parse(raw) : []
     return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [])
   } catch {
@@ -365,10 +378,26 @@ export function readOpenPeople(memberId: string): Set<string> {
   }
 }
 
-export function writeOpenPeople(memberId: string, open: ReadonlySet<string>): void {
+function writeIdSet(key: string, ids: ReadonlySet<string>): void {
   try {
-    localStorage.setItem(giftOpenStorageKey(memberId), JSON.stringify([...open]))
+    localStorage.setItem(key, JSON.stringify([...ids]))
   } catch {
-    // private mode: open rows simply aren't remembered
+    // private mode: simply not remembered
   }
+}
+
+export function readOpenPeople(memberId: string): Set<string> {
+  return readIdSet(giftOpenStorageKey(memberId))
+}
+
+export function writeOpenPeople(memberId: string, open: ReadonlySet<string>): void {
+  writeIdSet(giftOpenStorageKey(memberId), open)
+}
+
+export function readFoldedBudgets(memberId: string): Set<string> {
+  return readIdSet(giftFoldedStorageKey(memberId))
+}
+
+export function writeFoldedBudgets(memberId: string, folded: ReadonlySet<string>): void {
+  writeIdSet(giftFoldedStorageKey(memberId), folded)
 }

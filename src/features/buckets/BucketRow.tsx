@@ -70,6 +70,9 @@ type RowProps = {
   onMoveUp: (id: string) => void
   onMoveDown: (id: string) => void
   onDelete: (bucket: Bucket) => void
+  /** Buckets a gift budget uses: their menu offers Gift list. */
+  giftListBucketIds?: ReadonlySet<string>
+  onOpenGiftList?: (bucketId: string) => void
 }
 
 export function SortableBucketRow(props: RowProps) {
@@ -165,9 +168,13 @@ export function BucketRowContent({
   onMoveDown,
   onDelete,
   onRemoveFromGroup,
+  giftListBucketIds,
+  onOpenGiftList,
   rowHandlers,
   rowTouchLocked = false,
 }: BucketRowContentProps) {
+  const openGiftList =
+    onOpenGiftList && giftListBucketIds?.has(bucket.id) ? () => onOpenGiftList(bucket.id) : undefined
   if (renaming) {
     return (
       <>
@@ -207,6 +214,7 @@ export function BucketRowContent({
           onMoveDown={() => onMoveDown(bucket.id)}
           onDelete={() => onDelete(bucket)}
           onRemoveFromGroup={onRemoveFromGroup}
+          onOpenGiftList={openGiftList}
         />
       </>
     )
@@ -290,6 +298,7 @@ export function BucketRowContent({
         onMoveDown={() => onMoveDown(bucket.id)}
         onDelete={() => onDelete(bucket)}
         onRemoveFromGroup={onRemoveFromGroup}
+        onOpenGiftList={openGiftList}
       />
     </>
   )

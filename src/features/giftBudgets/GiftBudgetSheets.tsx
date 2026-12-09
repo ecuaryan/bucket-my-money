@@ -357,8 +357,6 @@ export function GiftPersonSheet({
   const [budgetText, setBudgetText] = useState(initialBudget)
   const submit = useSubmit()
   const remove = useConfirm()
-  // A Move button that just reached the end turns off; keep keyboard focus in
-  // the sheet by moving it to the other one (like the plan's line sheet).
   const budget = moneyValue(budgetText)
   const canSave = name.trim().length > 0 && budget !== undefined && !submit.saving
   const edited = name !== (person?.name ?? '') || budgetText !== initialBudget

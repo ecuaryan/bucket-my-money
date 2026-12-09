@@ -53,10 +53,19 @@ flag. Each gift budget is its own card titled with its name ("Christmas 2026").
 With none yet: one card, **Gift budgets**, with **Add gift budget**. Below the
 last card, **Add gift budget** adds another (birthdays, a second holiday).
 
+**Gift list** in a bucket's options menu (Buckets tab) is the way in from the
+money: it shows only on a bucket a gift budget uses, for adults, and opens the
+Plan tab at that budget (unfolded, scrolled to, glowing). If two budgets share
+the bucket, it opens the first. The menu learns which buckets are linked each
+time the Buckets tab shows, and from the Plan tab's budgets while they're open.
+
 ## A gift budget card
 
 1. **Header:** the name and **Edit** (name, bucket, sales tax, Start over,
-   Delete).
+   Delete). Tapping the name folds the card to one line (name, *gifts /
+   budget*, Left) for the months it isn't in use; tap again to open it. Each
+   device remembers, per budget; cards start open. Folding clears the card's
+   status filter.
 2. **Totals:** **Budget · Gifts · Left** for everyone. Left is red with a minus
    sign when over.
 3. **Bucket** (when one is picked): its balance, and **Unbucket $X**

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { APP_POPOVER_Z_INDEX } from '@/components/layout/navLayout'
-import { FLOAT_LABEL_LOWER } from '@/lib/brand'
+import { FLOAT_LABEL_LOWER, GIFT_LIST_MENU_LABEL } from '@/lib/brand'
 
 type Props = {
   isFirst: boolean
@@ -16,6 +16,8 @@ type Props = {
   onDelete: () => void
   /** Only for buckets inside a group. */
   onRemoveFromGroup?: () => void
+  /** Only for a bucket a gift budget uses: opens it on the Plan tab. */
+  onOpenGiftList?: () => void
 }
 
 /**
@@ -35,6 +37,7 @@ export default function BucketActionsMenu({
   onMoveDown,
   onDelete,
   onRemoveFromGroup,
+  onOpenGiftList,
 }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
@@ -101,6 +104,9 @@ export default function BucketActionsMenu({
             (isLast ? 'bottom-full mb-1' : 'top-full mt-1')
           }
         >
+          {onOpenGiftList && (
+            <MenuItem onClick={fire(onOpenGiftList)}>{GIFT_LIST_MENU_LABEL}</MenuItem>
+          )}
           <MenuItem onClick={fire(onViewHistory)}>View history</MenuItem>
           <MenuItem onClick={fire(onNotes)}>Notes</MenuItem>
           {canManageStructure && (
