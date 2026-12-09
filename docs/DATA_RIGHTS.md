@@ -19,7 +19,7 @@ Everything lives in migration 128 as plain SQL, like `end_demo` (migration
 `export_household_data()` returns one JSON document (`format:
 "bucket-my-money-export"`, `version: 1`): household, members, money sources,
 buckets, history, Auto-bucket rules with their lines, the Plan with its
-lines, and Bitcoin entries. It is `SECURITY INVOKER`, so RLS scopes every row
+lines, Bitcoin entries, and gift budgets with their people and gifts. It is `SECURITY INVOKER`, so RLS scopes every row
 exactly as the app's own reads do (history comes from `transactions_client`),
 and each query also filters on `auth_family_id()`. It never includes PIN
 hashes, join codes, auth user ids, bank credentials or provider ids. Kids are

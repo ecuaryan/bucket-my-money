@@ -77,8 +77,8 @@ const PAID_BY_CHOICES: readonly { value: PlanPaidBy | null; label: string }[] = 
   { value: 'by_hand', label: PLAN_PAID_BY_LABELS.by_hand },
 ]
 
-/** A single-choice row of pill buttons (Per, Paid by). */
-function ChoiceChips<T>({
+/** A single-choice row of pill buttons (Per, Paid by, a gift's Status). */
+export function ChoiceChips<T>({
   label,
   choices,
   value,

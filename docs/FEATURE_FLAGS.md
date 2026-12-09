@@ -11,6 +11,8 @@ Bitcoin tracking feature — see [BITCOIN.md](BITCOIN.md). The `plaid` flag
 UI via `useFeatureFlag('plaid')` AND re-checked server-side by every Plaid
 Edge Function (`_shared/plaidFlag.ts`), because the flag protects the team's
 10 lifetime Plaid Items — see [BANK_PROVIDERS.md](BANK_PROVIDERS.md).
+The `gift_budgets` flag (default **off**) gates Gift budgets under the Plan
+tab's Notes — UI only, like `bitcoin` — see [GIFT_BUDGETS.md](GIFT_BUDGETS.md).
 
 **Related:** [CONTEXT.md](../CONTEXT.md), the `teller_events` read-only pattern,
 `src/hooks/GiveRecipientsProvider.tsx` (the provider it mirrors).

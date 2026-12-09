@@ -234,6 +234,8 @@ export default function BucketsPage() {
   const [movePreferredIntent, setMovePreferredIntent] = useState<
     MoveMoneyIntent | undefined
   >(undefined)
+  // Gift budgets' "Move $X to Unbucketed" opens the move sheet with X filled in.
+  const [moveInitialAmount, setMoveInitialAmount] = useState<number | undefined>(undefined)
   const createBucketInputRef = useRef<HTMLInputElement | null>(null)
   const [prevCoachMemberId, setPrevCoachMemberId] = useState<string | null>(
     null,
@@ -275,6 +277,7 @@ export default function BucketsPage() {
   const bitcoinEnabled = useFeatureFlag('bitcoin')
   // Plaid joins the global balance refresh only for flagged households.
   const plaidEnabled = useFeatureFlag('plaid')
+  const giftBudgetsEnabled = useFeatureFlag('gift_budgets')
   const showBitcoinTab =
     bitcoinEnabled && isChild && bitcoinTabAvailable === true
   const isSharedMember = member?.role === 'member'
@@ -1437,6 +1440,12 @@ export default function BucketsPage() {
             onBucketsChanged={() => void loadData()}
             onOpenAutoBucket={() => onBucketsPageTabChange('auto-bucket')}
             onLinkChanged={() => setAutoOrganizeRefreshToken((n) => n + 1)}
+            giftBudgetsEnabled={giftBudgetsEnabled}
+            onCoverFromBucket={(bucketId, amountCents) => {
+              setMovePreferredIntent('cover')
+              setMoveInitialAmount(Number(amountCents) / 100)
+              setMoveBucketId(bucketId)
+            }}
           />
         </div>
       ) : null}
@@ -1513,9 +1522,11 @@ export default function BucketsPage() {
         bucketsCanGoNegative={!isChild}
         initialBucketId={moveBucketId ?? ''}
         preferredIntent={movePreferredIntent}
+        initialAmount={moveInitialAmount}
         onClose={() => {
           setMoveBucketId(null)
           setMovePreferredIntent(undefined)
+          setMoveInitialAmount(undefined)
         }}
         onMoved={async () => {
           setSyncing(true)

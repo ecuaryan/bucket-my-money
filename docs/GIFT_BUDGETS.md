@@ -1,0 +1,150 @@
+# Gift budgets — product & implementation spec
+
+**Status:** Built (migration `130`), behind the `gift_budgets` feature flag
+(default **off**; see [FEATURE_FLAGS.md](./FEATURE_FLAGS.md)).
+
+**One vocabulary:** customers see **Gift budget**; Postgres, TypeScript and
+tests use **`gift_budget_*`**.
+
+**Related:** [PLAN.md](./PLAN.md) (it lives on the Plan tab),
+[CONTEXT.md](../CONTEXT.md), [BRAND.md](./BRAND.md).
+
+---
+
+## Why
+
+Households that budget for gift-giving (Christmas, birthdays, any holiday) keep
+a spreadsheet: one column per person, a budget for each, the gifts bought with
+their prices, and a running "Remaining". This replaces that sheet, and ties it
+to the bucket the money is saved in.
+
+### The spreadsheet this replaces (the behavior to preserve)
+
+- **One column per person or group**, with a budget ("Available") each. Groups
+  count too: "Brenda/Lonnie", "White Elephant/Random Crap".
+- **Gift rows:** what, a **tag #**, and the price. The tag # is written on the
+  wrapped present, so the parents can tell what's inside without the kids
+  knowing.
+- **Prices include sales tax**, typed as `=6.99*1.06`. Almost every row does it.
+- **Status by color:** ordered and waiting to arrive, needs to be returned,
+  wrapped (no color + a tag #). An unpriced row ("Bitcoin") is an idea.
+- **Total, Available and Remaining** per person (Remaining green when there's
+  money left, red when over), and the same three for everyone.
+- **"Transfer from Christmas Fund to Expenses":** the money was saved in a
+  bucket; once gifts are bought, that much moves out of it to cover the
+  spending.
+- **Starts over each year** with the same people and roughly the same budgets.
+
+## Who
+
+| Role   | Sees | Edits |
+| ------ | ---- | ----- |
+| Admin  | Yes  | Yes   |
+| Shared | Yes  | Yes: it's operational, like moving money, and the shopper may be the shared adult |
+| Child  | Never: blocked in RLS. The whole point is that the kids don't know |
+
+Plan's **Lock editing** doesn't apply: like the plan's Notes, it guards the
+plan's numbers, not this list.
+
+## Where
+
+The **Plan** tab, under **Notes**, only for a household with the `gift_budgets`
+flag. Each gift budget is its own card titled with its name ("Christmas 2026").
+With none yet: one card, **Gift budgets**, with **Add gift budget**. Below the
+last card, **Add gift budget** adds another (birthdays, a second holiday).
+
+## A gift budget card
+
+1. **Header:** the name and **Edit** (name, bucket, sales tax, Start over,
+   Delete).
+2. **Totals:** **Budget · Gifts · Left** for everyone. Left is red with a minus
+   sign when over.
+3. **Bucket** (when one is picked): its balance, and **Unbucket $X**
+   when gifts already paid for can come out of it (below). If the bucket holds
+   less than what's still to be spent, it says how much it's short instead.
+4. **Status filter:** chips with counts (To buy 3 · Ordered 5 · Return 1 …),
+   only for statuses in use. One tap shows only those gifts, everyone opened;
+   tap again for all.
+5. **People:** one row each, collapsed by default: name, then *gifts / budget*
+   and Left. Tap to open it: its gifts, then **Add gift**. A person's **Edit**
+   (in the open row) changes name and budget, moves them up or down, or
+   deletes them. **Add person** ends the list. Which rows are open is
+   remembered per person, per device.
+
+### Gifts
+
+- **Fields:** Name (1–80), **Tag #** (optional, up to 8 characters), **Price**
+  (optional; blank = not priced yet), **Status**, and **Add sales tax**
+  (shown when the budget has a rate; on by default).
+- **Status:** **To buy · Ordered · Bought · Wrapped · Return**, default
+  **Bought** (most rows are added after buying). Shown as a small labeled chip
+  (text, never color alone): To buy (zinc), Ordered (amber), Bought (sky),
+  Wrapped (emerald), Return (red).
+- A row reads: tag box (`5`), name, status chip, price with tax.
+- Tap a gift to edit it; **Delete gift** is in its sheet (no confirm: it's one
+  row, re-addable).
+
+### Math
+
+All integer cents, BigInt in TypeScript (`src/lib/giftBudgetMath.ts`, pure).
+
+- **Sales tax** is a percent with up to 3 decimals (6, 8.875), stored as
+  `numeric(5,3)` and turned into thousandths of a percent. A gift's cost is
+  `price + round_half_up(price × rate)`, per gift (a receipt's rounding).
+- **Gifts** (per person and in total) = the cost of every priced gift, any
+  status. **Left** = Budget − Gifts. This is the sheet's Total / Remaining.
+- **Paid** = the cost of gifts that are Ordered, Bought, Wrapped or Return
+  (money out the door; a return counts until it's refunded and deleted).
+- **Still to spend** for one person = the larger of their unspent budget
+  (Budget − Paid) and the cost of their To buy gifts, never below $0. The
+  card's is the sum over people (one person's leftover can't pay for another's
+  overspend).
+- **Ready to move** = bucket balance − still to spend. That's money for gifts
+  already paid for (or extra in the bucket), so it can cover the spending:
+  **Unbucket $X** opens the normal move sheet as a cover (bucket →
+  Unbucketed) with the amount filled in, so it can be changed and confirms
+  like any move. No running "already moved" total is stored: after the move,
+  the bucket drops by exactly that much and the button goes away. Negative =
+  the bucket is **short**.
+
+## Year to year
+
+**Start over** (in Edit, with a confirm) deletes every gift and keeps the
+people and their budgets. Rename the budget for the new year.
+
+## Sync
+
+Both phones update live: the Plan tab's realtime channel also watches the
+three tables, and a change from the other phone makes that row glow like a
+plan line. Last write wins per row.
+
+## Schema (migration `130`)
+
+Every table has its own `family_id`; composite foreign keys keep every
+reference inside one family.
+
+- `gift_budgets`: `name` (1–40), `bucket_id` (household bucket, `on delete
+  set null`), `sales_tax_percent numeric(5,3)` 0–25, `sort_order`.
+- `gift_budget_people`: `budget_id` (`on delete cascade`), `name` (1–40),
+  `budget_cents` (0–$999,999,999.99), `sort_order`.
+- `gift_budget_items`: `person_id` (`on delete cascade`), `name` (1–80),
+  `tag` (1–8), `price_cents` (nullable, same range), `add_tax`, `status`
+  (`to_buy|ordered|bought|wrapped|return`), `sort_order`.
+
+**Security:** RLS on all three: adults (`admin`, `member`) of the family read
+and write; children get nothing. Plain table writes (no RPCs: nothing here
+moves money). A budget's bucket must be a household bucket in the same family
+(RLS check + composite FK). Realtime publication, replica identity full.
+**Household limits:** 20 gift budgets, 1,000 people and 10,000 gifts per
+household. The household export includes them.
+
+The flag gates the UI only (like `bitcoin`): the tables are empty for everyone
+else, and nothing loads unless the flag is on.
+
+## Out of scope
+
+- Hiding a person's list from one adult (surprises between partners are handled
+  outside the app).
+- Comparing against actual card transactions.
+- Linking people to household members or kids' accounts.
+- Drag to reorder (Move up / Move down in the person sheet).

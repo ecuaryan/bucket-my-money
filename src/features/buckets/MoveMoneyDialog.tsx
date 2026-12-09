@@ -60,6 +60,8 @@ type Props = {
   initialBucketId: string
   /** Override intent for coach flows (e.g. force set-aside). */
   preferredIntent?: MoveMoneyIntent
+  /** Dollars to fill in (Gift budgets' cover); still editable. */
+  initialAmount?: number
   onClose: () => void
   onMoved: (move: {
     fromBucketId: string | null
@@ -75,6 +77,7 @@ export default function MoveMoneyDialog({
   bucketsCanGoNegative,
   initialBucketId,
   preferredIntent,
+  initialAmount,
   onClose,
   onMoved,
 }: Props) {
@@ -107,11 +110,11 @@ export default function MoveMoneyDialog({
       setFromKey(nextFrom)
       setToKey(nextTo)
     }
-    setAmountStr('')
+    setAmountStr(initialAmount && initialAmount > 0 ? initialAmount.toFixed(2) : '')
     setNote('')
     setError(null)
     setTimeout(() => amountRef.current?.focus(), 0)
-  }, [open, initialBucketId, buckets, preferredIntent])
+  }, [open, initialBucketId, buckets, preferredIntent, initialAmount])
 
   const intent = detectMoveMoneyIntent({ fromKey, toKey, preferredIntent })
   const dialogTitle = moveMoneyDialogTitle(intent)

@@ -45,6 +45,13 @@ export const FEATURE_FLAG_REGISTRY = {
       'Gates the Plaid bank connector (docs/BANK_PROVIDERS.md). The team has 10 LIFETIME production Items, so only the owner\u2019s household gets this; the Plaid Edge Functions re-check the flag server-side.',
     defaultEnabled: false,
   },
+  gift_budgets: {
+    key: 'gift_budgets',
+    label: 'Gift budgets',
+    description:
+      'Gates Gift budgets under the Plan tab\u2019s Notes (docs/GIFT_BUDGETS.md): per-person gift lists with tag numbers, statuses and a bucket. UI-only gate; the tables are RLS-scoped to adults and empty for everyone else.',
+    defaultEnabled: false,
+  },
 } as const satisfies Record<string, FeatureFlagDefinition>
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAG_REGISTRY

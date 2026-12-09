@@ -1,14 +1,14 @@
 ---
 import Legal from '../layouts/Legal.astro'
 
-const updated = 'December 7, 2026'
+const updated = 'December 9, 2026'
 
 const sections = [
   {
     title: 'What we collect',
     items: [
       'Account: your email address and, if you sign in with Google, your name from your Google profile. We use Google sign-in for identity only. We never see your Google password and never read your Gmail, contacts, or any other Google data.',
-      'Household: the names, roles, and PIN hashes of the people in your household (PINs are stored hashed, never in plain text), plus the buckets, balances, and notes you create, your household plan if you make one (the income, deductions, bills, and amounts you enter, with any notes), and Bitcoin purchase entries where Bitcoin tracking is turned on.',
+      'Household: the names, roles, and PIN hashes of the people in your household (PINs are stored hashed, never in plain text), plus the buckets, balances, and notes you create, your household plan if you make one (the income, deductions, bills, and amounts you enter, with any notes), Bitcoin purchase entries where Bitcoin tracking is turned on, and gift budgets where they are turned on (the people you list, their budgets, and each gift’s name, tag number, price and status).',
       'Bank data, only if you link a bank: account names and balances, and transactions, pulled read-only through SimpleFIN Bridge, or through Plaid for households where it is turned on. We never receive your bank login; you connect through the provider.',
       'Sign-in security data: passkey public keys if you turn on biometric unlock (Face ID, Touch ID, fingerprint or face), and failed-PIN counters.',
       'Technical data: your IP address, kept up to two days to rate-limit sign-in attempts, new demos, and crash reports (and in encrypted backups for 30 days), and standard server logs kept by our hosting providers.',
@@ -29,7 +29,7 @@ const sections = [
   {
     title: 'Who can see it',
     items: [
-      'Only the people in your household, and only what their role allows. Kids see only their own money and never see the household plan. Every household is isolated from every other, enforced by the database.',
+      'Only the people in your household, and only what their role allows. Kids see only their own money and never see the household plan or gift budgets. Every household is isolated from every other, enforced by the database.',
       'Service providers that run the app on our behalf: Supabase (database and sign-in), Resend (sends account emails, such as sign-up confirmations and password resets, so it sees your email address), Vercel and Cloudflare (hosting and encrypted backups), Google (only if you choose Google sign-in), SimpleFIN Bridge (only if you link a bank), and Plaid (only where it is turned on and you link a bank through it). They process data only to provide their service.',
       'Where Bitcoin tracking is turned on, your browser fetches the public Bitcoin price from mempool.space. That request carries no household data.',
       'We may disclose information if the law requires it.',
@@ -39,7 +39,7 @@ const sections = [
     title: 'Your choices',
     items: [
       'Edit or remove buckets, plan lines, accounts, and members at any time in the app. Removing a bank connection stops all further bank data from being pulled.',
-      'Download your data at any time from Settings → Your data: one file with your household’s members, buckets, money sources, history, plan, and Auto-bucket rules, limited to what you can see in the app. It never includes bank credentials, PINs, or join codes.',
+      'Download your data at any time from Settings → Your data: one file with your household’s members, buckets, money sources, history, plan, gift budgets, and Auto-bucket rules, limited to what you can see in the app. It never includes bank credentials, PINs, or join codes.',
       'The account owner can delete the household from Settings → Your data. That immediately deletes every member’s sign-in (kids included), all household data, and the stored bank connections; copies in our encrypted backups age out within 30 days. We keep no list of deleted accounts, so the same email can sign up again. Any other adult can leave the household there, which deletes their own sign-in; their buckets and history stay with the household. A kid’s sign-in is removed by a household admin.',
       'Deleting the household does not cancel a SimpleFIN subscription, which SimpleFIN bills directly. To revoke this app’s access to your banks there too, remove it on the SimpleFIN Bridge site.',
       'To ask what we hold about you, or for help with any of this, use the contact link below.',

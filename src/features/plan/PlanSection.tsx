@@ -66,6 +66,7 @@ import {
 } from '@/lib/plan'
 import type { Database } from '@/types/database'
 import PlanTable from './PlanTable'
+import GiftBudgetsSection from '@/features/giftBudgets/GiftBudgetsSection'
 import {
   PlanAddLineSheet,
   PlanLineSheet,
@@ -116,6 +117,10 @@ interface Props {
   onOpenAutoBucket: () => void
   /** The linked rule changed (the Auto-bucket tab should reload). */
   onLinkChanged: () => void
+  /** The household has the `gift_budgets` flag: Gift budgets show under Notes. */
+  giftBudgetsEnabled?: boolean
+  /** Open the move sheet as a cover from this bucket, amount filled in (Gift budgets). */
+  onCoverFromBucket?: (bucketId: string, amountCents: bigint) => void
 }
 
 
@@ -129,6 +134,8 @@ export default function PlanSection({
   onBucketsChanged,
   onOpenAutoBucket,
   onLinkChanged,
+  giftBudgetsEnabled = false,
+  onCoverFromBucket,
 }: Props) {
   const { formatMoney } = useHideAmounts()
   const masked = formatMoney(0) === HIDDEN_MONEY_LABEL
@@ -779,6 +786,17 @@ export default function PlanSection({
             </button>
           )}
         </section>
+      ) : null}
+
+      {/* Gift budgets (flagged households): adults edit them, lock or not. */}
+      {giftBudgetsEnabled && onCoverFromBucket ? (
+        <GiftBudgetsSection
+          familyId={familyId}
+          memberId={memberId}
+          accessToken={accessToken}
+          buckets={buckets}
+          onCoverFromBucket={onCoverFromBucket}
+        />
       ) : null}
 
       {addSection ? (

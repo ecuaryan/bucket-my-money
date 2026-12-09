@@ -358,6 +358,8 @@ needs it can read it.
 - Plain text with line breaks, no formatting. Like line notes, it's visible to
   shared members, so **no passwords**.
 - It updates live on both phones (realtime on `plans`).
+- Households with the `gift_budgets` flag get **Gift budgets** under the Notes
+  ([GIFT_BUDGETS.md](./GIFT_BUDGETS.md)).
 
 ## Link to Auto-bucket
 

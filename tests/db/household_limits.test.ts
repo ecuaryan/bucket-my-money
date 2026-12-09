@@ -110,6 +110,17 @@ describe('household limits', () => {
     expect(ruleOver.error?.message).toBe('A household can have up to 100 Auto-bucket rules.')
   })
 
+  it('caps gift budgets at 20 per household', async () => {
+    const family = await createAdminFamily('limit-gift-budgets')
+    const svc = serviceClient()
+    const rows = Array.from({ length: 20 }, (_, i) => ({ family_id: family.familyId, name: `Budget ${i + 1}` }))
+    expect((await svc.from('gift_budgets').insert(rows)).error).toBeNull()
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    const over = await admin.from('gift_budgets').insert({ family_id: family.familyId, name: 'One more' })
+    expect(over.error?.code).toBe('54000')
+    expect(over.error?.message).toBe('A household can have up to 20 gift budgets.')
+  })
+
   it('caps an Auto-bucket rule at 300 lines', async () => {
     const family = await createAdminFamily('limit-rule-lines')
     const svc = serviceClient()

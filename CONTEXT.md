@@ -562,6 +562,19 @@ household **Notes** section under the table (migration `119`) holds what the
 table can't, like what's on autopay and where the papers are. Full spec:
 [docs/PLAN.md](./docs/PLAN.md).
 
+### Gift budgets (shipped, `gift_budgets` flag)
+
+**Gift budgets** under the Plan's Notes replace a holiday gift spreadsheet: per
+person (or group) a budget, the gifts with a **tag #** (written on the wrapped
+present), price before sales tax, and a status (To buy · Ordered · Bought ·
+Wrapped · Return); totals and Left per person and overall. A budget can name the
+household bucket its money is saved in: the card shows how much of that bucket
+already covers paid gifts and opens the normal move sheet to **Unbucket** it.
+Adults read and write (plain RLS-scoped table writes, nothing moves money);
+children never see it. Schema `gift_budgets` / `gift_budget_people` /
+`gift_budget_items` (migration `130`), realtime on both phones. Full spec:
+[docs/GIFT_BUDGETS.md](./docs/GIFT_BUDGETS.md).
+
 ---
 
 ### Feature flags (shipped — plumbing only)
@@ -574,8 +587,9 @@ off** (no row → registry default), so other households are unaffected. Table
 `feature_flags` (migration `82`): whole family may `SELECT`; no authenticated
 writes (mirrors `teller_events`). Registry + `useFeatureFlag` in
 `src/lib/featureFlags.ts` / `src/hooks/FeatureFlagsProvider.tsx`. Live flags:
-`bitcoin` (Bitcoin tracking, [docs/BITCOIN.md](./docs/BITCOIN.md)) and `plaid`
-(the Plaid connector, [docs/BANK_PROVIDERS.md](./docs/BANK_PROVIDERS.md)). Full spec: [docs/FEATURE_FLAGS.md](./docs/FEATURE_FLAGS.md).
+`bitcoin` (Bitcoin tracking, [docs/BITCOIN.md](./docs/BITCOIN.md)), `plaid`
+(the Plaid connector, [docs/BANK_PROVIDERS.md](./docs/BANK_PROVIDERS.md)) and
+`gift_budgets` (Gift budgets on the Plan tab, [docs/GIFT_BUDGETS.md](./docs/GIFT_BUDGETS.md)). Full spec: [docs/FEATURE_FLAGS.md](./docs/FEATURE_FLAGS.md).
 
 ---
 

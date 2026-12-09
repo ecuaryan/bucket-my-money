@@ -32,7 +32,7 @@ Entry point for AI coding agents (and humans) working in this repo.
    "linked" is `source <> 'manual'` / `isLinkedAccount()`.
 9. **[docs/FEATURE_FLAGS.md](./docs/FEATURE_FLAGS.md)** — per-household flags,
    read-only in the client (`useFeatureFlag`, registry in
-   `src/lib/featureFlags.ts`). Live: `bitcoin`, `plaid`.
+   `src/lib/featureFlags.ts`). Live: `bitcoin`, `plaid`, `gift_budgets`.
 
 10. **[docs/OAUTH_SIGN_IN.md](./docs/OAUTH_SIGN_IN.md)** — Google / Apple sign-in:
     dashboard setup, household bootstrap RPC, how it interacts with PIN/passkey.
@@ -52,6 +52,11 @@ Entry point for AI coding agents (and humans) working in this repo.
     (account owner; deletes every login via `_delete_families`) and **Leave
     household** (other adults). Both deletes need a sign-in in the last 10
     minutes. New household tables people would expect back go in the export.
+
+14. **[docs/GIFT_BUDGETS.md](./docs/GIFT_BUDGETS.md)** — **Gift budgets** (`gift_budgets`
+    flag) under the Plan's Notes: per-person gift lists with tag #, status and
+    a household bucket; `gift_budget_*` tables written by adults under RLS;
+    integer math in `src/lib/giftBudgetMath.ts`.
 
 ## Operating principles for this codebase
 
@@ -177,6 +182,7 @@ Entry point for AI coding agents (and humans) working in this repo.
 | Buckets list + move flow        | `src/features/buckets/` |
 | Auto-bucket | `src/features/buckets/` + `src/lib/autoOrganize.ts`, `autoOrganizeCadence.ts`; [docs/AUTO_ORGANIZE.md](./docs/AUTO_ORGANIZE.md) |
 | Plan tab | `src/features/plan/` (`PlanSection` container, `PlanTable`, `PlanSheets`, `planCells`) + `src/lib/plan.ts` (data, RPCs, view prefs) |
+| Gift budgets | `src/features/giftBudgets/` (`GiftBudgetsSection` mounted by `PlanSection`, `GiftBudgetSheets`) + `src/lib/giftBudgets.ts` (data) + `src/lib/giftBudgetMath.ts` (pure, BigInt); [docs/GIFT_BUDGETS.md](./docs/GIFT_BUDGETS.md) |
 | Plan math (pure, BigInt) | `src/lib/planMath.ts` + `planMathVectors.ts` (shared with `tests/db/plan.test.ts`); [docs/PLAN.md](./docs/PLAN.md) |
 | Give money flow                 | `src/features/give/` |
 | Hide amounts + Peek FAB         | `HideAmountsProvider`, `HideAmountsPeekFab` (fixed), `HideAmountsPeekSheetAnchor` in `Sheet`, `hideAmountsPeekLogic.ts` |
