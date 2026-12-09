@@ -265,25 +265,39 @@ export async function deleteGiftPerson(id: string): Promise<void> {
   throwOn(error)
 }
 
-/** Save a budget's people in this order (only the rows whose place changed). */
-export async function reorderGiftPeople(people: readonly GiftPerson[], orderedIds: readonly string[]): Promise<void> {
-  const current = new Map(people.map((p) => [p.id, p.sortOrder]))
+/** Save rows in this order (only the rows whose place changed). */
+async function saveOrder(
+  table: 'gift_budget_people' | 'gift_budget_items',
+  rows: readonly { id: string; sortOrder: number }[],
+  orderedIds: readonly string[],
+): Promise<void> {
+  const current = new Map(rows.map((r) => [r.id, r.sortOrder]))
   for (const [index, id] of orderedIds.entries()) {
     if (current.get(id) === index) continue
-    const { error } = await supabase.from('gift_budget_people').update({ sort_order: index }).eq('id', id)
+    const { error } = await supabase.from(table).update({ sort_order: index }).eq('id', id)
     throwOn(error)
   }
 }
 
-/** A budget's person ids with one moved up or down; null at an end. */
-export function movedPersonIds(people: readonly GiftPerson[], personId: string, direction: 'up' | 'down'): string[] | null {
-  const ids = people.map((p) => p.id)
-  const from = ids.indexOf(personId)
+/** Save a budget's people in this order. */
+export function reorderGiftPeople(people: readonly GiftPerson[], orderedIds: readonly string[]): Promise<void> {
+  return saveOrder('gift_budget_people', people, orderedIds)
+}
+
+/** Save a person's gifts in this order. */
+export function reorderGiftItems(items: readonly GiftItem[], orderedIds: readonly string[]): Promise<void> {
+  return saveOrder('gift_budget_items', items, orderedIds)
+}
+
+/** Row ids with one moved up or down; null at an end. */
+export function movedIds(rows: readonly { id: string }[], id: string, direction: 'up' | 'down'): string[] | null {
+  const ids = rows.map((r) => r.id)
+  const from = ids.indexOf(id)
   if (from === -1) return null
   const to = direction === 'up' ? from - 1 : from + 1
   if (to < 0 || to >= ids.length) return null
   ids.splice(from, 1)
-  ids.splice(to, 0, personId)
+  ids.splice(to, 0, id)
   return ids
 }
 

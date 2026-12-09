@@ -71,6 +71,10 @@ last card, **Add gift budget** adds another (birthdays, a second holiday).
    (in the open row) changes name and budget, moves them up or down, or
    deletes them. **Add person** ends the list. Which rows are open is
    remembered per person, per device.
+6. **Order:** people and each person's gifts reorder like Plan lines and
+   buckets: press a row's grip and drag, or long-press the row; a tap still
+   opens it. Move up / Move down in the person and gift sheets do the same
+   from a keyboard. Not while a status filter is on (it shows some rows only).
 
 ### Gifts
 
@@ -126,8 +130,8 @@ Both phones update live: the section opens its own realtime channel,
 `gift-budgets:<family_id>`, on the three tables (only while it's mounted, so
 only for flagged households), and a change from the other phone makes that row
 glow like a plan line; a gift's change also glows its person's row, since it's
-often collapsed. Last write wins per row. People reorders save one after
-another, and realtime reloads wait until the last one lands.
+often collapsed. Last write wins per row. Reorders (people or gifts) save one
+after another, and realtime reloads wait until the last one lands.
 
 Reads page through the API's 1,000-row cap (ordered by id, total from the first
 page), since a household may have up to 10,000 gifts. Start over deletes in
@@ -165,4 +169,3 @@ else, and nothing loads unless the flag is on.
   outside the app).
 - Comparing against actual card transactions.
 - Linking people to household members or kids' accounts.
-- Drag to reorder (Move up / Move down in the person sheet).

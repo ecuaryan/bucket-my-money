@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movedPersonIds, nextSortOrder, needsByBucket, type GiftBudget, type GiftPerson } from './giftBudgets'
+import { movedIds, nextSortOrder, needsByBucket, type GiftBudget, type GiftPerson } from './giftBudgets'
 
 function person(id: string, sortOrder: number): GiftPerson {
   return { id, budgetId: 'b', name: id, budgetCents: 0n, sortOrder, items: [] }
@@ -12,16 +12,16 @@ describe('nextSortOrder', () => {
   })
 })
 
-describe('movedPersonIds', () => {
+describe('movedIds', () => {
   const people = [person('a', 0), person('b', 1), person('c', 2)]
   it('moves one person up or down', () => {
-    expect(movedPersonIds(people, 'b', 'up')).toEqual(['b', 'a', 'c'])
-    expect(movedPersonIds(people, 'b', 'down')).toEqual(['a', 'c', 'b'])
+    expect(movedIds(people, 'b', 'up')).toEqual(['b', 'a', 'c'])
+    expect(movedIds(people, 'b', 'down')).toEqual(['a', 'c', 'b'])
   })
   it('is null at an end or for someone not on the list', () => {
-    expect(movedPersonIds(people, 'a', 'up')).toBeNull()
-    expect(movedPersonIds(people, 'c', 'down')).toBeNull()
-    expect(movedPersonIds(people, 'zz', 'up')).toBeNull()
+    expect(movedIds(people, 'a', 'up')).toBeNull()
+    expect(movedIds(people, 'c', 'down')).toBeNull()
+    expect(movedIds(people, 'zz', 'up')).toBeNull()
   })
 })
 

@@ -359,15 +359,6 @@ export function GiftPersonSheet({
   const remove = useConfirm()
   // A Move button that just reached the end turns off; keep keyboard focus in
   // the sheet by moving it to the other one (like the plan's line sheet).
-  const moveUpRef = useRef<HTMLButtonElement>(null)
-  const moveDownRef = useRef<HTMLButtonElement>(null)
-  const lastMove = useRef<'up' | 'down' | null>(null)
-  useEffect(() => {
-    if (lastMove.current === 'up' && !canMoveUp) moveDownRef.current?.focus()
-    if (lastMove.current === 'down' && !canMoveDown) moveUpRef.current?.focus()
-    lastMove.current = null
-  }, [canMoveUp, canMoveDown])
-
   const budget = moneyValue(budgetText)
   const canSave = name.trim().length > 0 && budget !== undefined && !submit.saving
   const edited = name !== (person?.name ?? '') || budgetText !== initialBudget
@@ -411,33 +402,8 @@ export function GiftPersonSheet({
           <button type="submit" disabled={!canSave} className={PRIMARY_CLASS}>
             {submit.saving ? PLAN_SAVING_LABEL : person ? PLAN_SAVE_LABEL : PLAN_ADD_LABEL}
           </button>
-          {person && onMove && (canMoveUp || canMoveDown) ? (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                ref={moveUpRef}
-                type="button"
-                onClick={() => {
-                  lastMove.current = 'up'
-                  onMove('up')
-                }}
-                disabled={submit.saving || !canMoveUp}
-                className={OUTLINE_CLASS}
-              >
-                {PLAN_MOVE_UP_LABEL}
-              </button>
-              <button
-                ref={moveDownRef}
-                type="button"
-                onClick={() => {
-                  lastMove.current = 'down'
-                  onMove('down')
-                }}
-                disabled={submit.saving || !canMoveDown}
-                className={OUTLINE_CLASS}
-              >
-                {PLAN_MOVE_DOWN_LABEL}
-              </button>
-            </div>
+          {person && onMove ? (
+            <MoveButtons canMoveUp={canMoveUp} canMoveDown={canMoveDown} disabled={submit.saving} onMove={onMove} />
           ) : null}
           {person && onDelete ? (
             <button type="button" onClick={() => remove.setOpen(true)} disabled={submit.saving} className={DANGER_CLASS}>
@@ -463,14 +429,71 @@ export function GiftPersonSheet({
   )
 }
 
-/** Add a gift for one person, or edit one (Delete without a confirm: it's one row). */
+/**
+ * Move up / Move down, for keyboards (pointers drag the row). Focus stays on
+ * the other button when one reaches the end.
+ */
+function MoveButtons({
+  canMoveUp,
+  canMoveDown,
+  disabled,
+  onMove,
+}: {
+  canMoveUp: boolean
+  canMoveDown: boolean
+  disabled: boolean
+  onMove: (direction: 'up' | 'down') => void
+}) {
+  const moveUpRef = useRef<HTMLButtonElement>(null)
+  const moveDownRef = useRef<HTMLButtonElement>(null)
+  const lastMove = useRef<'up' | 'down' | null>(null)
+  useEffect(() => {
+    if (lastMove.current === 'up' && !canMoveUp) moveDownRef.current?.focus()
+    if (lastMove.current === 'down' && !canMoveDown) moveUpRef.current?.focus()
+    lastMove.current = null
+  }, [canMoveUp, canMoveDown])
+  if (!canMoveUp && !canMoveDown) return null
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        ref={moveUpRef}
+        type="button"
+        onClick={() => {
+          lastMove.current = 'up'
+          onMove('up')
+        }}
+        disabled={disabled || !canMoveUp}
+        className={OUTLINE_CLASS}
+      >
+        {PLAN_MOVE_UP_LABEL}
+      </button>
+      <button
+        ref={moveDownRef}
+        type="button"
+        onClick={() => {
+          lastMove.current = 'down'
+          onMove('down')
+        }}
+        disabled={disabled || !canMoveDown}
+        className={OUTLINE_CLASS}
+      >
+        {PLAN_MOVE_DOWN_LABEL}
+      </button>
+    </div>
+  )
+}
+
+/** Add a gift for one person, or edit one (Move up / Move down, Delete without a confirm: it's one row). */
 export function GiftItemSheet({
   item,
   personName,
   taxMilli,
   masked = false,
+  canMoveUp = false,
+  canMoveDown = false,
   onClose,
   onSave,
+  onMove,
   onDelete,
 }: {
   /** Null to add one. */
@@ -479,8 +502,11 @@ export function GiftItemSheet({
   taxMilli: bigint
   /** Hide amounts is on (and not peeking). */
   masked?: boolean
+  canMoveUp?: boolean
+  canMoveDown?: boolean
   onClose: () => void
   onSave: (fields: GiftItemFields) => Promise<void>
+  onMove?: (direction: 'up' | 'down') => void
   onDelete?: () => Promise<void>
 }) {
   // Fixed when the sheet opens: peeking later doesn't change what blank means.
@@ -567,6 +593,14 @@ export function GiftItemSheet({
         <button type="submit" disabled={!canSave} className={PRIMARY_CLASS}>
           {submit.saving ? PLAN_SAVING_LABEL : item ? PLAN_SAVE_LABEL : PLAN_ADD_LABEL}
         </button>
+        {item && onMove ? (
+          <MoveButtons
+            canMoveUp={canMoveUp}
+            canMoveDown={canMoveDown}
+            disabled={submit.saving || deleting}
+            onMove={onMove}
+          />
+        ) : null}
         {item && onDelete ? (
           <button
             type="button"

@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { blockShiftY } from '@/features/buckets/rowLongPressReorder'
+import { useRowLongPressReorder } from '@/features/buckets/useRowLongPressReorder'
+import { GripDots } from '@/components/ui/DragHandle'
+import { prefersReducedMotion } from '@/lib/motion'
 import { usePostgresChanges, type PostgresChangePayload } from '@/hooks/usePostgresChanges'
 import { useHideAmounts } from '@/lib/HideAmountsProvider'
 import { formatErrorMessage } from '@/lib/errorMessage'
@@ -25,9 +30,10 @@ import {
   deleteGiftItem,
   deleteGiftPerson,
   fetchGiftBudgets,
-  movedPersonIds,
+  movedIds,
   nextSortOrder,
   readOpenPeople,
+  reorderGiftItems,
   reorderGiftPeople,
   needsByBucket,
   updateGiftBudget,
@@ -311,23 +317,16 @@ export default function GiftBudgetsSection({
   }
 
   /**
-   * Put a budget's people in a new order: shown at once, then saved after any
-   * earlier reorder, so quick Move taps land in the order they were made and
-   * the list never steps back through a half-saved order.
+   * Put rows in a new order: shown at once, then saved after any earlier
+   * reorder, so quick moves and drags land in the order they were made and the
+   * list never steps back through a half-saved order.
    */
-  async function reorderPeople(budgetId: string, people: readonly GiftPerson[], ids: string[]) {
+  async function reorder(ids: string[], show: (prev: GiftBudget[]) => GiftBudget[], persist: () => Promise<void>) {
     markOwn(...ids)
     loadSeq.current += 1
-    setBudgets(
-      (prev) =>
-        prev?.map((b) =>
-          b.id !== budgetId
-            ? b
-            : { ...b, people: ids.map((id, index) => ({ ...b.people.find((p) => p.id === id)!, sortOrder: index })) },
-        ) ?? prev,
-    )
+    setBudgets((prev) => (prev ? show(prev) : prev))
     reordersPending.current += 1
-    const save = reorderQueue.current.then(() => reorderGiftPeople(people, ids))
+    const save = reorderQueue.current.then(persist)
     reorderQueue.current = save.catch(() => {})
     try {
       await save
@@ -336,6 +335,30 @@ export default function GiftBudgetsSection({
     }
     reordersPending.current -= 1
     if (reordersPending.current === 0) void load()
+  }
+
+  function reorderPeople(budgetId: string, people: readonly GiftPerson[], ids: string[]) {
+    void reorder(
+      ids,
+      (prev) =>
+        prev.map((b) =>
+          b.id !== budgetId ? b : { ...b, people: inOrder(b.people, ids) },
+        ),
+      () => reorderGiftPeople(people, ids),
+    )
+  }
+
+  function reorderItems(personId: string, items: readonly GiftItem[], ids: string[]) {
+    void reorder(
+      ids,
+      (prev) =>
+        prev.map((b) =>
+          b.people.some((p) => p.id === personId)
+            ? { ...b, people: b.people.map((p) => (p.id === personId ? { ...p, items: inOrder(p.items, ids) } : p)) }
+            : b,
+        ),
+      () => reorderGiftItems(items, ids),
+    )
   }
 
   if (loadError !== null && budgets === null) {
@@ -398,6 +421,8 @@ export default function GiftBudgetsSection({
               openPeople={openPeople}
               filter={filters.get(budget.id) ?? null}
               flashIds={flashIds}
+              onReorderPeople={reorderPeople}
+              onReorderItems={reorderItems}
               onToggleFilter={(status) => toggleFilter(budget.id, status)}
               onTogglePerson={togglePerson}
               onEditBudget={() => setSheet({ kind: 'budget', budgetId: budget.id })}
@@ -466,8 +491,8 @@ export default function GiftBudgetsSection({
           key={sheet.personId ?? 'new'}
           person={sheetPerson}
           masked={masked}
-          canMoveUp={sheetPerson ? movedPersonIds(sheetPersonBudget.people, sheetPerson.id, 'up') !== null : false}
-          canMoveDown={sheetPerson ? movedPersonIds(sheetPersonBudget.people, sheetPerson.id, 'down') !== null : false}
+          canMoveUp={sheetPerson ? movedIds(sheetPersonBudget.people, sheetPerson.id, 'up') !== null : false}
+          canMoveDown={sheetPerson ? movedIds(sheetPersonBudget.people, sheetPerson.id, 'down') !== null : false}
           onClose={() => setSheet(null)}
           onSave={async (fields) => {
             if (sheetPerson) {
@@ -485,8 +510,8 @@ export default function GiftBudgetsSection({
           onMove={
             sheetPerson
               ? (direction) => {
-                  const ids = movedPersonIds(sheetPersonBudget.people, sheetPerson.id, direction)
-                  if (ids) void reorderPeople(sheetPersonBudget.id, sheetPersonBudget.people, ids)
+                  const ids = movedIds(sheetPersonBudget.people, sheetPerson.id, direction)
+                  if (ids) reorderPeople(sheetPersonBudget.id, sheetPersonBudget.people, ids)
                 }
               : undefined
           }
@@ -508,7 +533,17 @@ export default function GiftBudgetsSection({
           personName={itemPerson.name}
           taxMilli={itemBudget.taxMilli}
           masked={masked}
+          canMoveUp={sheetItem ? movedIds(itemPerson.items, sheetItem.id, 'up') !== null : false}
+          canMoveDown={sheetItem ? movedIds(itemPerson.items, sheetItem.id, 'down') !== null : false}
           onClose={() => setSheet(null)}
+          onMove={
+            sheetItem
+              ? (direction) => {
+                  const ids = movedIds(itemPerson.items, sheetItem.id, direction)
+                  if (ids) reorderItems(itemPerson.id, itemPerson.items, ids)
+                }
+              : undefined
+          }
           onSave={async (fields) => {
             if (sheetItem) {
               await write(() => updateGiftItem(sheetItem.id, fields), [sheetItem.id])
@@ -565,6 +600,174 @@ function leftClass(cents: bigint): string {
   return cents < 0n ? 'text-red-300' : 'text-zinc-100'
 }
 
+/** Rows in this id order, sort orders to match. */
+function inOrder<T extends { id: string; sortOrder: number }>(rows: readonly T[], ids: readonly string[]): T[] {
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  return ids.flatMap((id, index) => {
+    const row = byId.get(id)
+    return row ? [{ ...row, sortOrder: index }] : []
+  })
+}
+
+/** Where a row sits while another one is dragged (see useRowLongPressReorder). */
+interface RowDrag {
+  /** Long-press handlers for the row's button; absent when it can't move. */
+  handlers?: Record<string, unknown>
+  /** The grip column: 'none' when rows can't be dragged, 'blank' keeps a lone row aligned. */
+  grip: 'none' | 'blank' | 'shown'
+  /** Press-and-drag-at-once handlers for the grip. */
+  gripHandlers?: Record<string, unknown>
+  pending: boolean
+  dragging: boolean
+  style?: CSSProperties
+}
+
+/**
+ * Drag a list into a new order with the same gestures and hook as Plan and
+ * Buckets: press a row's grip, or long-press the row. A tap still does the
+ * row's own action.
+ */
+function useDragRows({
+  ids,
+  canDrag,
+  onTap,
+  onReorder,
+}: {
+  ids: string[]
+  canDrag: boolean
+  onTap: (id: string) => void
+  onReorder: (ids: string[]) => void
+}) {
+  const listRef = useRef<HTMLUListElement>(null)
+  // Row heights when a drag starts: rows differ (names wrap, people open).
+  const [heights, setHeights] = useState<number[] | null>(null)
+  const enabled = canDrag && ids.length >= 2
+  const drag = useRowLongPressReorder({
+    listRef,
+    bucketIds: ids,
+    onMoveMoney: onTap,
+    onDragReorder: (next) => onReorder(next),
+    onDragArmed: () => {
+      const list = listRef.current
+      if (!list) return
+      setHeights(Array.from(list.querySelectorAll(':scope > [data-flip-id]'), (row) => row.getBoundingClientRect().height))
+    },
+    onDragEnded: () => setHeights(null),
+    notifyDragStarted: () => {},
+    disabled: !enabled,
+  })
+  const active = drag.manualDragBucketId ? ids.indexOf(drag.manualDragBucketId) : -1
+  const over = drag.manualDragOverIndex ?? -1
+  const extents = heights !== null && heights.length === ids.length ? heights : null
+  const transition = prefersReducedMotion() ? undefined : 'transform 250ms ease'
+
+  function rowDrag(id: string, index: number): RowDrag {
+    const shift = active >= 0 && over >= 0 && extents ? blockShiftY(index, active, over, extents) : null
+    return {
+      handlers: enabled ? drag.getRowHandlers(id) : undefined,
+      grip: !canDrag ? 'none' : enabled ? 'shown' : 'blank',
+      gripHandlers: enabled ? drag.getRowHandlers(id, true) : undefined,
+      pending: drag.pendingBucketId === id,
+      dragging: drag.manualDragBucketId === id,
+      style: shift === null ? undefined : { transform: shift ? `translateY(${shift}px)` : undefined, transition },
+    }
+  }
+
+  return {
+    listRef,
+    rowDrag,
+    draggedId: drag.manualDragBucketId,
+    overlay: drag.manualDragOverlay,
+    rowHeight: drag.manualDragRowHeight,
+  }
+}
+
+/** The grip column. Pointer-only, like long-press: keyboards use Move up / Move down in the sheet. */
+function Grip({ drag }: { drag: RowDrag }) {
+  if (drag.grip === 'none') return null
+  return (
+    <div
+      aria-hidden="true"
+      data-reorder-grip=""
+      {...drag.gripHandlers}
+      className={`flex w-5 shrink-0 touch-none select-none items-center justify-center text-zinc-600 [-webkit-touch-callout:none] ${drag.gripHandlers ? 'cursor-grab active:cursor-grabbing' : ''}`}
+    >
+      {drag.grip === 'shown' ? <GripDots className="h-3.5 w-2" /> : null}
+    </div>
+  )
+}
+
+/** The lifted row that follows the finger, in the list's place and width. */
+function DragGhost({
+  overlay,
+  height,
+  children,
+}: {
+  overlay: { top: number; left: number; width: number }
+  /** Unset: as tall as its content (a person's row, not their open gifts). */
+  height?: number
+  children: ReactNode
+}) {
+  return createPortal(
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed z-[999] flex items-center rounded-lg bg-zinc-900 shadow-lg ring-2 ring-emerald-400"
+      style={{ top: overlay.top, left: overlay.left, width: overlay.width, height }}
+    >
+      <span className="flex w-5 shrink-0 justify-center self-stretch py-0 text-zinc-500">
+        <GripDots className="h-3.5 w-2 self-center" />
+      </span>
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+/** A row button's click: a pointer press with drag on was already handled as a tap by the hook. */
+function useRowClick(drag: RowDrag, action: () => void) {
+  const pressedWithDrag = useRef(false)
+  return {
+    onPointerDownCapture: () => {
+      pressedWithDrag.current = Boolean(drag.handlers)
+    },
+    onClick: (e: { detail: number }) => {
+      if (pressedWithDrag.current && e.detail !== 0) return
+      action()
+    },
+  }
+}
+
+const PENDING_ROW = 'bg-zinc-800/70 ring-2 ring-inset ring-emerald-400/45'
+
+function PersonBody({
+  name,
+  gifts,
+  budget,
+  left,
+  leftCents,
+  chevron,
+}: {
+  name: string
+  gifts: string
+  budget: string
+  left: string
+  leftCents: bigint
+  chevron: boolean | null
+}) {
+  return (
+    <>
+      {chevron === null ? null : <Chevron open={chevron} />}
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-sm font-medium text-zinc-200">{wrapAtSlashes(name)}</span>
+        <span className="block text-xs tabular-nums text-zinc-500">
+          {gifts} / {budget}
+        </span>
+      </span>
+      <span className={'shrink-0 text-right text-sm font-semibold tabular-nums ' + leftClass(leftCents)}>{left}</span>
+    </>
+  )
+}
+
 /**
  * A person's row: name with gifts / budget under it, and what's left. A plain
  * header (not a button that would do nothing) when it can't be toggled.
@@ -577,6 +780,7 @@ function PersonHeader({
   leftCents,
   open,
   panelId,
+  drag,
   onToggle,
 }: {
   name: string
@@ -586,39 +790,155 @@ function PersonHeader({
   leftCents: bigint
   open: boolean
   panelId: string
+  drag: RowDrag
   onToggle: (() => void) | null
 }) {
   const label = giftPersonSummaryAria(name, gifts, budget, left)
+  const click = useRowClick(drag, () => onToggle?.())
   const body = (
-    <>
-      {onToggle ? <Chevron open={open} /> : null}
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm font-medium text-zinc-200">{wrapAtSlashes(name)}</span>
-        <span className="block text-xs tabular-nums text-zinc-500">
-          {gifts} / {budget}
-        </span>
-      </span>
-      <span className={'shrink-0 text-right text-sm font-semibold tabular-nums ' + leftClass(leftCents)}>{left}</span>
-    </>
+    <PersonBody name={name} gifts={gifts} budget={budget} left={left} leftCents={leftCents} chevron={onToggle ? open : null} />
   )
+  const pad = drag.grip === 'none' ? 'px-4' : 'pr-4'
   if (!onToggle) {
     return (
-      <div role="group" aria-label={label} className="relative flex min-h-12 items-center gap-2 px-4 py-2">
+      <div role="group" aria-label={label} className={`relative flex min-h-12 items-center gap-2 ${pad} py-2`}>
         {body}
       </div>
     )
   }
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-controls={open ? panelId : undefined}
-      aria-label={label}
-      onClick={onToggle}
-      className="relative flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
-    >
-      {body}
-    </button>
+    <div className="flex">
+      <Grip drag={drag} />
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        aria-label={label}
+        {...drag.handlers}
+        {...click}
+        className={
+          `relative flex min-h-12 w-full min-w-0 select-none items-center gap-2 ${pad} py-2 text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400 [-webkit-touch-callout:none] ` +
+          (drag.pending ? PENDING_ROW : '')
+        }
+      >
+        {body}
+      </button>
+    </div>
+  )
+}
+
+function GiftRowBody({ item, price }: { item: GiftItem; price: string }) {
+  return (
+    <>
+      <span
+        aria-label={item.tag ? giftTagAria(item.tag) : undefined}
+        className={
+          'flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums ' +
+          (item.tag ? 'bg-zinc-800 text-zinc-100 ring-1 ring-inset ring-zinc-700' : '')
+        }
+      >
+        {item.tag ?? ''}
+      </span>
+      <span className="min-w-0 flex-1 break-words text-sm text-zinc-200">{wrapAtSlashes(item.name)}</span>
+      <span
+        className={
+          'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ' +
+          `${STATUS_TINT[item.status]} ${STATUS_RING[item.status]}`
+        }
+      >
+        {GIFT_STATUS_LABELS[item.status]}
+      </span>
+      <span className="min-w-16 shrink-0 text-right text-sm tabular-nums text-zinc-300">{price}</span>
+    </>
+  )
+}
+
+function GiftRow({
+  item,
+  price,
+  flash,
+  drag,
+  onEdit,
+}: {
+  item: GiftItem
+  price: string
+  flash: number | undefined
+  drag: RowDrag
+  onEdit: () => void
+}) {
+  const click = useRowClick(drag, onEdit)
+  return (
+    <li data-flip-id={item.id} style={drag.style} className={`relative flex ${drag.dragging ? 'opacity-40' : ''}`}>
+      <Flash count={flash} />
+      <Grip drag={drag} />
+      <button
+        type="button"
+        {...drag.handlers}
+        {...click}
+        className={
+          `relative flex min-h-11 w-full min-w-0 select-none items-center gap-3 py-1.5 ${drag.grip === 'none' ? 'px-4' : 'pr-4'} text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400 [-webkit-touch-callout:none] ` +
+          (drag.pending ? PENDING_ROW : '')
+        }
+      >
+        <GiftRowBody item={item} price={price} />
+      </button>
+    </li>
+  )
+}
+
+/** A person's gifts, in their order; drag (or long-press) one to move it. */
+function PersonGifts({
+  items,
+  canDrag,
+  money,
+  taxMilli,
+  flashIds,
+  onEditItem,
+  onReorder,
+}: {
+  items: GiftItem[]
+  canDrag: boolean
+  money: (cents: bigint) => string
+  taxMilli: bigint
+  flashIds: ReadonlyMap<string, number>
+  onEditItem: (item: GiftItem) => void
+  onReorder: (ids: string[]) => void
+}) {
+  const ids = items.map((i) => i.id)
+  const { listRef, rowDrag, draggedId, overlay, rowHeight } = useDragRows({
+    ids,
+    canDrag,
+    onTap: (id) => {
+      const item = items.find((i) => i.id === id)
+      if (item) onEditItem(item)
+    },
+    onReorder,
+  })
+  const price = (item: GiftItem) =>
+    item.priceCents === null ? PLAN_EMPTY_VALUE : money(giftCostCents(item.priceCents, item.addTax, taxMilli))
+  const dragged = draggedId ? items.find((i) => i.id === draggedId) ?? null : null
+  return (
+    <>
+      <ul ref={listRef}>
+        {items.map((item, index) => (
+          <GiftRow
+            key={item.id}
+            item={item}
+            price={price(item)}
+            flash={flashIds.get(item.id)}
+            drag={rowDrag(item.id, index)}
+            onEdit={() => onEditItem(item)}
+          />
+        ))}
+      </ul>
+      {dragged && overlay ? (
+        <DragGhost overlay={overlay} height={rowHeight ?? undefined}>
+          <span className="flex min-w-0 flex-1 items-center gap-3 pr-4">
+            <GiftRowBody item={dragged} price={price(dragged)} />
+          </span>
+        </DragGhost>
+      ) : null}
+    </>
   )
 }
 
@@ -638,6 +958,8 @@ function GiftBudgetCard({
   onEditPerson,
   onAddItem,
   onEditItem,
+  onReorderPeople,
+  onReorderItems,
   onCover,
 }: {
   budget: GiftBudget
@@ -656,6 +978,8 @@ function GiftBudgetCard({
   onEditPerson: (person: GiftPerson) => void
   onAddItem: (person: GiftPerson) => void
   onEditItem: (item: GiftItem) => void
+  onReorderPeople: (budgetId: string, people: readonly GiftPerson[], ids: string[]) => void
+  onReorderItems: (personId: string, items: readonly GiftItem[], ids: string[]) => void
   onCover: (bucketId: string, amountCents: bigint) => void
 }) {
   const perPerson = new Map<string, PersonTotals>(
@@ -673,6 +997,20 @@ function GiftBudgetCard({
   // A filter whose last gift changed status shows everything again.
   const activeFilter = filter && statusCounts.has(filter) ? filter : null
   const shownPeople = activeFilter ? budget.people.filter((p) => p.items.some((i) => i.status === activeFilter)) : budget.people
+  // A filter shows some rows only: nothing to reorder.
+  const canDrag = activeFilter === null
+  const {
+    listRef: peopleListRef,
+    rowDrag: personDrag,
+    draggedId: draggedPersonId,
+    overlay: personOverlay,
+  } = useDragRows({
+    ids: shownPeople.map((p) => p.id),
+    canDrag,
+    onTap: onTogglePerson,
+    onReorder: (ids) => onReorderPeople(budget.id, budget.people, ids),
+  })
+  const draggedPerson = draggedPersonId ? shownPeople.find((p) => p.id === draggedPersonId) ?? null : null
 
   return (
     <section aria-label={budget.name} className={`${CARD_CLASS} ${className} overflow-clip`}>
@@ -751,15 +1089,21 @@ function GiftBudgetCard({
       </div>
 
       {shownPeople.length > 0 ? (
-        <ul className="border-t border-zinc-800">
-          {shownPeople.map((person) => {
+        <ul ref={peopleListRef} className="border-t border-zinc-800">
+          {shownPeople.map((person, index) => {
             const t = perPerson.get(person.id)!
             // A filter opens everyone it shows; otherwise each row remembers.
             const open = activeFilter !== null || openPeople.has(person.id)
             const items = activeFilter ? person.items.filter((i) => i.status === activeFilter) : person.items
             const panelId = `gift-person-${person.id}`
+            const drag = personDrag(person.id, index)
             return (
-              <li key={person.id} className="relative border-b border-zinc-800 last:border-b-0">
+              <li
+                key={person.id}
+                data-flip-id={person.id}
+                style={drag.style}
+                className={`relative border-b border-zinc-800 bg-zinc-950 last:border-b-0 ${drag.dragging ? 'opacity-40' : ''}`}
+              >
                 <Flash count={flashIds.get(person.id)} />
                 <PersonHeader
                   name={person.name}
@@ -769,48 +1113,22 @@ function GiftBudgetCard({
                   leftCents={t.leftCents}
                   open={open}
                   panelId={panelId}
+                  drag={drag}
                   // While a filter is on, everyone it shows is open.
                   onToggle={activeFilter ? null : () => onTogglePerson(person.id)}
                 />
                 {open ? (
                   <div id={panelId} className="pb-3">
                     {items.length > 0 ? (
-                      <ul>
-                        {items.map((item) => (
-                          <li key={item.id} className="relative">
-                            <Flash count={flashIds.get(item.id)} />
-                            <button
-                              type="button"
-                              onClick={() => onEditItem(item)}
-                              className="relative flex min-h-11 w-full items-center gap-3 py-1.5 pl-4 pr-4 text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
-                            >
-                              <span
-                                aria-label={item.tag ? giftTagAria(item.tag) : undefined}
-                                className={
-                                  'flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums ' +
-                                  (item.tag ? 'bg-zinc-800 text-zinc-100 ring-1 ring-inset ring-zinc-700' : '')
-                                }
-                              >
-                                {item.tag ?? ''}
-                              </span>
-                              <span className="min-w-0 flex-1 break-words text-sm text-zinc-200">{wrapAtSlashes(item.name)}</span>
-                              <span
-                                className={
-                                  'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ' +
-                                  `${STATUS_TINT[item.status]} ${STATUS_RING[item.status]}`
-                                }
-                              >
-                                {GIFT_STATUS_LABELS[item.status]}
-                              </span>
-                              <span className="min-w-16 shrink-0 text-right text-sm tabular-nums text-zinc-300">
-                                {item.priceCents === null
-                                  ? PLAN_EMPTY_VALUE
-                                  : money(giftCostCents(item.priceCents, item.addTax, budget.taxMilli))}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                      <PersonGifts
+                        items={items}
+                        canDrag={canDrag}
+                        money={money}
+                        taxMilli={budget.taxMilli}
+                        flashIds={flashIds}
+                        onEditItem={onEditItem}
+                        onReorder={(ids) => onReorderItems(person.id, person.items, ids)}
+                      />
                     ) : null}
                     {activeFilter ? null : (
                       <div className="flex gap-2 px-4 pt-2">
@@ -838,6 +1156,25 @@ function GiftBudgetCard({
             )
           })}
         </ul>
+      ) : null}
+      {draggedPerson && personOverlay ? (
+        <DragGhost overlay={personOverlay}>
+          <span className="flex min-h-12 min-w-0 flex-1 items-center gap-2 py-2 pr-4">
+            {(() => {
+              const t = perPerson.get(draggedPerson.id)!
+              return (
+                <PersonBody
+                  name={draggedPerson.name}
+                  gifts={money(t.giftsCents)}
+                  budget={money(t.budgetCents)}
+                  left={money(t.leftCents)}
+                  leftCents={t.leftCents}
+                  chevron={openPeople.has(draggedPerson.id)}
+                />
+              )
+            })()}
+          </span>
+        </DragGhost>
       ) : null}
 
       {activeFilter ? null : (
