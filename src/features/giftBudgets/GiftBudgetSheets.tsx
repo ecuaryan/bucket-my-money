@@ -18,7 +18,14 @@ import {
   taxMilliToText,
   type GiftStatus,
 } from '@/lib/giftBudgetMath'
-import type { GiftBudgetFields, GiftItem, GiftItemFields, GiftPerson, GiftPersonFields } from '@/lib/giftBudgets'
+import {
+  giftsSharingTag,
+  type GiftBudgetFields,
+  type GiftItem,
+  type GiftItemFields,
+  type GiftPerson,
+  type GiftPersonFields,
+} from '@/lib/giftBudgets'
 import {
   GIFT_BUDGET_BUCKET_LABEL,
   GIFT_BUDGET_DELETE_BODY,
@@ -58,6 +65,7 @@ import {
   giftEditTitle,
   giftNewTitle,
   giftDeleteBody,
+  giftTagSharedNote,
   giftDeleteTitle,
   giftPersonDeleteBody,
   giftPersonDeleteTitle,
@@ -487,6 +495,7 @@ function MoveButtons({
 export function GiftItemSheet({
   item,
   personName,
+  personItems,
   taxMilli,
   masked = false,
   canMoveUp = false,
@@ -499,6 +508,8 @@ export function GiftItemSheet({
   /** Null to add one. */
   item: GiftItem | null
   personName: string
+  /** The person's gifts (a tag # already on one of them gets a note). */
+  personItems: readonly GiftItem[]
   taxMilli: bigint
   /** Hide amounts is on (and not peeking). */
   masked?: boolean
@@ -514,6 +525,7 @@ export function GiftItemSheet({
   const initialPrice = item?.priceCents != null && !maskedAtOpen ? centsToInput(item.priceCents) : ''
   const [name, setName] = useState(item?.name ?? '')
   const [tag, setTag] = useState(item?.tag ?? '')
+  const sharingTag = giftsSharingTag(personItems, tag, item?.id ?? null)
   const [priceText, setPriceText] = useState(initialPrice)
   const [addTax, setAddTax] = useState(item?.addTax ?? true)
   const [status, setStatus] = useState<GiftStatus>(item?.status ?? DEFAULT_GIFT_STATUS)
@@ -570,10 +582,15 @@ export function GiftItemSheet({
                 autoCapitalize="characters"
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
+                aria-describedby={sharingTag.length > 0 ? 'gift-tag-shared' : undefined}
                 className={FIELD + ' tabular-nums'}
               />
             </label>
           </div>
+          {/* Shared tags are fine (one box); this catches a typo. */}
+          <p id="gift-tag-shared" aria-live="polite" className="-mt-1 text-xs text-amber-300 empty:hidden">
+            {sharingTag.length > 0 ? giftTagSharedNote(tag, sharingTag) : null}
+          </p>
           {taxMilli > 0n ? (
             <div className="flex min-h-11 items-center justify-between gap-3">
               <span className="text-sm text-zinc-200">{giftAddTaxLabel(taxMilliToText(taxMilli))}</span>

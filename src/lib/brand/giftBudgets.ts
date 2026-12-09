@@ -83,6 +83,12 @@ export function giftAddTaxLabel(rate: string): string {
   return `Add ${rate}% sales tax`
 }
 export const GIFT_DELETE_LABEL = 'Delete gift'
+/** Gift sheet, under Tag #: the person's other gifts with this tag (same box, or a typo). */
+export function giftTagSharedNote(tag: string, names: readonly string[]): string {
+  const list =
+    names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return `Tag ${tag.trim()} is also on ${list}.`
+}
 export function giftDeleteTitle(name: string): string {
   return `Delete ${name}?`
 }
