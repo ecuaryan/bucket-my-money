@@ -126,6 +126,7 @@ import MoveMoneyDialog from '@/features/buckets/MoveMoneyDialog'
 import BucketNotesSheet from '@/features/buckets/BucketNotesSheet'
 import AutoOrganizeSection from '@/features/buckets/AutoOrganizeSection'
 import PlanSection from '@/features/plan/PlanSection'
+import { fetchGiftBudgetBucketIds } from '@/lib/giftBudgets'
 import { fetchPlanHasLines } from '@/lib/plan'
 import SortableBucketList from '@/features/buckets/SortableBucketList'
 import { ReorderHintProvider } from '@/features/buckets/ReorderHintContext'
@@ -236,6 +237,9 @@ export default function BucketsPage() {
   >(undefined)
   // Gift budgets' "Move $X to Unbucketed" opens the move sheet with X filled in.
   const [moveInitialAmount, setMoveInitialAmount] = useState<number | undefined>(undefined)
+  // Buckets a gift budget uses (their menu offers Gift list), and the last one asked for.
+  const [giftListBucketIds, setGiftListBucketIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [giftFocus, setGiftFocus] = useState<{ bucketId: string; nonce: number } | null>(null)
   const createBucketInputRef = useRef<HTMLInputElement | null>(null)
   const [prevCoachMemberId, setPrevCoachMemberId] = useState<string | null>(
     null,
@@ -660,6 +664,32 @@ export default function BucketsPage() {
       )
     },
     [setSearchParams],
+  )
+
+  // Gift list: adults in a flagged household. Fresh each time the Buckets tab
+  // shows; the Plan tab's gift budgets keep it current while they're open.
+  const canUseGiftList = giftBudgetsEnabled && !isChild && Boolean(familyId)
+  useEffect(() => {
+    if (!canUseGiftList || activeTab !== 'buckets') return
+    let cancelled = false
+    fetchGiftBudgetBucketIds()
+      .then((ids) => {
+        if (!cancelled) setGiftListBucketIds(new Set(ids))
+      })
+      .catch(() => {
+        // The shortcut just doesn't show; the Plan tab still has the list.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [canUseGiftList, activeTab])
+  const onGiftBucketsChange = useCallback((ids: string[]) => setGiftListBucketIds(new Set(ids)), [])
+  const openGiftList = useCallback(
+    (bucketId: string) => {
+      setGiftFocus((prev) => ({ bucketId, nonce: (prev?.nonce ?? 0) + 1 }))
+      onBucketsPageTabChange('plan')
+    },
+    [onBucketsPageTabChange],
   )
 
   function startRename(id: string, currentName: string) {
@@ -1373,6 +1403,8 @@ export default function BucketsPage() {
             onRenameGroup={(key) => setGroupSheet({ mode: 'rename', key })}
             onDeleteGroup={(key) => void requestDeleteGroup(key)}
             onMoveGroup={(key, dir) => void handleMoveGroup(key, dir)}
+            giftListBucketIds={canUseGiftList && showPlanTab ? giftListBucketIds : undefined}
+            onOpenGiftList={openGiftList}
           />
         )}
         {canCreateBuckets && (
@@ -1454,6 +1486,8 @@ export default function BucketsPage() {
               setMoveInitialAmount(amountsHidden && !peeking ? undefined : Number(amountCents) / 100)
               setMoveBucketId(bucketId)
             }}
+            giftFocus={giftFocus}
+            onGiftBucketsChange={onGiftBucketsChange}
           />
         </div>
       ) : null}

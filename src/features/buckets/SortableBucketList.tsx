@@ -88,6 +88,9 @@ type Props = {
   onDeleteGroup: (key: string) => void
   onMoveGroup: (key: string, direction: 'up' | 'down') => void
   onRemoveFromGroup: (bucketId: string) => void
+  /** Buckets a gift budget uses: their menu offers Gift list. */
+  giftListBucketIds?: ReadonlySet<string>
+  onOpenGiftList?: (bucketId: string) => void
 }
 
 /**
@@ -138,6 +141,8 @@ export default function SortableBucketList({
   onMoveUp,
   onMoveDown,
   onDelete,
+  giftListBucketIds,
+  onOpenGiftList,
   onDragReorder,
   onGroupDragReorder,
   onToggleGroupCollapsed,
@@ -330,6 +335,8 @@ export default function SortableBucketList({
     onMoveUp,
     onMoveDown,
     onDelete,
+    giftListBucketIds,
+    onOpenGiftList,
   }
 
   function removeFor(bucketId: string, sectionKey: string) {

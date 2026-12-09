@@ -12,8 +12,14 @@ export const GIFT_BUDGET_LOADING_ARIA_LABEL = 'Loading gift budgets'
 export const GIFT_BUDGET_LOAD_ERROR = 'Couldn’t refresh gift budgets.'
 export const GIFT_BUDGET_LOAD_ERROR_TITLE = 'Couldn’t load gift budgets'
 export const GIFT_BUDGET_EDIT_LABEL = 'Edit'
+/** A linked bucket's options menu: opens its gift budget on the Plan tab. */
+export const GIFT_LIST_MENU_LABEL = 'Gift list'
+/** Screen readers: which Edit this is (a budget or a person). */
+export function giftEditAria(name: string): string {
+  return `Edit ${name}`
+}
 
-export const GIFT_BUDGET_NEW_TITLE = 'New gift budget'
+export const GIFT_BUDGET_NEW_TITLE = 'Add gift budget'
 export const GIFT_BUDGET_EDIT_TITLE = 'Edit gift budget'
 export const GIFT_BUDGET_NAME_LABEL = 'Name'
 export const GIFT_BUDGET_BUCKET_LABEL = 'Saved in bucket'
@@ -63,8 +69,12 @@ export function giftPersonSummaryAria(name: string, gifts: string, budget: strin
 }
 
 export const GIFT_ADD_LABEL = 'Add gift'
-export const GIFT_NEW_TITLE = 'Add gift'
-export const GIFT_EDIT_TITLE = 'Edit gift'
+export function giftNewTitle(personName: string): string {
+  return `Add gift for ${personName}`
+}
+export function giftEditTitle(personName: string): string {
+  return `Edit gift for ${personName}`
+}
 export const GIFT_NAME_LABEL = 'Gift'
 export const GIFT_TAG_LABEL = 'Tag #'
 export const GIFT_PRICE_LABEL = 'Price'
@@ -76,9 +86,9 @@ export const GIFT_DELETE_LABEL = 'Delete gift'
 export function giftTagAria(tag: string): string {
   return `Tag ${tag}`
 }
-export const GIFT_NO_PRICE = '—'
 
 export const GIFT_BUDGET_START_OVER_LABEL = 'Start over'
+export const GIFT_BUDGET_STARTING_OVER_LABEL = 'Starting over…'
 export function giftBudgetStartOverTitle(name: string): string {
   return `Start ${name} over?`
 }
@@ -89,4 +99,3 @@ export function giftBudgetDeleteTitle(name: string): string {
 }
 export const GIFT_BUDGET_DELETE_BODY = 'Its people and gifts come off. The bucket and its money stay.'
 
-export const GIFT_BUDGET_INVALID_AMOUNT = 'Enter an amount like 125 or 125.50.'

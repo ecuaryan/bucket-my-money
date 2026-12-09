@@ -74,6 +74,13 @@ async function readAll<T>(page: (from: number, to: number) => Page<T>): Promise<
 
 const READ_PAGE_ROWS = 1000
 
+/** The buckets the household's gift budgets use, each once (the Gift list shortcut). */
+export async function fetchGiftBudgetBucketIds(): Promise<string[]> {
+  const { data, error } = await supabase.from('gift_budgets').select('bucket_id').not('bucket_id', 'is', null)
+  throwOn(error)
+  return [...new Set((data ?? []).map((r) => r.bucket_id).filter((id): id is string => id !== null))]
+}
+
 /** Every gift budget the household has, people and gifts in their saved order. */
 export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
   // Ordered by id so the pages never overlap or skip a row.
@@ -141,16 +148,27 @@ export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
   }))
 }
 
+export interface BucketNeeds {
+  /** What every budget on the bucket still needs. */
+  stillToSpendCents: bigint
+  /** The people's budgets on every budget on the bucket. */
+  budgetCents: bigint
+}
+
 /**
- * What every budget on each bucket still needs. Budgets can share a bucket,
- * and none may offer to Unbucket money another one still needs.
+ * What the budgets on each bucket need. Budgets can share a bucket, and none
+ * may offer to Unbucket money another one still needs.
  */
-export function stillToSpendByBucket(budgets: readonly GiftBudget[]): Map<string, bigint> {
-  const byBucket = new Map<string, bigint>()
+export function needsByBucket(budgets: readonly GiftBudget[]): Map<string, BucketNeeds> {
+  const byBucket = new Map<string, BucketNeeds>()
   for (const b of budgets) {
     if (!b.bucketId) continue
-    const still = budgetTotals(b.people.map((p) => personTotals(p.budgetCents, p.items, b.taxMilli))).stillToSpendCents
-    byBucket.set(b.bucketId, (byBucket.get(b.bucketId) ?? 0n) + still)
+    const totals = budgetTotals(b.people.map((p) => personTotals(p.budgetCents, p.items, b.taxMilli)))
+    const prev = byBucket.get(b.bucketId) ?? { stillToSpendCents: 0n, budgetCents: 0n }
+    byBucket.set(b.bucketId, {
+      stillToSpendCents: prev.stillToSpendCents + totals.stillToSpendCents,
+      budgetCents: prev.budgetCents + totals.budgetCents,
+    })
   }
   return byBucket
 }
@@ -254,25 +272,39 @@ export async function deleteGiftPerson(id: string): Promise<void> {
   throwOn(error)
 }
 
-/** Save a budget's people in this order (only the rows whose place changed). */
-export async function reorderGiftPeople(people: readonly GiftPerson[], orderedIds: readonly string[]): Promise<void> {
-  const current = new Map(people.map((p) => [p.id, p.sortOrder]))
+/** Save rows in this order (only the rows whose place changed). */
+async function saveOrder(
+  table: 'gift_budget_people' | 'gift_budget_items',
+  rows: readonly { id: string; sortOrder: number }[],
+  orderedIds: readonly string[],
+): Promise<void> {
+  const current = new Map(rows.map((r) => [r.id, r.sortOrder]))
   for (const [index, id] of orderedIds.entries()) {
     if (current.get(id) === index) continue
-    const { error } = await supabase.from('gift_budget_people').update({ sort_order: index }).eq('id', id)
+    const { error } = await supabase.from(table).update({ sort_order: index }).eq('id', id)
     throwOn(error)
   }
 }
 
-/** A budget's person ids with one moved up or down; null at an end. */
-export function movedPersonIds(people: readonly GiftPerson[], personId: string, direction: 'up' | 'down'): string[] | null {
-  const ids = people.map((p) => p.id)
-  const from = ids.indexOf(personId)
+/** Save a budget's people in this order. */
+export function reorderGiftPeople(people: readonly GiftPerson[], orderedIds: readonly string[]): Promise<void> {
+  return saveOrder('gift_budget_people', people, orderedIds)
+}
+
+/** Save a person's gifts in this order. */
+export function reorderGiftItems(items: readonly GiftItem[], orderedIds: readonly string[]): Promise<void> {
+  return saveOrder('gift_budget_items', items, orderedIds)
+}
+
+/** Row ids with one moved up or down; null at an end. */
+export function movedIds(rows: readonly { id: string }[], id: string, direction: 'up' | 'down'): string[] | null {
+  const ids = rows.map((r) => r.id)
+  const from = ids.indexOf(id)
   if (from === -1) return null
   const to = direction === 'up' ? from - 1 : from + 1
   if (to < 0 || to >= ids.length) return null
   ids.splice(from, 1)
-  ids.splice(to, 0, personId)
+  ids.splice(to, 0, id)
   return ids
 }
 
@@ -321,18 +353,24 @@ export async function deleteGiftItem(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Which people rows are open: per person, per device (like the plan's View).
+// Which people rows are open, and which budget cards are folded: per row, per
+// device (like the plan's View).
 // ---------------------------------------------------------------------------
 
 const OPEN_STORAGE_PREFIX = 'bucketmymoney_gift_open:'
+const FOLDED_STORAGE_PREFIX = 'bucketmymoney_gift_folded:'
 
 export function giftOpenStorageKey(memberId: string): string {
   return `${OPEN_STORAGE_PREFIX}${memberId}`
 }
 
-export function readOpenPeople(memberId: string): Set<string> {
+export function giftFoldedStorageKey(memberId: string): string {
+  return `${FOLDED_STORAGE_PREFIX}${memberId}`
+}
+
+function readIdSet(key: string): Set<string> {
   try {
-    const raw = localStorage.getItem(giftOpenStorageKey(memberId))
+    const raw = localStorage.getItem(key)
     const parsed: unknown = raw ? JSON.parse(raw) : []
     return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [])
   } catch {
@@ -340,10 +378,26 @@ export function readOpenPeople(memberId: string): Set<string> {
   }
 }
 
-export function writeOpenPeople(memberId: string, open: ReadonlySet<string>): void {
+function writeIdSet(key: string, ids: ReadonlySet<string>): void {
   try {
-    localStorage.setItem(giftOpenStorageKey(memberId), JSON.stringify([...open]))
+    localStorage.setItem(key, JSON.stringify([...ids]))
   } catch {
-    // private mode: open rows simply aren't remembered
+    // private mode: simply not remembered
   }
+}
+
+export function readOpenPeople(memberId: string): Set<string> {
+  return readIdSet(giftOpenStorageKey(memberId))
+}
+
+export function writeOpenPeople(memberId: string, open: ReadonlySet<string>): void {
+  writeIdSet(giftOpenStorageKey(memberId), open)
+}
+
+export function readFoldedBudgets(memberId: string): Set<string> {
+  return readIdSet(giftFoldedStorageKey(memberId))
+}
+
+export function writeFoldedBudgets(memberId: string, folded: ReadonlySet<string>): void {
+  writeIdSet(giftFoldedStorageKey(memberId), folded)
 }
