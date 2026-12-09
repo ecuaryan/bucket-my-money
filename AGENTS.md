@@ -24,7 +24,7 @@ Entry point for AI coding agents (and humans) working in this repo.
 7. **[docs/BRAND.md](./docs/BRAND.md)** — product voice, Unbucketed terminology,
    and the full **Product narrative** (word-for-word). User-facing strings live in
    `src/lib/brand/<feature>.ts` (core, auth, admin, kids, buckets, autoBucket,
-   bank, history); always import from the `@/lib/brand` barrel.
+   bank, history, plan, giftBudgets); always import from the `@/lib/brand` barrel.
 8. **[docs/BANK_PROVIDERS.md](./docs/BANK_PROVIDERS.md)** — SimpleFIN (active),
    Plaid (`plaid` flag, owner's household, 10 lifetime Items), Teller (quiesced).
    `accounts` is provider-neutral; per-provider credential tables are

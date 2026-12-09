@@ -214,6 +214,8 @@ them from `@/lib/brand`. Feature files import only `core`.
 | `autoBucket.ts` | Auto-bucket rules, editor, Run now |
 | `bank.ts` | SimpleFIN, Plaid, Teller, bank activity, refresh |
 | `history.ts` | History filters, notes, empty states |
+| `plan.ts` | Plan tab, its sheets and notes |
+| `giftBudgets.ts` | Gift budgets under the Plan's notes |
 
 Move-money intents live in `moveMoneyDialogCopy.ts`; the full product story is
 [above](#product-narrative).

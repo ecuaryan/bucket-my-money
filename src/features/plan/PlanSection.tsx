@@ -678,7 +678,8 @@ export default function PlanSection({
   }
 
   // Gift budgets (flagged households): adults edit them, lock or not. They load
-  // on their own, so a plan that fails to load never hides them.
+  // on their own, so a plan that fails to load never hides them, and they stay
+  // second in every branch below so the plan loading never remounts them.
   const giftBudgets =
     giftBudgetsEnabled && onCoverFromBucket ? (
       <GiftBudgetsSection
@@ -687,6 +688,8 @@ export default function PlanSection({
         accessToken={accessToken}
         buckets={buckets}
         bucketsReady={bucketsReady}
+        // A shared adult with an empty plan sees nothing above them.
+        flush={lines !== null && lines.length === 0 && !isAdmin}
         onCoverFromBucket={onCoverFromBucket}
       />
     ) : null
@@ -715,189 +718,190 @@ export default function PlanSection({
     .map((b) => ({ id: b.id, name: b.name, notes: b.notes ?? null }))
 
   return (
-    <section ref={sectionRef} aria-label={PLAN_TAB_LABEL}>
-      {lines.length === 0 && !isAdmin ? null : lines.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl bg-zinc-950 px-6 py-12 text-center ring-1 ring-zinc-800">
-          <p className="text-base text-zinc-300">{PLAN_EMPTY_BODY}</p>
-          {isAdmin ? (
-            <button
-              type="button"
-              onClick={() => setAddSection('income')}
-              className="w-full max-w-72 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
-            >
-              {PLAN_ADD_INCOME_LABEL}
-            </button>
-          ) : null}
-        </div>
-      ) : (
-        // The table and the edit pill's own spot under it: the pill floats over
-        // the table while it runs past the screen, and parks in its spot at the
-        // table's end (native sticky), never over the notes below.
-        <div>
-          <div onPointerDownCapture={sorted ? () => setPressing(true) : undefined}>
-          <PlanTable
-            lines={shownLines ?? lines}
-            sorted={sorted}
-            totals={totals}
-            columns={columns}
-            compact={view.compact}
-            locked={isAdmin && view.locked}
-            onLockedTap={showLockedHint}
-            canEdit={canEdit}
-            flashIds={flashIds}
-            editing={liveEditing}
-            lineName={lineName}
-            lineHasNote={(line) => Boolean(lineNotes(line)?.trim())}
-            lineHasDetails={(line) => canEdit || Boolean(line.paidBy) || Boolean(lineNotes(line)?.trim())}
-            masked={masked}
-            onStartEdit={startEdit}
-            onEditText={(text) => {
-              const prev = editingRef.current
-              if (prev) setEditing({ ...prev, text, invalid: false })
-            }}
-            onCommit={(via) => void commitEdit(via)}
-            onCancel={cancelEdit}
-            onOpenLine={(line) => setOpenLineId(line.id)}
-            onReorder={(section, ids) => void reorderSection(section, ids)}
-            onAdd={setAddSection}
-            onOpenView={() => setViewOpen(true)}
-            linkedColumn={linkedColumn}
-            linkedRuleName={linkedRule ? autoOrganizeDisplayName(linkedRule) : null}
-            onOpenLink={() => setLinkOpen(true)}
-          />
-          </div>
-          {isAdmin ? (
-            <PlanEditBar
-              // Kept in place while a cell is open, so nothing below moves.
-              hidden={Boolean(liveEditing)}
-              locked={view.locked}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              onToggleLock={() => changeView({ ...view, locked: !view.locked })}
-              onUndo={() => void step('undo')}
-              onRedo={() => void step('redo')}
-            />
-          ) : null}
-        </div>
-      )}
-
-      {/* One household note under the plan: what the table can't hold. Shared
-          members see it when there is one; admins can always add one, even with
-          editing locked (the lock guards the numbers). */}
-      {lines.length > 0 && (notes || isAdmin) ? (
-        <section
-          aria-label={PLAN_NOTES_TITLE}
-          className="mt-4 rounded-2xl bg-zinc-950 px-4 py-3 ring-1 ring-zinc-800"
-        >
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-zinc-200">{PLAN_NOTES_TITLE}</h3>
-            {isAdmin && notes ? (
+    <>
+      <section ref={sectionRef} aria-label={PLAN_TAB_LABEL}>
+        {lines.length === 0 && !isAdmin ? null : lines.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 rounded-2xl bg-zinc-950 px-6 py-12 text-center ring-1 ring-zinc-800">
+            <p className="text-base text-zinc-300">{PLAN_EMPTY_BODY}</p>
+            {isAdmin ? (
               <button
                 type="button"
-                onClick={() => setNotesOpen(true)}
-                className="-mr-2 rounded-lg px-2 py-2 text-sm font-medium text-emerald-400 transition hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                onClick={() => setAddSection('income')}
+                className="w-full max-w-72 rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
               >
-                {PLAN_NOTES_EDIT_LABEL}
+                {PLAN_ADD_INCOME_LABEL}
               </button>
             ) : null}
           </div>
-          {notes ? (
-            <p className="whitespace-pre-wrap break-words pb-1 text-sm leading-relaxed text-zinc-300">{notes}</p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setNotesOpen(true)}
-              className="mb-1 w-full rounded-lg py-2.5 text-sm font-semibold text-zinc-200 ring-1 ring-inset ring-zinc-700 transition hover:bg-zinc-800"
-            >
-              {PLAN_NOTES_ADD_LABEL}
-            </button>
-          )}
-        </section>
-      ) : null}
+        ) : (
+          // The table and the edit pill's own spot under it: the pill floats over
+          // the table while it runs past the screen, and parks in its spot at the
+          // table's end (native sticky), never over the notes below.
+          <div>
+            <div onPointerDownCapture={sorted ? () => setPressing(true) : undefined}>
+            <PlanTable
+              lines={shownLines ?? lines}
+              sorted={sorted}
+              totals={totals}
+              columns={columns}
+              compact={view.compact}
+              locked={isAdmin && view.locked}
+              onLockedTap={showLockedHint}
+              canEdit={canEdit}
+              flashIds={flashIds}
+              editing={liveEditing}
+              lineName={lineName}
+              lineHasNote={(line) => Boolean(lineNotes(line)?.trim())}
+              lineHasDetails={(line) => canEdit || Boolean(line.paidBy) || Boolean(lineNotes(line)?.trim())}
+              masked={masked}
+              onStartEdit={startEdit}
+              onEditText={(text) => {
+                const prev = editingRef.current
+                if (prev) setEditing({ ...prev, text, invalid: false })
+              }}
+              onCommit={(via) => void commitEdit(via)}
+              onCancel={cancelEdit}
+              onOpenLine={(line) => setOpenLineId(line.id)}
+              onReorder={(section, ids) => void reorderSection(section, ids)}
+              onAdd={setAddSection}
+              onOpenView={() => setViewOpen(true)}
+              linkedColumn={linkedColumn}
+              linkedRuleName={linkedRule ? autoOrganizeDisplayName(linkedRule) : null}
+              onOpenLink={() => setLinkOpen(true)}
+            />
+            </div>
+            {isAdmin ? (
+              <PlanEditBar
+                // Kept in place while a cell is open, so nothing below moves.
+                hidden={Boolean(liveEditing)}
+                locked={view.locked}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onToggleLock={() => changeView({ ...view, locked: !view.locked })}
+                onUndo={() => void step('undo')}
+                onRedo={() => void step('redo')}
+              />
+            ) : null}
+          </div>
+        )}
 
+        {/* One household note under the plan: what the table can't hold. Shared
+            members see it when there is one; admins can always add one, even with
+            editing locked (the lock guards the numbers). */}
+        {lines.length > 0 && (notes || isAdmin) ? (
+          <section
+            aria-label={PLAN_NOTES_TITLE}
+            className="mt-4 rounded-2xl bg-zinc-950 px-4 py-3 ring-1 ring-zinc-800"
+          >
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-zinc-200">{PLAN_NOTES_TITLE}</h3>
+              {isAdmin && notes ? (
+                <button
+                  type="button"
+                  onClick={() => setNotesOpen(true)}
+                  className="-mr-2 rounded-lg px-2 py-2 text-sm font-medium text-emerald-400 transition hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  {PLAN_NOTES_EDIT_LABEL}
+                </button>
+              ) : null}
+            </div>
+            {notes ? (
+              <p className="whitespace-pre-wrap break-words pb-1 text-sm leading-relaxed text-zinc-300">{notes}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNotesOpen(true)}
+                className="mb-1 w-full rounded-lg py-2.5 text-sm font-semibold text-zinc-200 ring-1 ring-inset ring-zinc-700 transition hover:bg-zinc-800"
+              >
+                {PLAN_NOTES_ADD_LABEL}
+              </button>
+            )}
+          </section>
+        ) : null}
+
+        {addSection ? (
+          <PlanAddLineSheet
+            key={addSection}
+            section={addSection}
+            bucketOptions={bucketOptions}
+            onClose={() => setAddSection(null)}
+            onAdd={addLine}
+          />
+        ) : null}
+
+        {openLine ? (
+          <PlanLineSheet
+            key={openLine.id}
+            line={openLine}
+            displayName={lineName(openLine)}
+            displayNotes={lineNotes(openLine)}
+            canEdit={canEdit}
+            // Largest first sets the order, so a line can't be moved by hand.
+            canMoveUp={!sorted && movedSectionIds(lines, openLine.id, 'up') !== null}
+            canMoveDown={!sorted && movedSectionIds(lines, openLine.id, 'down') !== null}
+            onClose={() => setOpenLineId(null)}
+            onSave={(values) => saveDetails(openLine, values)}
+            onMove={(direction) => moveLine(openLine, direction)}
+            onDelete={() => removeLine(openLine)}
+          />
+        ) : null}
+
+        {notesOpen && isAdmin ? (
+          <PlanNotesSheet
+            notes={notes}
+            onClose={() => setNotesOpen(false)}
+            onSave={async (next) => {
+              await setPlanNotes(next)
+              setNotes(next)
+              setNotesOpen(false)
+            }}
+          />
+        ) : null}
+
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
+
+        {lockedHint && isAdmin && view.locked ? (
+          <TapHint
+            key={lockedHint.key}
+            anchor={lockedHint.anchor}
+            text={PLAN_LOCKED_NOTICE}
+            onDone={() => setLockedHint(null)}
+          />
+        ) : null}
+
+        {viewOpen ? (
+          <PlanViewSheet prefs={view} onChange={changeView} onClose={() => setViewOpen(false)} />
+        ) : null}
+
+        {linkOpen ? (
+          <PlanLinkSheet
+            canEdit={canEdit}
+            linked={
+              linkedRule
+                ? {
+                    id: linkedRule.id,
+                    name: autoOrganizeDisplayName(linkedRule),
+                    cadenceSummary: linkedRule.cadenceSummary,
+                    bucketCount: linkedRun.count,
+                  }
+                : null
+            }
+            linkableRules={linkableRules}
+            eachRunText={formatCellCents(linkedRun.cents, masked)}
+            bucketCount={linkedRun.count}
+            planBucketCount={planBucketCount}
+            onOpenAutoBucket={() => {
+              setLinkOpen(false)
+              onOpenAutoBucket()
+            }}
+            onLink={changeLink}
+            onClose={() => setLinkOpen(false)}
+          />
+        ) : null}
+      </section>
       {giftBudgets}
-
-      {addSection ? (
-        <PlanAddLineSheet
-          key={addSection}
-          section={addSection}
-          bucketOptions={bucketOptions}
-          onClose={() => setAddSection(null)}
-          onAdd={addLine}
-        />
-      ) : null}
-
-      {openLine ? (
-        <PlanLineSheet
-          key={openLine.id}
-          line={openLine}
-          displayName={lineName(openLine)}
-          displayNotes={lineNotes(openLine)}
-          canEdit={canEdit}
-          // Largest first sets the order, so a line can't be moved by hand.
-          canMoveUp={!sorted && movedSectionIds(lines, openLine.id, 'up') !== null}
-          canMoveDown={!sorted && movedSectionIds(lines, openLine.id, 'down') !== null}
-          onClose={() => setOpenLineId(null)}
-          onSave={(values) => saveDetails(openLine, values)}
-          onMove={(direction) => moveLine(openLine, direction)}
-          onDelete={() => removeLine(openLine)}
-        />
-      ) : null}
-
-      {notesOpen && isAdmin ? (
-        <PlanNotesSheet
-          notes={notes}
-          onClose={() => setNotesOpen(false)}
-          onSave={async (next) => {
-            await setPlanNotes(next)
-            setNotes(next)
-            setNotesOpen(false)
-          }}
-        />
-      ) : null}
-
-      <p className="sr-only" aria-live="polite">
-        {announcement}
-      </p>
-
-      {lockedHint && isAdmin && view.locked ? (
-        <TapHint
-          key={lockedHint.key}
-          anchor={lockedHint.anchor}
-          text={PLAN_LOCKED_NOTICE}
-          onDone={() => setLockedHint(null)}
-        />
-      ) : null}
-
-      {viewOpen ? (
-        <PlanViewSheet prefs={view} onChange={changeView} onClose={() => setViewOpen(false)} />
-      ) : null}
-
-      {linkOpen ? (
-        <PlanLinkSheet
-          canEdit={canEdit}
-          linked={
-            linkedRule
-              ? {
-                  id: linkedRule.id,
-                  name: autoOrganizeDisplayName(linkedRule),
-                  cadenceSummary: linkedRule.cadenceSummary,
-                  bucketCount: linkedRun.count,
-                }
-              : null
-          }
-          linkableRules={linkableRules}
-          eachRunText={formatCellCents(linkedRun.cents, masked)}
-          bucketCount={linkedRun.count}
-          planBucketCount={planBucketCount}
-          onOpenAutoBucket={() => {
-            setLinkOpen(false)
-            onOpenAutoBucket()
-          }}
-          onLink={changeLink}
-          onClose={() => setLinkOpen(false)}
-        />
-      ) : null}
-    </section>
+    </>
   )
 }

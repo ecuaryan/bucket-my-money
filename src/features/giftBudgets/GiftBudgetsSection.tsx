@@ -4,6 +4,7 @@ import { useHideAmounts } from '@/lib/HideAmountsProvider'
 import { formatErrorMessage } from '@/lib/errorMessage'
 import { toast } from '@/lib/toast'
 import { LoadErrorPanel } from '@/components/ui/LoadErrorPanel'
+import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { COMPACT_NEUTRAL_BUTTON, COMPACT_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 import {
   budgetTotals,
@@ -28,11 +29,12 @@ import {
   nextSortOrder,
   readOpenPeople,
   reorderGiftPeople,
-  stillToSpendByBucket,
+  needsByBucket,
   updateGiftBudget,
   updateGiftItem,
   updateGiftPerson,
   writeOpenPeople,
+  type BucketNeeds,
   type GiftBudget,
   type GiftItem,
   type GiftPerson,
@@ -48,15 +50,17 @@ import {
   GIFT_BUDGET_TOTAL_GIFTS_LABEL,
   GIFT_BUDGET_TOTAL_LEFT_LABEL,
   GIFT_BUDGETS_TITLE,
-  GIFT_NO_PRICE,
   GIFT_PERSON_ADD_LABEL,
   GIFT_STATUS_FILTER_LABEL,
   GIFT_STATUS_LABELS,
   giftBudgetBucketShort,
   giftBudgetMoveLabel,
+  giftEditAria,
+  giftNewTitle,
   giftPersonSummaryAria,
   giftStatusFilterAria,
   giftTagAria,
+  PLAN_EMPTY_VALUE,
 } from '@/lib/brand'
 import type { Database } from '@/types/database'
 import { GiftBudgetSheet, GiftItemSheet, GiftPersonSheet } from './GiftBudgetSheets'
@@ -68,15 +72,30 @@ const OWN_CHANGE_WINDOW_MS = 4000
 const FLASH_MS = 1600
 
 /** Status chips: a label and a tint, never color alone. */
-const STATUS_TONE: Record<GiftStatus, string> = {
-  to_buy: 'bg-zinc-800 text-zinc-300 ring-zinc-700',
-  ordered: 'bg-amber-500/10 text-amber-200 ring-amber-500/30',
-  bought: 'bg-sky-500/10 text-sky-200 ring-sky-500/30',
-  wrapped: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30',
-  return: 'bg-red-500/10 text-red-300 ring-red-500/30',
+const STATUS_TINT: Record<GiftStatus, string> = {
+  to_buy: 'bg-zinc-800 text-zinc-300',
+  ordered: 'bg-amber-500/10 text-amber-200',
+  bought: 'bg-sky-500/10 text-sky-200',
+  wrapped: 'bg-emerald-500/10 text-emerald-300',
+  return: 'bg-red-500/10 text-red-300',
+}
+const STATUS_RING: Record<GiftStatus, string> = {
+  to_buy: 'ring-zinc-700',
+  ordered: 'ring-amber-500/30',
+  bought: 'ring-sky-500/30',
+  wrapped: 'ring-emerald-500/30',
+  return: 'ring-red-500/30',
+}
+/** A selected filter chip: the status tint with a full-strength ring. */
+const STATUS_RING_SELECTED: Record<GiftStatus, string> = {
+  to_buy: 'ring-zinc-400',
+  ordered: 'ring-amber-400',
+  bought: 'ring-sky-400',
+  wrapped: 'ring-emerald-400',
+  return: 'ring-red-400',
 }
 
-const CARD_CLASS = 'mt-4 rounded-2xl bg-zinc-950 ring-1 ring-zinc-800'
+const CARD_CLASS = 'rounded-2xl bg-zinc-950 ring-1 ring-zinc-800'
 const OUTLINE_BUTTON_CLASS =
   'w-full rounded-lg py-2.5 text-sm font-semibold text-zinc-200 ring-1 ring-inset ring-zinc-700 transition hover:bg-zinc-800'
 const LINK_BUTTON_CLASS =
@@ -95,6 +114,8 @@ interface Props {
   buckets: readonly Bucket[]
   /** False while the bucket list is still loading: budgets wait for it. */
   bucketsReady: boolean
+  /** Nothing shows above (a shared adult's empty plan): no gap on top. */
+  flush?: boolean
   /** Open the move sheet as a cover from this bucket, with this amount filled in. */
   onCoverFromBucket: (bucketId: string, amountCents: bigint) => void
 }
@@ -106,9 +127,12 @@ export default function GiftBudgetsSection({
   accessToken,
   buckets,
   bucketsReady,
+  flush = false,
   onCoverFromBucket,
 }: Props) {
-  const { formatMoney } = useHideAmounts()
+  const top = flush ? '' : 'mt-4'
+  const { formatMoney, hidden, peeking } = useHideAmounts()
+  const masked = hidden && !peeking
   const money = useCallback((cents: bigint) => formatMoney(Number(cents) / 100), [formatMoney])
 
   const [budgets, setBudgets] = useState<GiftBudget[] | null>(null)
@@ -171,6 +195,29 @@ export default function GiftBudgetsSection({
     void load()
   }, [load])
 
+  // A filter whose last gift changed status is dropped (not left to switch
+  // itself back on later), and open rows of deleted people are forgotten.
+  useEffect(() => {
+    if (!budgets) return
+    setFilters((prev) => {
+      let next: Map<string, GiftStatus> | null = null
+      for (const [budgetId, status] of prev) {
+        const b = budgets.find((x) => x.id === budgetId)
+        if (b?.people.some((p) => p.items.some((i) => i.status === status))) continue
+        next ??= new Map(prev)
+        next.delete(budgetId)
+      }
+      return next ?? prev
+    })
+    const ids = new Set(budgets.flatMap((b) => b.people.map((p) => p.id)))
+    setOpenPeople((prev) => {
+      if ([...prev].every((id) => ids.has(id))) return prev
+      const next = new Set([...prev].filter((id) => ids.has(id)))
+      writeOpenPeople(memberId, next)
+      return next
+    })
+  }, [budgets, memberId])
+
   useEffect(() => {
     const timers = flashTimers.current
     return () => {
@@ -193,7 +240,12 @@ export default function GiftBudgetsSection({
         // Rows this device just inserted have no id here yet: any insert right
         // after a local write is ours.
         const ownInsert = payload.eventType === 'INSERT' && Date.now() - lastOwnWrite.current < OWN_CHANGE_WINDOW_MS
-        if (id && !own && !ownInsert) pendingFlash.current.add(id)
+        if (id && !own && !ownInsert) {
+          pendingFlash.current.add(id)
+          // A gift's row may be hidden in a collapsed person: their row glows too.
+          const personId = (payload.new as { person_id?: string }).person_id
+          if (personId) pendingFlash.current.add(personId)
+        }
       }
       if (reloadTimer.current) clearTimeout(reloadTimer.current)
       reloadTimer.current = setTimeout(() => {
@@ -289,7 +341,7 @@ export default function GiftBudgetsSection({
   if (loadError !== null && budgets === null) {
     return (
       <LoadErrorPanel
-        className="mt-4"
+        className={top}
         title={GIFT_BUDGET_LOAD_ERROR_TITLE}
         message={loadError}
         onRetry={() => void load()}
@@ -297,12 +349,10 @@ export default function GiftBudgetsSection({
     )
   }
   if (budgets === null || !bucketsReady) {
-    return (
-      <div aria-busy="true" aria-label={GIFT_BUDGET_LOADING_ARIA_LABEL} className={CARD_CLASS + ' h-24 animate-pulse'} />
-    )
+    return <ListSkeleton label={GIFT_BUDGET_LOADING_ARIA_LABEL} rows={2} className={top} />
   }
 
-  const stillByBucket = stillToSpendByBucket(budgets)
+  const bucketNeeds = needsByBucket(budgets)
 
   // ---- what an open sheet is about ----
   const sheetBudget =
@@ -323,7 +373,7 @@ export default function GiftBudgetsSection({
   return (
     <>
       {budgets.length === 0 ? (
-        <section aria-label={GIFT_BUDGETS_TITLE} className={CARD_CLASS + ' px-4 py-3'}>
+        <section aria-label={GIFT_BUDGETS_TITLE} className={`${CARD_CLASS} ${top} px-4 py-3`}>
           <div className="flex min-h-11 items-center">
             <h3 className="text-sm font-semibold text-zinc-200">{GIFT_BUDGETS_TITLE}</h3>
           </div>
@@ -337,12 +387,13 @@ export default function GiftBudgetsSection({
         </section>
       ) : (
         <>
-          {budgets.map((budget) => (
+          {budgets.map((budget, index) => (
             <GiftBudgetCard
               key={budget.id}
+              className={index === 0 ? top : 'mt-4'}
               budget={budget}
               bucket={budget.bucketId ? bucketsById.get(budget.bucketId) ?? null : null}
-              bucketStillToSpendCents={budget.bucketId ? stillByBucket.get(budget.bucketId) ?? 0n : 0n}
+              bucketNeeds={budget.bucketId ? bucketNeeds.get(budget.bucketId) ?? null : null}
               money={money}
               openPeople={openPeople}
               filter={filters.get(budget.id) ?? null}
@@ -375,6 +426,7 @@ export default function GiftBudgetsSection({
               ? {
                   name: sheetBudget.name,
                   bucketId: sheetBudget.bucketId,
+                  bucketName: sheetBudget.bucketId ? bucketsById.get(sheetBudget.bucketId)?.name ?? null : null,
                   taxMilli: sheetBudget.taxMilli,
                   giftCount: sheetBudget.people.reduce((n, p) => n + p.items.length, 0),
                 }
@@ -413,6 +465,7 @@ export default function GiftBudgetsSection({
         <GiftPersonSheet
           key={sheet.personId ?? 'new'}
           person={sheetPerson}
+          masked={masked}
           canMoveUp={sheetPerson ? movedPersonIds(sheetPersonBudget.people, sheetPerson.id, 'up') !== null : false}
           canMoveDown={sheetPerson ? movedPersonIds(sheetPersonBudget.people, sheetPerson.id, 'down') !== null : false}
           onClose={() => setSheet(null)}
@@ -454,6 +507,7 @@ export default function GiftBudgetsSection({
           item={sheetItem}
           personName={itemPerson.name}
           taxMilli={itemBudget.taxMilli}
+          masked={masked}
           onClose={() => setSheet(null)}
           onSave={async (fields) => {
             if (sheetItem) {
@@ -508,13 +562,71 @@ function wrapAtSlashes(name: string): string {
 
 /** "-$5" in red when below zero; the sign is always in the text too. */
 function leftClass(cents: bigint): string {
-  return cents < 0n ? 'text-red-400' : 'text-zinc-100'
+  return cents < 0n ? 'text-red-300' : 'text-zinc-100'
+}
+
+/**
+ * A person's row: name with gifts / budget under it, and what's left. A plain
+ * header (not a button that would do nothing) when it can't be toggled.
+ */
+function PersonHeader({
+  name,
+  gifts,
+  budget,
+  left,
+  leftCents,
+  open,
+  panelId,
+  onToggle,
+}: {
+  name: string
+  gifts: string
+  budget: string
+  left: string
+  leftCents: bigint
+  open: boolean
+  panelId: string
+  onToggle: (() => void) | null
+}) {
+  const label = giftPersonSummaryAria(name, gifts, budget, left)
+  const body = (
+    <>
+      {onToggle ? <Chevron open={open} /> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-sm font-medium text-zinc-200">{wrapAtSlashes(name)}</span>
+        <span className="block text-xs tabular-nums text-zinc-500">
+          {gifts} / {budget}
+        </span>
+      </span>
+      <span className={'shrink-0 text-right text-sm font-semibold tabular-nums ' + leftClass(leftCents)}>{left}</span>
+    </>
+  )
+  if (!onToggle) {
+    return (
+      <div role="group" aria-label={label} className="relative flex min-h-12 items-center gap-2 px-4 py-2">
+        {body}
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? panelId : undefined}
+      aria-label={label}
+      onClick={onToggle}
+      className="relative flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
+    >
+      {body}
+    </button>
+  )
 }
 
 function GiftBudgetCard({
+  className,
   budget,
   bucket,
-  bucketStillToSpendCents,
+  bucketNeeds,
   money,
   openPeople,
   filter,
@@ -529,9 +641,10 @@ function GiftBudgetCard({
   onCover,
 }: {
   budget: GiftBudget
+  className: string
   bucket: Bucket | null
-  /** What every budget on this bucket still needs, this one included. */
-  bucketStillToSpendCents: bigint
+  /** What every budget on this bucket needs, this one included. */
+  bucketNeeds: BucketNeeds | null
   money: (cents: bigint) => string
   openPeople: ReadonlySet<string>
   filter: GiftStatus | null
@@ -549,7 +662,11 @@ function GiftBudgetCard({
     budget.people.map((p) => [p.id, personTotals(p.budgetCents, p.items, budget.taxMilli)]),
   )
   const totals = budgetTotals([...perPerson.values()])
-  const ready = bucket ? readyToMoveCents(dollarsToCents(bucket.allocated_amount), bucketStillToSpendCents) : null
+  // No budgets set on the bucket yet: nothing to compare it with.
+  const ready =
+    bucket && bucketNeeds && bucketNeeds.budgetCents > 0n
+      ? readyToMoveCents(dollarsToCents(bucket.allocated_amount), bucketNeeds.stillToSpendCents)
+      : null
 
   const statusCounts = new Map<GiftStatus, number>()
   for (const p of budget.people) for (const i of p.items) statusCounts.set(i.status, (statusCounts.get(i.status) ?? 0) + 1)
@@ -558,11 +675,16 @@ function GiftBudgetCard({
   const shownPeople = activeFilter ? budget.people.filter((p) => p.items.some((i) => i.status === activeFilter)) : budget.people
 
   return (
-    <section aria-label={budget.name} className={CARD_CLASS + ' overflow-clip'}>
+    <section aria-label={budget.name} className={`${CARD_CLASS} ${className} overflow-clip`}>
       <div className="px-4 pt-3">
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h3 className="min-w-0 break-words text-sm font-semibold text-zinc-200">{budget.name}</h3>
-          <button type="button" onClick={onEditBudget} className={LINK_BUTTON_CLASS}>
+          <button
+            type="button"
+            onClick={onEditBudget}
+            aria-label={giftEditAria(budget.name)}
+            className={LINK_BUTTON_CLASS}
+          >
             {GIFT_BUDGET_EDIT_LABEL}
           </button>
         </div>
@@ -615,7 +737,9 @@ function GiftBudgetCard({
                   onClick={() => onToggleFilter(status)}
                   className={
                     'min-h-8 rounded-full px-3 text-xs font-semibold ring-1 ring-inset transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ' +
-                    (selected ? STATUS_TONE[status] + ' ring-current' : 'text-zinc-300 ring-zinc-700 hover:bg-zinc-800')
+                    (selected
+                      ? `${STATUS_TINT[status]} ${STATUS_RING_SELECTED[status]}`
+                      : 'text-zinc-300 ring-zinc-700 hover:bg-zinc-800')
                   }
                 >
                   {GIFT_STATUS_LABELS[status]} <span className="tabular-nums opacity-80">{statusCounts.get(status)}</span>
@@ -637,24 +761,17 @@ function GiftBudgetCard({
             return (
               <li key={person.id} className="relative border-b border-zinc-800 last:border-b-0">
                 <Flash count={flashIds.get(person.id)} />
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={panelId}
-                  aria-label={giftPersonSummaryAria(person.name, money(t.giftsCents), money(t.budgetCents), money(t.leftCents))}
-                  onClick={() => onTogglePerson(person.id)}
-                  disabled={activeFilter !== null}
-                  className="relative flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left transition enabled:hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
-                >
-                  <Chevron open={open} />
-                  <span className="min-w-0 flex-1 break-words text-sm font-medium text-zinc-200">{wrapAtSlashes(person.name)}</span>
-                  <span className="shrink-0 text-right text-xs tabular-nums text-zinc-500">
-                    {money(t.giftsCents)} / {money(t.budgetCents)}
-                  </span>
-                  <span className={'w-20 shrink-0 text-right text-sm font-semibold tabular-nums ' + leftClass(t.leftCents)}>
-                    {money(t.leftCents)}
-                  </span>
-                </button>
+                <PersonHeader
+                  name={person.name}
+                  gifts={money(t.giftsCents)}
+                  budget={money(t.budgetCents)}
+                  left={money(t.leftCents)}
+                  leftCents={t.leftCents}
+                  open={open}
+                  panelId={panelId}
+                  // While a filter is on, everyone it shows is open.
+                  onToggle={activeFilter ? null : () => onTogglePerson(person.id)}
+                />
                 {open ? (
                   <div id={panelId} className="pb-3">
                     {items.length > 0 ? (
@@ -665,7 +782,7 @@ function GiftBudgetCard({
                             <button
                               type="button"
                               onClick={() => onEditItem(item)}
-                              className="relative flex min-h-11 w-full items-center gap-3 py-1.5 pl-10 pr-4 text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
+                              className="relative flex min-h-11 w-full items-center gap-3 py-1.5 pl-4 pr-4 text-left transition hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
                             >
                               <span
                                 aria-label={item.tag ? giftTagAria(item.tag) : undefined}
@@ -680,14 +797,14 @@ function GiftBudgetCard({
                               <span
                                 className={
                                   'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ' +
-                                  STATUS_TONE[item.status]
+                                  `${STATUS_TINT[item.status]} ${STATUS_RING[item.status]}`
                                 }
                               >
                                 {GIFT_STATUS_LABELS[item.status]}
                               </span>
-                              <span className="w-20 shrink-0 text-right text-sm tabular-nums text-zinc-300">
+                              <span className="min-w-16 shrink-0 text-right text-sm tabular-nums text-zinc-300">
                                 {item.priceCents === null
-                                  ? GIFT_NO_PRICE
+                                  ? PLAN_EMPTY_VALUE
                                   : money(giftCostCents(item.priceCents, item.addTax, budget.taxMilli))}
                               </span>
                             </button>
@@ -696,11 +813,21 @@ function GiftBudgetCard({
                       </ul>
                     ) : null}
                     {activeFilter ? null : (
-                      <div className="flex gap-2 pl-10 pr-4 pt-2">
-                        <button type="button" onClick={() => onAddItem(person)} className={COMPACT_PRIMARY_BUTTON}>
+                      <div className="flex gap-2 px-4 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => onAddItem(person)}
+                          aria-label={giftNewTitle(person.name)}
+                          className={COMPACT_PRIMARY_BUTTON}
+                        >
                           {GIFT_ADD_LABEL}
                         </button>
-                        <button type="button" onClick={() => onEditPerson(person)} className={COMPACT_NEUTRAL_BUTTON}>
+                        <button
+                          type="button"
+                          onClick={() => onEditPerson(person)}
+                          aria-label={giftEditAria(person.name)}
+                          className={COMPACT_NEUTRAL_BUTTON}
+                        >
                           {GIFT_BUDGET_EDIT_LABEL}
                         </button>
                       </div>

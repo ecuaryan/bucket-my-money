@@ -141,16 +141,27 @@ export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
   }))
 }
 
+export interface BucketNeeds {
+  /** What every budget on the bucket still needs. */
+  stillToSpendCents: bigint
+  /** The people's budgets on every budget on the bucket. */
+  budgetCents: bigint
+}
+
 /**
- * What every budget on each bucket still needs. Budgets can share a bucket,
- * and none may offer to Unbucket money another one still needs.
+ * What the budgets on each bucket need. Budgets can share a bucket, and none
+ * may offer to Unbucket money another one still needs.
  */
-export function stillToSpendByBucket(budgets: readonly GiftBudget[]): Map<string, bigint> {
-  const byBucket = new Map<string, bigint>()
+export function needsByBucket(budgets: readonly GiftBudget[]): Map<string, BucketNeeds> {
+  const byBucket = new Map<string, BucketNeeds>()
   for (const b of budgets) {
     if (!b.bucketId) continue
-    const still = budgetTotals(b.people.map((p) => personTotals(p.budgetCents, p.items, b.taxMilli))).stillToSpendCents
-    byBucket.set(b.bucketId, (byBucket.get(b.bucketId) ?? 0n) + still)
+    const totals = budgetTotals(b.people.map((p) => personTotals(p.budgetCents, p.items, b.taxMilli)))
+    const prev = byBucket.get(b.bucketId) ?? { stillToSpendCents: 0n, budgetCents: 0n }
+    byBucket.set(b.bucketId, {
+      stillToSpendCents: prev.stillToSpendCents + totals.stillToSpendCents,
+      budgetCents: prev.budgetCents + totals.budgetCents,
+    })
   }
   return byBucket
 }

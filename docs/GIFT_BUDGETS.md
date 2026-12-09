@@ -64,18 +64,23 @@ last card, **Add gift budget** adds another (birthdays, a second holiday).
    less than what's still to be spent, it says how much it's short instead.
 4. **Status filter:** chips with counts (To buy 3 · Ordered 5 · Return 1 …),
    only for statuses in use. One tap shows only those gifts, everyone opened;
-   tap again for all.
-5. **People:** one row each, collapsed by default: name, then *gifts / budget*
-   and Left. Tap to open it: its gifts, then **Add gift**. A person's **Edit**
+   tap again for all. A filter whose last gift changes status turns off.
+5. **People:** one row each, collapsed by default: name with *gifts / budget*
+   under it, and Left. Tap to open it: its gifts, then **Add gift**. While a
+   status filter is on, everyone it shows is open and the rows don't toggle. A person's **Edit**
    (in the open row) changes name and budget, moves them up or down, or
    deletes them. **Add person** ends the list. Which rows are open is
    remembered per person, per device.
 
 ### Gifts
 
-- **Fields:** Name (1–80), **Tag #** (optional, up to 8 characters), **Price**
-  (optional; blank = not priced yet), **Status**, and **Add sales tax**
-  (shown when the budget has a rate; on by default).
+- **Fields:** **Gift** (1–80), then **Price** (optional; blank = not priced
+  yet) beside **Tag #** (optional, up to 8 characters), **Add sales tax**
+  (shown when the budget has a rate; on by default), and **Status**. The sheet
+  is titled with whose gift it is (**Add gift for Zac**).
+- **Hide amounts:** amounts in the card are masked like the rest of the app.
+  An Edit person or gift sheet leaves the money field blank (shown as dots)
+  rather than revealing it, and a blank field keeps the saved amount.
 - **Status:** **To buy · Ordered · Bought · Wrapped · Return**, default
   **Bought** (most rows are added after buying). Shown as a small labeled chip
   (text, never color alone): To buy (zinc), Ordered (amber), Bought (sky),
@@ -105,19 +110,23 @@ All integer cents, BigInt in TypeScript (`src/lib/giftBudgetMath.ts`, pure).
   Unbucketed) with the amount filled in, so it can be changed and confirms
   like any move. No running "already moved" total is stored: after the move,
   the bucket drops by exactly that much and the button goes away. Negative =
-  the bucket is **short**.
+  the bucket is **short**. Neither shows until the budgets on the bucket have
+  a budget set (a new budget with no people doesn't offer the whole bucket).
 
 ## Year to year
 
 **Start over** (in Edit, with a confirm) deletes every gift and keeps the
-people and their budgets. Rename the budget for the new year.
+people and their budgets. Rename the budget for the new year. Do it once the
+season is done: until then everything is paid, so new savings landing in the
+bucket would read as **Unbucket**.
 
 ## Sync
 
 Both phones update live: the section opens its own realtime channel,
 `gift-budgets:<family_id>`, on the three tables (only while it's mounted, so
 only for flagged households), and a change from the other phone makes that row
-glow like a plan line. Last write wins per row. People reorders save one after
+glow like a plan line; a gift's change also glows its person's row, since it's
+often collapsed. Last write wins per row. People reorders save one after
 another, and realtime reloads wait until the last one lands.
 
 Reads page through the API's 1,000-row cap (ordered by id, total from the first
