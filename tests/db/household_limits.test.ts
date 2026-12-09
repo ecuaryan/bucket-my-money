@@ -121,6 +121,57 @@ describe('household limits', () => {
     expect(over.error?.message).toBe('A household can have up to 20 gift budgets.')
   })
 
+  it('caps gift budget people at 1,000 and gifts at 10,000 per household', async () => {
+    const family = await createAdminFamily('limit-gift-rows')
+    const svc = serviceClient()
+    const { data: budget, error } = await svc
+      .from('gift_budgets')
+      .insert({ family_id: family.familyId, name: 'Christmas' })
+      .select('id')
+      .single()
+    expect(error).toBeNull()
+    const people = Array.from({ length: 1000 }, (_, i) => ({
+      family_id: family.familyId,
+      budget_id: budget!.id,
+      name: `Person ${i + 1}`,
+    }))
+    const { data: inserted, error: peopleError } = await svc.from('gift_budget_people').insert(people).select('id')
+    expect(peopleError).toBeNull()
+    const admin = await userClient(family.adminEmail, family.adminPassword)
+    const personOver = await admin
+      .from('gift_budget_people')
+      .insert({ family_id: family.familyId, budget_id: budget!.id, name: 'One more' })
+    expect(personOver.error?.code).toBe('54000')
+    expect(personOver.error?.message).toBe('A household can have up to 1,000 people on gift budgets.')
+
+    const personId = inserted![0].id
+    for (let start = 0; start < 10000; start += 2500) {
+      const gifts = Array.from({ length: 2500 }, (_, i) => ({
+        family_id: family.familyId,
+        person_id: personId,
+        name: `Gift ${start + i + 1}`,
+      }))
+      expect((await svc.from('gift_budget_items').insert(gifts)).error).toBeNull()
+    }
+    const giftOver = await admin
+      .from('gift_budget_items')
+      .insert({ family_id: family.familyId, person_id: personId, name: 'One more' })
+    expect(giftOver.error?.code).toBe('54000')
+    expect(giftOver.error?.message).toBe('A household can have up to 10,000 gifts.')
+
+    // The app pages its reads: one request returns at most 1,000 rows, and the
+    // first page's count says how many more to fetch.
+    const firstPage = await admin
+      .from('gift_budget_items')
+      .select('id', { count: 'exact' })
+      .order('id')
+      .range(0, 999)
+    expect(firstPage.data).toHaveLength(1000)
+    expect(firstPage.count).toBe(10000)
+    const lastPage = await admin.from('gift_budget_items').select('id').order('id').range(9000, 9999)
+    expect(lastPage.data).toHaveLength(1000)
+  })
+
   it('caps an Auto-bucket rule at 300 lines', async () => {
     const family = await createAdminFamily('limit-rule-lines')
     const svc = serviceClient()

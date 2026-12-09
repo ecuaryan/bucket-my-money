@@ -9,6 +9,8 @@ import { formatErrorMessage } from '@/lib/errorMessage'
 import {
   isGiftStatus,
   DEFAULT_GIFT_STATUS,
+  budgetTotals,
+  personTotals,
   taxMilliFromPercent,
   taxMilliToPercent,
   type GiftStatus,
@@ -53,21 +55,54 @@ function throwOn(error: unknown): void {
   if (error) throw new Error(formatErrorMessage(error))
 }
 
+type Page<T> = PromiseLike<{ data: T[] | null; error: unknown; count: number | null }>
+
+/**
+ * Every row of a read, page by page: the API returns at most `max_rows` (1,000)
+ * rows a request and a household may have up to 10,000 gifts. The first page
+ * asks for the total, so a household under the cap still takes one request.
+ */
+async function readAll<T>(page: (from: number, to: number) => Page<T>): Promise<T[]> {
+  const rows: T[] = []
+  for (;;) {
+    const { data, error, count } = await page(rows.length, rows.length + READ_PAGE_ROWS - 1)
+    throwOn(error)
+    rows.push(...(data ?? []))
+    if (!data?.length || count === null || rows.length >= count) return rows
+  }
+}
+
+const READ_PAGE_ROWS = 1000
+
 /** Every gift budget the household has, people and gifts in their saved order. */
 export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
-  const [budgetsRes, peopleRes, itemsRes] = await Promise.all([
-    supabase.from('gift_budgets').select('id, name, bucket_id, sales_tax_percent, sort_order, created_at'),
-    supabase.from('gift_budget_people').select('id, budget_id, name, budget_cents, sort_order, created_at'),
-    supabase
-      .from('gift_budget_items')
-      .select('id, person_id, name, tag, price_cents, add_tax, status, sort_order, created_at'),
+  // Ordered by id so the pages never overlap or skip a row.
+  const [budgetRows, peopleRows, itemRows] = await Promise.all([
+    readAll((from, to) =>
+      supabase
+        .from('gift_budgets')
+        .select('id, name, bucket_id, sales_tax_percent, sort_order, created_at', { count: 'exact' })
+        .order('id')
+        .range(from, to),
+    ),
+    readAll((from, to) =>
+      supabase
+        .from('gift_budget_people')
+        .select('id, budget_id, name, budget_cents, sort_order, created_at', { count: 'exact' })
+        .order('id')
+        .range(from, to),
+    ),
+    readAll((from, to) =>
+      supabase
+        .from('gift_budget_items')
+        .select('id, person_id, name, tag, price_cents, add_tax, status, sort_order, created_at', { count: 'exact' })
+        .order('id')
+        .range(from, to),
+    ),
   ])
-  throwOn(budgetsRes.error)
-  throwOn(peopleRes.error)
-  throwOn(itemsRes.error)
 
   const itemsByPerson = new Map<string, GiftItem[]>()
-  for (const row of [...(itemsRes.data ?? [])].sort(byOrder)) {
+  for (const row of [...itemRows].sort(byOrder)) {
     const list = itemsByPerson.get(row.person_id) ?? []
     list.push({
       id: row.id,
@@ -83,7 +118,7 @@ export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
   }
 
   const peopleByBudget = new Map<string, GiftPerson[]>()
-  for (const row of [...(peopleRes.data ?? [])].sort(byOrder)) {
+  for (const row of [...peopleRows].sort(byOrder)) {
     const list = peopleByBudget.get(row.budget_id) ?? []
     list.push({
       id: row.id,
@@ -96,7 +131,7 @@ export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
     peopleByBudget.set(row.budget_id, list)
   }
 
-  return [...(budgetsRes.data ?? [])].sort(byOrder).map((row) => ({
+  return [...budgetRows].sort(byOrder).map((row) => ({
     id: row.id,
     name: row.name,
     bucketId: row.bucket_id,
@@ -104,6 +139,20 @@ export async function fetchGiftBudgets(): Promise<GiftBudget[]> {
     sortOrder: row.sort_order,
     people: peopleByBudget.get(row.id) ?? [],
   }))
+}
+
+/**
+ * What every budget on each bucket still needs. Budgets can share a bucket,
+ * and none may offer to Unbucket money another one still needs.
+ */
+export function stillToSpendByBucket(budgets: readonly GiftBudget[]): Map<string, bigint> {
+  const byBucket = new Map<string, bigint>()
+  for (const b of budgets) {
+    if (!b.bucketId) continue
+    const still = budgetTotals(b.people.map((p) => personTotals(p.budgetCents, p.items, b.taxMilli))).stillToSpendCents
+    byBucket.set(b.bucketId, (byBucket.get(b.bucketId) ?? 0n) + still)
+  }
+  return byBucket
 }
 
 /** One past the highest sort order, so a new row lands at the end. */
@@ -156,10 +205,15 @@ export async function deleteGiftBudget(id: string): Promise<void> {
 
 /** Start over: every gift on the budget comes off; people and budgets stay. */
 export async function clearGiftBudgetItems(personIds: readonly string[]): Promise<void> {
-  if (personIds.length === 0) return
-  const { error } = await supabase.from('gift_budget_items').delete().in('person_id', [...personIds])
-  throwOn(error)
+  // Ids go in the request URL, so a budget with many people clears in batches.
+  for (let i = 0; i < personIds.length; i += CLEAR_BATCH_PEOPLE) {
+    const batch = personIds.slice(i, i + CLEAR_BATCH_PEOPLE)
+    const { error } = await supabase.from('gift_budget_items').delete().in('person_id', batch)
+    throwOn(error)
+  }
 }
+
+const CLEAR_BATCH_PEOPLE = 100
 
 export interface GiftPersonFields {
   name: string

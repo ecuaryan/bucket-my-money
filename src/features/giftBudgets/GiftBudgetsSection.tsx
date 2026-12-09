@@ -28,6 +28,7 @@ import {
   nextSortOrder,
   readOpenPeople,
   reorderGiftPeople,
+  stillToSpendByBucket,
   updateGiftBudget,
   updateGiftItem,
   updateGiftPerson,
@@ -92,12 +93,21 @@ interface Props {
   accessToken: string | null
   /** The household's buckets (a budget's bucket balance comes from here). */
   buckets: readonly Bucket[]
+  /** False while the bucket list is still loading: budgets wait for it. */
+  bucketsReady: boolean
   /** Open the move sheet as a cover from this bucket, with this amount filled in. */
   onCoverFromBucket: (bucketId: string, amountCents: bigint) => void
 }
 
 /** Gift budgets under the plan's Notes (docs/GIFT_BUDGETS.md), for adults of a flagged household. */
-export default function GiftBudgetsSection({ familyId, memberId, accessToken, buckets, onCoverFromBucket }: Props) {
+export default function GiftBudgetsSection({
+  familyId,
+  memberId,
+  accessToken,
+  buckets,
+  bucketsReady,
+  onCoverFromBucket,
+}: Props) {
   const { formatMoney } = useHideAmounts()
   const money = useCallback((cents: bigint) => formatMoney(Number(cents) / 100), [formatMoney])
 
@@ -116,6 +126,9 @@ export default function GiftBudgetsSection({ familyId, memberId, accessToken, bu
   const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const flashTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const flashCount = useRef(0)
+  // People reorders save one after another; reloads wait for the last one.
+  const reorderQueue = useRef<Promise<unknown>>(Promise.resolve())
+  const reordersPending = useRef(0)
 
   const flash = useCallback((id: string) => {
     flashCount.current += 1
@@ -183,7 +196,9 @@ export default function GiftBudgetsSection({ familyId, memberId, accessToken, bu
         if (id && !own && !ownInsert) pendingFlash.current.add(id)
       }
       if (reloadTimer.current) clearTimeout(reloadTimer.current)
-      reloadTimer.current = setTimeout(() => void load(), 150)
+      reloadTimer.current = setTimeout(() => {
+        if (reordersPending.current === 0) void load()
+      }, 150)
     },
     [load],
   )
@@ -243,6 +258,34 @@ export default function GiftBudgetsSection({ familyId, memberId, accessToken, bu
     }
   }
 
+  /**
+   * Put a budget's people in a new order: shown at once, then saved after any
+   * earlier reorder, so quick Move taps land in the order they were made and
+   * the list never steps back through a half-saved order.
+   */
+  async function reorderPeople(budgetId: string, people: readonly GiftPerson[], ids: string[]) {
+    markOwn(...ids)
+    loadSeq.current += 1
+    setBudgets(
+      (prev) =>
+        prev?.map((b) =>
+          b.id !== budgetId
+            ? b
+            : { ...b, people: ids.map((id, index) => ({ ...b.people.find((p) => p.id === id)!, sortOrder: index })) },
+        ) ?? prev,
+    )
+    reordersPending.current += 1
+    const save = reorderQueue.current.then(() => reorderGiftPeople(people, ids))
+    reorderQueue.current = save.catch(() => {})
+    try {
+      await save
+    } catch (e) {
+      toast.error(formatErrorMessage(e))
+    }
+    reordersPending.current -= 1
+    if (reordersPending.current === 0) void load()
+  }
+
   if (loadError !== null && budgets === null) {
     return (
       <LoadErrorPanel
@@ -253,11 +296,13 @@ export default function GiftBudgetsSection({ familyId, memberId, accessToken, bu
       />
     )
   }
-  if (budgets === null) {
+  if (budgets === null || !bucketsReady) {
     return (
       <div aria-busy="true" aria-label={GIFT_BUDGET_LOADING_ARIA_LABEL} className={CARD_CLASS + ' h-24 animate-pulse'} />
     )
   }
+
+  const stillByBucket = stillToSpendByBucket(budgets)
 
   // ---- what an open sheet is about ----
   const sheetBudget =
@@ -297,6 +342,7 @@ export default function GiftBudgetsSection({ familyId, memberId, accessToken, bu
               key={budget.id}
               budget={budget}
               bucket={budget.bucketId ? bucketsById.get(budget.bucketId) ?? null : null}
+              bucketStillToSpendCents={budget.bucketId ? stillByBucket.get(budget.bucketId) ?? 0n : 0n}
               money={money}
               openPeople={openPeople}
               filter={filters.get(budget.id) ?? null}
@@ -387,21 +433,7 @@ export default function GiftBudgetsSection({ familyId, memberId, accessToken, bu
             sheetPerson
               ? (direction) => {
                   const ids = movedPersonIds(sheetPersonBudget.people, sheetPerson.id, direction)
-                  if (!ids) return
-                  // Shown at once, then saved.
-                  setBudgets((prev) =>
-                    prev?.map((b) =>
-                      b.id !== sheetPersonBudget.id
-                        ? b
-                        : {
-                            ...b,
-                            people: ids.map((id, index) => ({ ...b.people.find((p) => p.id === id)!, sortOrder: index })),
-                          },
-                    ) ?? prev,
-                  )
-                  void write(() => reorderGiftPeople(sheetPersonBudget.people, ids), ids).catch((e) =>
-                    toast.error(formatErrorMessage(e)),
-                  )
+                  if (ids) void reorderPeople(sheetPersonBudget.id, sheetPersonBudget.people, ids)
                 }
               : undefined
           }
@@ -482,6 +514,7 @@ function leftClass(cents: bigint): string {
 function GiftBudgetCard({
   budget,
   bucket,
+  bucketStillToSpendCents,
   money,
   openPeople,
   filter,
@@ -497,6 +530,8 @@ function GiftBudgetCard({
 }: {
   budget: GiftBudget
   bucket: Bucket | null
+  /** What every budget on this bucket still needs, this one included. */
+  bucketStillToSpendCents: bigint
   money: (cents: bigint) => string
   openPeople: ReadonlySet<string>
   filter: GiftStatus | null
@@ -514,7 +549,7 @@ function GiftBudgetCard({
     budget.people.map((p) => [p.id, personTotals(p.budgetCents, p.items, budget.taxMilli)]),
   )
   const totals = budgetTotals([...perPerson.values()])
-  const ready = bucket ? readyToMoveCents(dollarsToCents(bucket.allocated_amount), totals.stillToSpendCents) : null
+  const ready = bucket ? readyToMoveCents(dollarsToCents(bucket.allocated_amount), bucketStillToSpendCents) : null
 
   const statusCounts = new Map<GiftStatus, number>()
   for (const p of budget.people) for (const i of p.items) statusCounts.set(i.status, (statusCounts.get(i.status) ?? 0) + 1)

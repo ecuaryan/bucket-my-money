@@ -114,9 +114,18 @@ people and their budgets. Rename the budget for the new year.
 
 ## Sync
 
-Both phones update live: the Plan tab's realtime channel also watches the
-three tables, and a change from the other phone makes that row glow like a
-plan line. Last write wins per row.
+Both phones update live: the section opens its own realtime channel,
+`gift-budgets:<family_id>`, on the three tables (only while it's mounted, so
+only for flagged households), and a change from the other phone makes that row
+glow like a plan line. Last write wins per row. People reorders save one after
+another, and realtime reloads wait until the last one lands.
+
+Reads page through the API's 1,000-row cap (ordered by id, total from the first
+page), since a household may have up to 10,000 gifts. Start over deletes in
+batches of 100 people, so its request URL stays short.
+
+Budgets can share a bucket: **Unbucket** and **Short** count what every budget
+on that bucket still needs, so one budget never offers money another needs.
 
 ## Schema (migration `130`)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movedPersonIds, nextSortOrder, type GiftPerson } from './giftBudgets'
+import { movedPersonIds, nextSortOrder, stillToSpendByBucket, type GiftBudget, type GiftPerson } from './giftBudgets'
 
 function person(id: string, sortOrder: number): GiftPerson {
   return { id, budgetId: 'b', name: id, budgetCents: 0n, sortOrder, items: [] }
@@ -22,5 +22,48 @@ describe('movedPersonIds', () => {
     expect(movedPersonIds(people, 'a', 'up')).toBeNull()
     expect(movedPersonIds(people, 'c', 'down')).toBeNull()
     expect(movedPersonIds(people, 'zz', 'up')).toBeNull()
+  })
+})
+
+describe('stillToSpendByBucket', () => {
+  function budget(id: string, bucketId: string | null, budgetCents: bigint, paidCents: bigint): GiftBudget {
+    return {
+      id,
+      name: id,
+      bucketId,
+      taxMilli: 0n,
+      sortOrder: 0,
+      people: [
+        {
+          ...person(`${id}-p`, 0),
+          budgetId: id,
+          budgetCents,
+          items: [
+            {
+              id: `${id}-g`,
+              personId: `${id}-p`,
+              name: 'Gift',
+              tag: null,
+              priceCents: paidCents,
+              addTax: false,
+              status: 'bought',
+              sortOrder: 0,
+            },
+          ],
+        },
+      ],
+    }
+  }
+
+  it('adds up every budget on the same bucket', () => {
+    const byBucket = stillToSpendByBucket([
+      budget('christmas', 'gifts', 10000n, 2500n),
+      budget('birthdays', 'gifts', 10000n, 0n),
+      budget('other', 'other-bucket', 5000n, 5000n),
+      budget('loose', null, 9000n, 0n),
+    ])
+    expect(byBucket.get('gifts')).toBe(7500n + 10000n)
+    expect(byBucket.get('other-bucket')).toBe(0n)
+    expect(byBucket.size).toBe(2)
   })
 })
