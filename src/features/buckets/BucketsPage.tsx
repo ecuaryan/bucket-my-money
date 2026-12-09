@@ -927,30 +927,9 @@ export default function BucketsPage() {
     await loadData()
   }
 
-  /** Empty groups go straight away (nothing to explain); others ask first. */
-  async function requestDeleteGroup(key: string) {
-    const section = sections.find((sec) => sec.key === key)
-    if (section && section.buckets.length > 0) {
-      setGroupDeleteKey(key)
-      return
-    }
-    prepareFlip()
-    const snapshot = groupLayout
-    setGroupLayout((prev) => {
-      const groups = prev.groups.filter((g) => g.id !== key)
-      return {
-        ...prev,
-        // Last real group gone → plain list again (server drops the Ungrouped row too).
-        groups: groups.some((g) => !g.isUngrouped) ? groups : [],
-      }
-    })
-    try {
-      await deleteBucketGroup(key)
-      void loadData()
-    } catch (e) {
-      setGroupLayout(snapshot)
-      toast.error(e instanceof Error ? e.message : String(e))
-    }
+  // Every delete confirms, an empty group too (the sheet says nothing moves).
+  function requestDeleteGroup(key: string) {
+    setGroupDeleteKey(key)
   }
 
   async function confirmDeleteGroup() {
@@ -1024,12 +1003,8 @@ export default function BucketsPage() {
         }
       }
 
-      // Money in it (or a shortfall, below $0) moves to Unbucketed: confirm.
-      if (Number(b.allocated_amount) !== 0) {
-        setDeleteTarget(b)
-        return
-      }
-      void performDeleteBucket(b, (message) => toast.error(message))
+      // Every delete confirms; the sheet says where any money goes.
+      setDeleteTarget(b)
     })()
   }
 
@@ -1401,7 +1376,7 @@ export default function BucketsPage() {
             onGroupDragReorder={(a, o) => void handleGroupDragReorder(a, o)}
             onToggleGroupCollapsed={handleToggleGroupCollapsed}
             onRenameGroup={(key) => setGroupSheet({ mode: 'rename', key })}
-            onDeleteGroup={(key) => void requestDeleteGroup(key)}
+            onDeleteGroup={requestDeleteGroup}
             onMoveGroup={(key, dir) => void handleMoveGroup(key, dir)}
             giftListBucketIds={canUseGiftList && showPlanTab ? giftListBucketIds : undefined}
             onOpenGiftList={openGiftList}

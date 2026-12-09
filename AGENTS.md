@@ -120,7 +120,9 @@ Entry point for AI coding agents (and humans) working in this repo.
 - **Sheets:** form/content sheets use `SheetHeader` (title + × close).
   Consequential actions (money, access, hard-to-undo state) confirm with
   `ConfirmSheet` (question title, one or two consequence sentences, Cancel +
-  action) — not for trivial reversible edits. Never `window.confirm`.
+  action) — not for trivial reversible edits. **Every delete confirms**, even
+  a small or empty one (a gift, a $0 bucket, an empty group): it can't be
+  undone. Never `window.confirm`.
 - **README / PWA marketing assets:** significant UI/UX changes to the
   captured surfaces require refreshing install screenshots
   (`npm run pwa:screenshots`) and the README demo GIF (`npm run pwa:gifs`) in

@@ -3,6 +3,8 @@ import { useAuth } from '@/lib/auth'
 import PinInput from '@/components/ui/PinInput'
 import { Sheet } from '@/components/ui/Sheet'
 import { SheetHeader } from '@/components/ui/SheetHeader'
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
+import { PIN_REMOVE_BODY, PIN_REMOVE_CONFIRM, PIN_REMOVE_TITLE } from '@/lib/brand'
 import { clearOwnPin, setOwnPin } from '@/lib/memberAuth'
 import { toast } from '@/lib/toast'
 import KeypadIcon from '@/components/ui/KeypadIcon'
@@ -24,6 +26,8 @@ export default function PinSettingsCard() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
 
   if (!member) return null
 
@@ -35,13 +39,14 @@ export default function PinSettingsCard() {
   async function removePin() {
     if (removing) return
     setRemoving(true)
-    setError(null)
+    setRemoveError(null)
     try {
       await clearOwnPin()
       await auth.refreshMember()
+      setConfirmRemove(false)
       toast.success('PIN removed.')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Couldn’t remove your PIN.')
+      setRemoveError(err instanceof Error ? err.message : 'Couldn’t remove your PIN.')
     } finally {
       setRemoving(false)
     }
@@ -108,13 +113,29 @@ export default function PinSettingsCard() {
       {canRemovePin && (
         <button
           type="button"
-          onClick={() => void removePin()}
+          onClick={() => {
+            setRemoveError(null)
+            setConfirmRemove(true)
+          }}
           disabled={removing}
           className="mt-2 w-full text-sm text-zinc-400 transition hover:text-zinc-300 disabled:opacity-60"
         >
-          {removing ? 'Removing…' : 'Remove PIN'}
+          Remove PIN
         </button>
       )}
+      <ConfirmSheet
+        open={confirmRemove}
+        title={PIN_REMOVE_TITLE}
+        body={PIN_REMOVE_BODY}
+        confirmLabel={PIN_REMOVE_CONFIRM}
+        busyLabel="Removing…"
+        busy={removing}
+        error={removeError}
+        onConfirm={() => void removePin()}
+        onClose={() => {
+          if (!removing) setConfirmRemove(false)
+        }}
+      />
 
       <Sheet
         open={open}

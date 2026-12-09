@@ -131,8 +131,9 @@ test.describe('Self-service PIN', () => {
     await page.getByRole('button', { name: 'Save PIN' }).click()
     await expect(page.getByText('PIN set.')).toBeVisible()
 
-    // Owner-only "Remove PIN" now shows; removing returns to "Set a PIN".
+    // Owner-only "Remove PIN" now shows; removing (after its confirm) returns to "Set a PIN".
     await page.getByRole('button', { name: 'Remove PIN' }).click()
+    await page.getByRole('button', { name: 'Remove', exact: true }).click()
     await expect(page.getByText('PIN removed.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Set a PIN' })).toBeVisible()
     await expect(

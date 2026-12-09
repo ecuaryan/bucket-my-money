@@ -83,6 +83,12 @@ export function giftAddTaxLabel(rate: string): string {
   return `Add ${rate}% sales tax`
 }
 export const GIFT_DELETE_LABEL = 'Delete gift'
+export function giftDeleteTitle(name: string): string {
+  return `Delete ${name}?`
+}
+export function giftDeleteBody(personName: string): string {
+  return `It comes off ${personName}’s list.`
+}
 export function giftTagAria(tag: string): string {
   return `Tag ${tag}`
 }

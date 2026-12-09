@@ -112,3 +112,8 @@ export function biometricSettingsBody(apple: boolean, enrolledHere: boolean): st
     ? `${apple ? name : 'Fingerprint or face unlock'} is on for this device. Open the app and unlock without typing your PIN or password.`
     : `Use ${name} to open the app on this device without typing your PIN or password. Only turn this on for your own device.`
 }
+
+/** Settings → PIN: the account owner removes theirs (they keep email + password). */
+export const PIN_REMOVE_TITLE = 'Remove your PIN?'
+export const PIN_REMOVE_BODY = 'Signing in on shared devices will need your email and password.'
+export const PIN_REMOVE_CONFIRM = 'Remove'

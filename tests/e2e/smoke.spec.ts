@@ -72,7 +72,9 @@ test.describe('smoke', () => {
       .filter({ hasText: 'Delete Me' })
     await deleteRow.getByRole('button', { name: 'Bucket options' }).click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
-    // Empty buckets delete immediately (no confirmation sheet).
+    // Every delete confirms, an empty bucket too.
+    const confirm = page.getByRole('dialog', { name: 'Delete Delete Me?' })
+    await confirm.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(deleteRow).not.toBeVisible()
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Groceries' }),

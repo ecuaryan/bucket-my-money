@@ -99,8 +99,8 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
   (text, never color alone): To buy (zinc), Ordered (amber), Bought (sky),
   Wrapped (emerald), Return (red).
 - A row reads: tag box (`5`), name, status chip, price with tax.
-- Tap a gift to edit it; **Delete gift** is in its sheet (no confirm: it's one
-  row, re-addable).
+- Tap a gift to edit it; **Delete gift** is in its sheet and confirms ("Delete
+  *gift*?"), like every delete.
 
 ### Math
 
