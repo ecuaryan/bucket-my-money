@@ -10,15 +10,17 @@ export function bucketsDeleteBucketSheetTitle(name: string): string {
 }
 
 /** Delete-bucket confirm: where the money goes and that History keeps the moves. */
-export function bucketsDeleteBucketSheetBody(formattedAmount: string | null): string {
+export function bucketsDeleteBucketSheetBody(formattedAmount: string | null, hasNotes = false): string {
+  const notes = hasNotes ? 'Its notes go with it. ' : ''
   return formattedAmount
-    ? `${formattedAmount} returns to ${FLOAT_LABEL}. Past moves stay in History.`
-    : 'Past moves stay in History.'
+    ? `${formattedAmount} returns to ${FLOAT_LABEL}. ${notes}Past moves stay in History.`
+    : `${notes}Past moves stay in History.`
 }
 
 /** Delete-bucket confirm for a bucket below $0: the shortfall is settled first. */
-export function bucketsDeleteNegativeBucketSheetBody(formattedShortfall: string): string {
-  return `${formattedShortfall} comes out of ${FLOAT_LABEL} to cover it. Past moves stay in History.`
+export function bucketsDeleteNegativeBucketSheetBody(formattedShortfall: string, hasNotes = false): string {
+  const notes = hasNotes ? 'Its notes go with it. ' : ''
+  return `${formattedShortfall} comes out of ${FLOAT_LABEL} to cover it. ${notes}Past moves stay in History.`
 }
 
 /** Move sheet, under Amount: what a household bucket will hold once this move

@@ -927,9 +927,30 @@ export default function BucketsPage() {
     await loadData()
   }
 
-  // Every delete confirms, an empty group too (the sheet says nothing moves).
-  function requestDeleteGroup(key: string) {
-    setGroupDeleteKey(key)
+  /** Empty groups go straight away (nothing to explain); others ask first. */
+  async function requestDeleteGroup(key: string) {
+    const section = sections.find((sec) => sec.key === key)
+    if (section && section.buckets.length > 0) {
+      setGroupDeleteKey(key)
+      return
+    }
+    prepareFlip()
+    const snapshot = groupLayout
+    setGroupLayout((prev) => {
+      const groups = prev.groups.filter((g) => g.id !== key)
+      return {
+        ...prev,
+        // Last real group gone → plain list again (server drops the Ungrouped row too).
+        groups: groups.some((g) => !g.isUngrouped) ? groups : [],
+      }
+    })
+    try {
+      await deleteBucketGroup(key)
+      void loadData()
+    } catch (e) {
+      setGroupLayout(snapshot)
+      toast.error(e instanceof Error ? e.message : String(e))
+    }
   }
 
   async function confirmDeleteGroup() {
@@ -1003,8 +1024,14 @@ export default function BucketsPage() {
         }
       }
 
-      // Every delete confirms; the sheet says where any money goes.
-      setDeleteTarget(b)
+      // Confirm only when something would be lost: money in it (or a
+      // shortfall, below $0) moves to Unbucketed, or its notes go with it.
+      // A $0 bucket with no notes goes on one tap.
+      if (Number(b.allocated_amount) !== 0 || (b.notes ?? '').trim() !== '') {
+        setDeleteTarget(b)
+        return
+      }
+      void performDeleteBucket(b, (message) => toast.error(message))
     })()
   }
 
@@ -1376,7 +1403,7 @@ export default function BucketsPage() {
             onGroupDragReorder={(a, o) => void handleGroupDragReorder(a, o)}
             onToggleGroupCollapsed={handleToggleGroupCollapsed}
             onRenameGroup={(key) => setGroupSheet({ mode: 'rename', key })}
-            onDeleteGroup={requestDeleteGroup}
+            onDeleteGroup={(key) => void requestDeleteGroup(key)}
             onMoveGroup={(key, dir) => void handleMoveGroup(key, dir)}
             giftListBucketIds={canUseGiftList && showPlanTab ? giftListBucketIds : undefined}
             onOpenGiftList={openGiftList}
@@ -1599,11 +1626,13 @@ export default function BucketsPage() {
                 : Number(deleteTarget.allocated_amount) < 0
                   ? bucketsDeleteNegativeBucketSheetBody(
                       formatMoney(-Number(deleteTarget.allocated_amount)),
+                      (deleteTarget.notes ?? '').trim() !== '',
                     )
                   : bucketsDeleteBucketSheetBody(
                       Number(deleteTarget.allocated_amount) > 0
                         ? formatMoney(Number(deleteTarget.allocated_amount))
                         : null,
+                      (deleteTarget.notes ?? '').trim() !== '',
                     )
           }
           confirmLabel={BUCKETS_DELETE_BUCKET_CONFIRM}
