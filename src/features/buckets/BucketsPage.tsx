@@ -171,7 +171,7 @@ import { useHeaderAccent, useReportFloat } from '@/hooks/HeaderGlowProvider'
 import { useHeroMathPref } from '@/hooks/useHeroMathPref'
 import BitcoinTab from '@/features/bitcoin/BitcoinTab'
 import { fetchOwnBitcoinEntryCount } from '@/lib/bitcoinData'
-import { useFeatureFlag } from '@/hooks/FeatureFlagsProvider'
+import { useFeatureFlag, useFeatureFlagsReady } from '@/hooks/FeatureFlagsProvider'
 import { FIELD } from '@/components/ui/fieldStyles'
 import { SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 
@@ -181,7 +181,7 @@ type Account = Database['public']['Tables']['accounts']['Row']
 const BITCOIN_GLOW_RGB = '247 147 26'
 
 export default function BucketsPage() {
-  const { formatMoney } = useHideAmounts()
+  const { formatMoney, hidden: amountsHidden, peeking } = useHideAmounts()
   usePeekTarget()
   const auth = useAuth()
   const navigate = useNavigate()
@@ -234,6 +234,8 @@ export default function BucketsPage() {
   const [movePreferredIntent, setMovePreferredIntent] = useState<
     MoveMoneyIntent | undefined
   >(undefined)
+  // Gift budgets' "Move $X to Unbucketed" opens the move sheet with X filled in.
+  const [moveInitialAmount, setMoveInitialAmount] = useState<number | undefined>(undefined)
   const createBucketInputRef = useRef<HTMLInputElement | null>(null)
   const [prevCoachMemberId, setPrevCoachMemberId] = useState<string | null>(
     null,
@@ -275,10 +277,12 @@ export default function BucketsPage() {
   const bitcoinEnabled = useFeatureFlag('bitcoin')
   // Plaid joins the global balance refresh only for flagged households.
   const plaidEnabled = useFeatureFlag('plaid')
+  const giftBudgetsEnabled = useFeatureFlag('gift_budgets')
+  const featureFlagsReady = useFeatureFlagsReady()
   const showBitcoinTab =
     bitcoinEnabled && isChild && bitcoinTabAvailable === true
   const isSharedMember = member?.role === 'member'
-  const showPlanTab = shouldShowPlanTab(member?.role, planHasLines)
+  const showPlanTab = shouldShowPlanTab(member?.role, planHasLines, giftBudgetsEnabled)
   const showBucketsPageTabs =
     showPlanTab || showAutoOrganizeTab || showAccountTab || showBitcoinTab
   const bucketsTabOptions = bucketsPageTabOptions({
@@ -585,8 +589,11 @@ export default function BucketsPage() {
     // accounts to resolve lets a deep link (e.g. from the Kids page) land on
     // the Bank tab instead of bouncing to Buckets.
     const tabUnavailable =
-      // Plan is never for children; a shared member waits for the probe.
-      (urlTab === 'plan' && (isChild || (isSharedMember && planHasLines === false))) ||
+      // Plan is never for children; a shared member waits for the probe and
+      // the flags (gift budgets give them the tab on their own).
+      (urlTab === 'plan' &&
+        (isChild ||
+          (isSharedMember && planHasLines === false && featureFlagsReady && !giftBudgetsEnabled))) ||
       (urlTab === 'auto-bucket' && !showAutoOrganizeTab) ||
       (urlTab === 'bank' && accounts !== null && !showAccountTab) ||
       // Only strip ?tab=bitcoin after the availability probe resolves — while
@@ -602,6 +609,8 @@ export default function BucketsPage() {
     accounts,
     autoOrganizeTabAvailable,
     bitcoinTabAvailable,
+    featureFlagsReady,
+    giftBudgetsEnabled,
     isAutoOrganizeAuthor,
     isChild,
     isSharedMember,
@@ -1434,9 +1443,17 @@ export default function BucketsPage() {
             accessToken={accessToken}
             isAdmin={isAdmin}
             buckets={buckets ?? []}
+            bucketsReady={buckets !== null}
             onBucketsChanged={() => void loadData()}
             onOpenAutoBucket={() => onBucketsPageTabChange('auto-bucket')}
             onLinkChanged={() => setAutoOrganizeRefreshToken((n) => n + 1)}
+            giftBudgetsEnabled={giftBudgetsEnabled}
+            onCoverFromBucket={(bucketId, amountCents) => {
+              setMovePreferredIntent('cover')
+              // With amounts hidden, the sheet doesn't show the figure either.
+              setMoveInitialAmount(amountsHidden && !peeking ? undefined : Number(amountCents) / 100)
+              setMoveBucketId(bucketId)
+            }}
           />
         </div>
       ) : null}
@@ -1513,9 +1530,11 @@ export default function BucketsPage() {
         bucketsCanGoNegative={!isChild}
         initialBucketId={moveBucketId ?? ''}
         preferredIntent={movePreferredIntent}
+        initialAmount={moveInitialAmount}
         onClose={() => {
           setMoveBucketId(null)
           setMovePreferredIntent(undefined)
+          setMoveInitialAmount(undefined)
         }}
         onMoved={async () => {
           setSyncing(true)

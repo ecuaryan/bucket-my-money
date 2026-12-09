@@ -66,6 +66,7 @@ import {
 } from '@/lib/plan'
 import type { Database } from '@/types/database'
 import PlanTable from './PlanTable'
+import GiftBudgetsSection from '@/features/giftBudgets/GiftBudgetsSection'
 import {
   PlanAddLineSheet,
   PlanLineSheet,
@@ -110,12 +111,18 @@ interface Props {
   isAdmin: boolean
   /** The household's buckets (bucket lines show their bucket's name and notes). */
   buckets: readonly Bucket[]
+  /** False while the bucket list is still loading. */
+  bucketsReady?: boolean
   /** A bucket was created, renamed or annotated from Plan. */
   onBucketsChanged: () => void
   /** Switch to the Auto-bucket tab. */
   onOpenAutoBucket: () => void
   /** The linked rule changed (the Auto-bucket tab should reload). */
   onLinkChanged: () => void
+  /** The household has the `gift_budgets` flag: Gift budgets show under Notes. */
+  giftBudgetsEnabled?: boolean
+  /** Open the move sheet as a cover from this bucket, amount filled in (Gift budgets). */
+  onCoverFromBucket?: (bucketId: string, amountCents: bigint) => void
 }
 
 
@@ -129,6 +136,9 @@ export default function PlanSection({
   onBucketsChanged,
   onOpenAutoBucket,
   onLinkChanged,
+  giftBudgetsEnabled = false,
+  bucketsReady = true,
+  onCoverFromBucket,
 }: Props) {
   const { formatMoney } = useHideAmounts()
   const masked = formatMoney(0) === HIDDEN_MONEY_LABEL
@@ -667,11 +677,35 @@ export default function PlanSection({
     await load()
   }
 
+  // Gift budgets (flagged households): adults edit them, lock or not. They load
+  // on their own, so a plan that fails to load never hides them.
+  const giftBudgets =
+    giftBudgetsEnabled && onCoverFromBucket ? (
+      <GiftBudgetsSection
+        familyId={familyId}
+        memberId={memberId}
+        accessToken={accessToken}
+        buckets={buckets}
+        bucketsReady={bucketsReady}
+        onCoverFromBucket={onCoverFromBucket}
+      />
+    ) : null
+
   if (loadError && lines === null) {
-    return <LoadErrorPanel title={PLAN_LOAD_ERROR_TITLE} message={loadError} onRetry={() => void load()} />
+    return (
+      <>
+        <LoadErrorPanel title={PLAN_LOAD_ERROR_TITLE} message={loadError} onRetry={() => void load()} />
+        {giftBudgets}
+      </>
+    )
   }
   if (lines === null) {
-    return <ListSkeleton label={PLAN_LOADING_ARIA_LABEL} rows={6} />
+    return (
+      <>
+        <ListSkeleton label={PLAN_LOADING_ARIA_LABEL} rows={6} />
+        {giftBudgets}
+      </>
+    )
   }
 
   const openLine = openLineId ? lines.find((l) => l.id === openLineId) ?? null : null
@@ -682,7 +716,7 @@ export default function PlanSection({
 
   return (
     <section ref={sectionRef} aria-label={PLAN_TAB_LABEL}>
-      {lines.length === 0 ? (
+      {lines.length === 0 && !isAdmin ? null : lines.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl bg-zinc-950 px-6 py-12 text-center ring-1 ring-zinc-800">
           <p className="text-base text-zinc-300">{PLAN_EMPTY_BODY}</p>
           {isAdmin ? (
@@ -780,6 +814,8 @@ export default function PlanSection({
           )}
         </section>
       ) : null}
+
+      {giftBudgets}
 
       {addSection ? (
         <PlanAddLineSheet

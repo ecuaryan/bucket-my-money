@@ -138,6 +138,10 @@ describe('Plan tab', () => {
     expect(shouldShowPlanTab('member', true)).toBe(true)
     expect(shouldShowPlanTab('child', true)).toBe(false)
     expect(shouldShowPlanTab(null, true)).toBe(false)
+    // Gift budgets give a shared member the tab before the plan has a line.
+    expect(shouldShowPlanTab('member', false, true)).toBe(true)
+    expect(shouldShowPlanTab('member', null, true)).toBe(true)
+    expect(shouldShowPlanTab('child', false, true)).toBe(false)
   })
 })
 

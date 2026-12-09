@@ -1,0 +1,92 @@
+/**
+ * Gift budget copy (docs/GIFT_BUDGETS.md). One vocabulary: customers see
+ * **Gift budget**; code and tables use `gift_budget_*`. No subtitles or helper
+ * text (BRAND.md § Voice).
+ */
+
+import type { GiftStatus } from '../giftBudgetMath'
+
+export const GIFT_BUDGETS_TITLE = 'Gift budgets'
+export const GIFT_BUDGET_ADD_LABEL = 'Add gift budget'
+export const GIFT_BUDGET_LOADING_ARIA_LABEL = 'Loading gift budgets'
+export const GIFT_BUDGET_LOAD_ERROR = 'Couldn’t refresh gift budgets.'
+export const GIFT_BUDGET_LOAD_ERROR_TITLE = 'Couldn’t load gift budgets'
+export const GIFT_BUDGET_EDIT_LABEL = 'Edit'
+
+export const GIFT_BUDGET_NEW_TITLE = 'New gift budget'
+export const GIFT_BUDGET_EDIT_TITLE = 'Edit gift budget'
+export const GIFT_BUDGET_NAME_LABEL = 'Name'
+export const GIFT_BUDGET_BUCKET_LABEL = 'Saved in bucket'
+export const GIFT_BUDGET_NO_BUCKET_OPTION = 'None'
+export const GIFT_BUDGET_TAX_LABEL = 'Sales tax'
+export const GIFT_BUDGET_INVALID_TAX = 'Enter a percent from 0 to 25, like 6 or 8.875.'
+
+export const GIFT_BUDGET_TOTAL_BUDGET_LABEL = 'Budget'
+export const GIFT_BUDGET_TOTAL_GIFTS_LABEL = 'Gifts'
+export const GIFT_BUDGET_TOTAL_LEFT_LABEL = 'Left'
+
+/** The move sheet calls a bucket → Unbucketed move "Unbucket"; the button matches. */
+export function giftBudgetMoveLabel(amount: string): string {
+  return `Unbucket ${amount}`
+}
+export function giftBudgetBucketShort(amount: string): string {
+  return `Short ${amount}`
+}
+
+export const GIFT_STATUS_LABELS: Record<GiftStatus, string> = {
+  to_buy: 'To buy',
+  ordered: 'Ordered',
+  bought: 'Bought',
+  wrapped: 'Wrapped',
+  return: 'Return',
+}
+export const GIFT_STATUS_FILTER_LABEL = 'Show gifts by status'
+export function giftStatusFilterAria(status: string, count: number): string {
+  return `${status}, ${count} ${count === 1 ? 'gift' : 'gifts'}`
+}
+
+export const GIFT_PERSON_ADD_LABEL = 'Add person'
+export const GIFT_PERSON_NEW_TITLE = 'Add person'
+export const GIFT_PERSON_EDIT_TITLE = 'Edit person'
+export const GIFT_PERSON_NAME_LABEL = 'Name'
+export const GIFT_PERSON_BUDGET_LABEL = 'Budget'
+export const GIFT_PERSON_DELETE_LABEL = 'Delete person'
+export function giftPersonDeleteTitle(name: string): string {
+  return `Delete ${name}?`
+}
+export function giftPersonDeleteBody(giftCount: number): string {
+  if (giftCount === 0) return 'They come off the list.'
+  return `They and their ${giftCount === 1 ? 'gift' : `${giftCount} gifts`} come off the list.`
+}
+export function giftPersonSummaryAria(name: string, gifts: string, budget: string, left: string): string {
+  return `${name}: ${gifts} of ${budget}, ${left} left`
+}
+
+export const GIFT_ADD_LABEL = 'Add gift'
+export const GIFT_NEW_TITLE = 'Add gift'
+export const GIFT_EDIT_TITLE = 'Edit gift'
+export const GIFT_NAME_LABEL = 'Gift'
+export const GIFT_TAG_LABEL = 'Tag #'
+export const GIFT_PRICE_LABEL = 'Price'
+export const GIFT_STATUS_LABEL = 'Status'
+export function giftAddTaxLabel(rate: string): string {
+  return `Add ${rate}% sales tax`
+}
+export const GIFT_DELETE_LABEL = 'Delete gift'
+export function giftTagAria(tag: string): string {
+  return `Tag ${tag}`
+}
+export const GIFT_NO_PRICE = '—'
+
+export const GIFT_BUDGET_START_OVER_LABEL = 'Start over'
+export function giftBudgetStartOverTitle(name: string): string {
+  return `Start ${name} over?`
+}
+export const GIFT_BUDGET_START_OVER_BODY = 'Every gift comes off. The people and their budgets stay.'
+export const GIFT_BUDGET_DELETE_LABEL = 'Delete gift budget'
+export function giftBudgetDeleteTitle(name: string): string {
+  return `Delete ${name}?`
+}
+export const GIFT_BUDGET_DELETE_BODY = 'Its people and gifts come off. The bucket and its money stay.'
+
+export const GIFT_BUDGET_INVALID_AMOUNT = 'Enter an amount like 125 or 125.50.'

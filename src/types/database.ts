@@ -563,6 +563,145 @@ export type Database = {
           },
         ]
       }
+      gift_budget_items: {
+        Row: {
+          add_tax: boolean
+          created_at: string
+          family_id: string
+          id: string
+          name: string
+          person_id: string
+          price_cents: number | null
+          sort_order: number
+          status: string
+          tag: string | null
+          updated_at: string
+        }
+        Insert: {
+          add_tax?: boolean
+          created_at?: string
+          family_id: string
+          id?: string
+          name: string
+          person_id: string
+          price_cents?: number | null
+          sort_order?: number
+          status?: string
+          tag?: string | null
+          updated_at?: string
+        }
+        Update: {
+          add_tax?: boolean
+          created_at?: string
+          family_id?: string
+          id?: string
+          name?: string
+          person_id?: string
+          price_cents?: number | null
+          sort_order?: number
+          status?: string
+          tag?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_budget_items_person_family_fk"
+            columns: ["person_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "gift_budget_people"
+            referencedColumns: ["id", "family_id"]
+          },
+        ]
+      }
+      gift_budget_people: {
+        Row: {
+          budget_cents: number
+          budget_id: string
+          created_at: string
+          family_id: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          budget_cents?: number
+          budget_id: string
+          created_at?: string
+          family_id: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          budget_cents?: number
+          budget_id?: string
+          created_at?: string
+          family_id?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_budget_people_budget_family_fk"
+            columns: ["budget_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "gift_budgets"
+            referencedColumns: ["id", "family_id"]
+          },
+        ]
+      }
+      gift_budgets: {
+        Row: {
+          bucket_id: string | null
+          created_at: string
+          family_id: string
+          id: string
+          name: string
+          sales_tax_percent: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          bucket_id?: string | null
+          created_at?: string
+          family_id: string
+          id?: string
+          name: string
+          sales_tax_percent?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          bucket_id?: string | null
+          created_at?: string
+          family_id?: string
+          id?: string
+          name?: string
+          sales_tax_percent?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_budgets_bucket_same_family_fk"
+            columns: ["bucket_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id", "family_id"]
+          },
+          {
+            foreignKeyName: "gift_budgets_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_bank_order: {
         Row: {
           display_order: number

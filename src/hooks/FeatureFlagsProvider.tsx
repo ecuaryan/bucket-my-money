@@ -20,6 +20,8 @@ import {
 } from '@/lib/featureFlagsCache'
 
 const FeatureFlagsContext = createContext<FeatureFlags | null>(null)
+/** True once the flags are this household's own (cached or fetched), not defaults. */
+const FeatureFlagsReadyContext = createContext(false)
 
 /**
  * Feature flags for the signed-in household. Owner-controlled and read-only:
@@ -36,19 +38,23 @@ const FeatureFlagsContext = createContext<FeatureFlags | null>(null)
  *  - No Realtime subscription: flags change rarely and only for the owner's
  *    household, so a load/reload pickup keeps per-session cost at zero.
  */
-function useFeatureFlagsState(): FeatureFlags {
+function useFeatureFlagsState(): { flags: FeatureFlags; ready: boolean } {
   const auth = useAuth()
   const member = auth.status === 'signedIn' ? auth.member : null
   const familyId = member?.family_id ?? null
 
   const [flags, setFlags] = useState<FeatureFlags>(registryDefaults)
+  const [ready, setReady] = useState(false)
 
   // Seed from cache the moment a household is known — instant, synchronous,
   // no network. Keeps the last value if familyId is briefly null.
   useEffect(() => {
     if (!familyId) return
     const cached = readFeatureFlagsCache(familyId)
-    if (cached) setFlags(cached)
+    if (cached) {
+      setFlags(cached)
+      setReady(true)
+    }
   }, [familyId])
 
   const loadFlags = useCallback(async () => {
@@ -62,22 +68,34 @@ function useFeatureFlagsState(): FeatureFlags {
       // flicker a gated feature off for the owner's household.
       console.error('Feature-flag refresh failed; keeping last flags', err)
     }
+    // Settled either way: a failed first fetch stays on the defaults.
+    setReady(true)
   }, [familyId])
 
   useEffect(() => {
     void loadFlags()
   }, [loadFlags])
 
-  return flags
+  return { flags, ready }
 }
 
 export function FeatureFlagsProvider({ children }: { children: ReactNode }) {
-  const flags = useFeatureFlagsState()
+  const { flags, ready } = useFeatureFlagsState()
   return (
     <FeatureFlagsContext.Provider value={flags}>
-      {children}
+      <FeatureFlagsReadyContext.Provider value={ready}>{children}</FeatureFlagsReadyContext.Provider>
     </FeatureFlagsContext.Provider>
   )
+}
+
+/**
+ * Whether the flags have settled for this household (cached or fetched), not
+ * registry defaults. Rendering never waits on it; use it only before undoing
+ * something a flag might allow, like leaving a tab a deep link asked for.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useFeatureFlagsReady(): boolean {
+  return useContext(FeatureFlagsReadyContext)
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
