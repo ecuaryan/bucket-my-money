@@ -57,6 +57,8 @@ import {
   giftBudgetStartOverTitle,
   giftEditTitle,
   giftNewTitle,
+  giftDeleteBody,
+  giftDeleteTitle,
   giftPersonDeleteBody,
   giftPersonDeleteTitle,
 } from '@/lib/brand'
@@ -516,10 +518,10 @@ export function GiftItemSheet({
   const [addTax, setAddTax] = useState(item?.addTax ?? true)
   const [status, setStatus] = useState<GiftStatus>(item?.status ?? DEFAULT_GIFT_STATUS)
   const submit = useSubmit()
-  const [deleting, setDeleting] = useState(false)
+  const remove = useConfirm()
 
   const price = moneyValue(priceText)
-  const canSave = name.trim().length > 0 && price !== undefined && !submit.saving && !deleting
+  const canSave = name.trim().length > 0 && price !== undefined && !submit.saving
   const edited =
     name !== (item?.name ?? '') ||
     tag !== (item?.tag ?? '') ||
@@ -529,90 +531,92 @@ export function GiftItemSheet({
   const title = item ? giftEditTitle(personName) : giftNewTitle(personName)
 
   return (
-    <Sheet
-      open
-      onClose={submit.saving || deleting ? () => {} : onClose}
-      aria-label={title}
-      closeOnBackdropClick={!edited}
-    >
-      <SheetHeader title={title} onClose={onClose} disabled={submit.saving || deleting} />
-      <SheetForm
-        onSubmit={() => {
-          if (!canSave || price === undefined) return
-          // Left blank while hidden, the saved price stays.
-          const priceCents = price === null && maskedAtOpen && item ? item.priceCents : price
-          void submit.run(() => onSave({ name: name.trim(), tag: tag.trim() || null, priceCents, addTax, status }))
-        }}
-      >
-        <label className="block">
-          <FieldLabel>{GIFT_NAME_LABEL}</FieldLabel>
-          <input
-            type="text"
-            autoFocus={!item}
-            maxLength={80}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={FIELD}
-          />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <MoneyField
-            label={GIFT_PRICE_LABEL}
-            value={priceText}
-            onChange={setPriceText}
-            invalid={price === undefined}
-            optional
-            masked={maskedAtOpen}
-          />
+    <>
+      <Sheet open onClose={submit.saving ? () => {} : onClose} aria-label={title} closeOnBackdropClick={!edited}>
+        <SheetHeader title={title} onClose={onClose} disabled={submit.saving} />
+        <SheetForm
+          onSubmit={() => {
+            if (!canSave || price === undefined) return
+            // Left blank while hidden, the saved price stays.
+            const priceCents = price === null && maskedAtOpen && item ? item.priceCents : price
+            void submit.run(() => onSave({ name: name.trim(), tag: tag.trim() || null, priceCents, addTax, status }))
+          }}
+        >
           <label className="block">
-            <FieldLabel optional>{GIFT_TAG_LABEL}</FieldLabel>
+            <FieldLabel>{GIFT_NAME_LABEL}</FieldLabel>
             <input
               type="text"
-              maxLength={8}
-              autoCapitalize="characters"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-              className={FIELD + ' tabular-nums'}
+              autoFocus={!item}
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={FIELD}
             />
           </label>
-        </div>
-        {taxMilli > 0n ? (
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <span className="text-sm text-zinc-200">{giftAddTaxLabel(taxMilliToText(taxMilli))}</span>
-            <SwitchToggle checked={addTax} onChange={setAddTax} label={giftAddTaxLabel(taxMilliToText(taxMilli))} />
+          <div className="grid grid-cols-2 gap-3">
+            <MoneyField
+              label={GIFT_PRICE_LABEL}
+              value={priceText}
+              onChange={setPriceText}
+              invalid={price === undefined}
+              optional
+              masked={maskedAtOpen}
+            />
+            <label className="block">
+              <FieldLabel optional>{GIFT_TAG_LABEL}</FieldLabel>
+              <input
+                type="text"
+                maxLength={8}
+                autoCapitalize="characters"
+                value={tag}
+                onChange={(e) => setTag(e.target.value)}
+                className={FIELD + ' tabular-nums'}
+              />
+            </label>
           </div>
-        ) : null}
-        <ChoiceChips label={GIFT_STATUS_LABEL} choices={STATUS_CHOICES} value={status} onChange={setStatus} />
-        {submit.error ? (
-          <p role="alert" className={ERROR_CLASS}>
-            {submit.error}
-          </p>
-        ) : null}
-        <button type="submit" disabled={!canSave} className={PRIMARY_CLASS}>
-          {submit.saving ? PLAN_SAVING_LABEL : item ? PLAN_SAVE_LABEL : PLAN_ADD_LABEL}
-        </button>
-        {item && onMove ? (
-          <MoveButtons
-            canMoveUp={canMoveUp}
-            canMoveDown={canMoveDown}
-            disabled={submit.saving || deleting}
-            onMove={onMove}
-          />
-        ) : null}
-        {item && onDelete ? (
-          <button
-            type="button"
-            disabled={submit.saving || deleting}
-            onClick={() => {
-              setDeleting(true)
-              void submit.run(onDelete).finally(() => setDeleting(false))
-            }}
-            className={DANGER_CLASS}
-          >
-            {deleting ? PLAN_DELETING_LABEL : GIFT_DELETE_LABEL}
+          {taxMilli > 0n ? (
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <span className="text-sm text-zinc-200">{giftAddTaxLabel(taxMilliToText(taxMilli))}</span>
+              <SwitchToggle checked={addTax} onChange={setAddTax} label={giftAddTaxLabel(taxMilliToText(taxMilli))} />
+            </div>
+          ) : null}
+          <ChoiceChips label={GIFT_STATUS_LABEL} choices={STATUS_CHOICES} value={status} onChange={setStatus} />
+          {submit.error ? (
+            <p role="alert" className={ERROR_CLASS}>
+              {submit.error}
+            </p>
+          ) : null}
+          <button type="submit" disabled={!canSave} className={PRIMARY_CLASS}>
+            {submit.saving ? PLAN_SAVING_LABEL : item ? PLAN_SAVE_LABEL : PLAN_ADD_LABEL}
           </button>
-        ) : null}
-      </SheetForm>
-    </Sheet>
+          {item && onMove ? (
+            <MoveButtons
+              canMoveUp={canMoveUp}
+              canMoveDown={canMoveDown}
+              disabled={submit.saving}
+              onMove={onMove}
+            />
+          ) : null}
+          {item && onDelete ? (
+            <button type="button" onClick={() => remove.setOpen(true)} disabled={submit.saving} className={DANGER_CLASS}>
+              {GIFT_DELETE_LABEL}
+            </button>
+          ) : null}
+        </SheetForm>
+      </Sheet>
+      {item && onDelete ? (
+        <ConfirmSheet
+          open={remove.open}
+          title={giftDeleteTitle(item.name)}
+          body={giftDeleteBody(personName)}
+          confirmLabel={PLAN_DELETE_CONFIRM}
+          busyLabel={PLAN_DELETING_LABEL}
+          busy={remove.busy}
+          error={remove.error}
+          onConfirm={() => void remove.run(onDelete)}
+          onClose={() => remove.setOpen(false)}
+        />
+      ) : null}
+    </>
   )
 }

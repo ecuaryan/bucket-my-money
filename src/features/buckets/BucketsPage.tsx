@@ -1024,8 +1024,10 @@ export default function BucketsPage() {
         }
       }
 
-      // Money in it (or a shortfall, below $0) moves to Unbucketed: confirm.
-      if (Number(b.allocated_amount) !== 0) {
+      // Confirm only when something would be lost: money in it (or a
+      // shortfall, below $0) moves to Unbucketed, or its notes go with it.
+      // A $0 bucket with no notes goes on one tap.
+      if (Number(b.allocated_amount) !== 0 || (b.notes ?? '').trim() !== '') {
         setDeleteTarget(b)
         return
       }
@@ -1624,11 +1626,13 @@ export default function BucketsPage() {
                 : Number(deleteTarget.allocated_amount) < 0
                   ? bucketsDeleteNegativeBucketSheetBody(
                       formatMoney(-Number(deleteTarget.allocated_amount)),
+                      (deleteTarget.notes ?? '').trim() !== '',
                     )
                   : bucketsDeleteBucketSheetBody(
                       Number(deleteTarget.allocated_amount) > 0
                         ? formatMoney(Number(deleteTarget.allocated_amount))
                         : null,
+                      (deleteTarget.notes ?? '').trim() !== '',
                     )
           }
           confirmLabel={BUCKETS_DELETE_BUCKET_CONFIRM}
