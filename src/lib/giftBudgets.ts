@@ -296,6 +296,21 @@ export function reorderGiftItems(items: readonly GiftItem[], orderedIds: readonl
   return saveOrder('gift_budget_items', items, orderedIds)
 }
 
+/**
+ * The person's other gifts already carrying this tag # (trimmed, any case), in
+ * list order. Shared tags are allowed (two gifts in one box); the gift sheet
+ * just says so, which catches a typo.
+ */
+export function giftsSharingTag(
+  items: readonly { id: string; name: string; tag: string | null }[],
+  tag: string,
+  exceptId: string | null,
+): string[] {
+  const wanted = tag.trim().toLowerCase()
+  if (!wanted) return []
+  return items.filter((i) => i.id !== exceptId && i.tag?.trim().toLowerCase() === wanted).map((i) => i.name)
+}
+
 /** Row ids with one moved up or down; null at an end. */
 export function movedIds(rows: readonly { id: string }[], id: string, direction: 'up' | 'down'): string[] | null {
   const ids = rows.map((r) => r.id)

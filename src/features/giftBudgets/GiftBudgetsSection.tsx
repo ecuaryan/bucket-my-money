@@ -642,6 +642,7 @@ export default function GiftBudgetsSection({
           key={sheet.itemId ?? `new-${sheet.personId}`}
           item={sheetItem}
           personName={itemPerson.name}
+          personItems={itemPerson.items}
           taxMilli={itemBudget.taxMilli}
           masked={masked}
           canMoveUp={sheetItem ? movedIds(itemPerson.items, sheetItem.id, 'up') !== null : false}

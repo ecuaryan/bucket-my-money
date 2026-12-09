@@ -99,6 +99,10 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
   (text, never color alone): To buy (zinc), Ordered (amber), Bought (sky),
   Wrapped (emerald), Return (red).
 - A row reads: tag box (`5`), name, status chip, price with tax.
+- A tag # names a wrapped package, so two gifts in one box share it. Typing a
+  tag # the person already uses shows "Tag 2 is also on *gift*." under the
+  field (amber, never blocks Save): it catches a typo without stopping a
+  shared box.
 - Tap a gift to edit it; **Delete gift** is in its sheet and confirms ("Delete
   *gift*?"), like every delete.
 

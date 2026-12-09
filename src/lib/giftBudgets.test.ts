@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movedIds, nextSortOrder, needsByBucket, type GiftBudget, type GiftPerson } from './giftBudgets'
+import { giftsSharingTag, movedIds, nextSortOrder, needsByBucket, type GiftBudget, type GiftPerson } from './giftBudgets'
 
 function person(id: string, sortOrder: number): GiftPerson {
   return { id, budgetId: 'b', name: id, budgetCents: 0n, sortOrder, items: [] }
@@ -65,5 +65,25 @@ describe('needsByBucket', () => {
     expect(byBucket.get('gifts')).toEqual({ stillToSpendCents: 7500n + 10000n, budgetCents: 20000n })
     expect(byBucket.get('other-bucket')).toEqual({ stillToSpendCents: 0n, budgetCents: 5000n })
     expect(byBucket.size).toBe(2)
+  })
+})
+
+describe('giftsSharingTag', () => {
+  const items = [
+    { id: 'a', name: 'keyboard clickers', tag: '2' },
+    { id: 'b', name: 'Ono roller', tag: ' 2 ' },
+    { id: 'c', name: 'silicone glue', tag: '1' },
+    { id: 'd', name: 'nerd clusters', tag: null },
+    { id: 'e', name: 'box', tag: 'A' },
+  ]
+  it('names the other gifts with that tag, in order', () => {
+    expect(giftsSharingTag(items, '2', null)).toEqual(['keyboard clickers', 'Ono roller'])
+    expect(giftsSharingTag(items, ' 2', 'a')).toEqual(['Ono roller'])
+  })
+  it('ignores case, its own row and blank tags', () => {
+    expect(giftsSharingTag(items, 'a', null)).toEqual(['box'])
+    expect(giftsSharingTag(items, '1', 'c')).toEqual([])
+    expect(giftsSharingTag(items, '  ', null)).toEqual([])
+    expect(giftsSharingTag(items, '9', null)).toEqual([])
   })
 })
