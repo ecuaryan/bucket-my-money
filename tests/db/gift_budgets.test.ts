@@ -92,8 +92,12 @@ describe('gift budgets: writes', () => {
     expect(item).toMatchObject({ status: 'ordered', add_tax: true, price_cents: null })
 
     expect(
-      (await shared.from('gift_budget_items').update({ status: 'wrapped', price_cents: 12719 }).eq('id', item!.id)).error,
+      (await shared.from('gift_budget_items').update({ status: 'bought', price_cents: 12719 }).eq('id', item!.id)).error,
     ).toBeNull()
+    // Wrapped isn't a status (a tag # says it; migration 131).
+    expect(
+      (await shared.from('gift_budget_items').update({ status: 'wrapped' }).eq('id', item!.id)).error,
+    ).not.toBeNull()
     expect((await shared.from('gift_budget_people').delete().eq('id', person!.id)).error).toBeNull()
     // Deleting a person takes their gifts with them.
     const { data: left } = await serviceClient().from('gift_budget_items').select('id').eq('id', item!.id)

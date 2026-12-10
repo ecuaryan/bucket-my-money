@@ -1,6 +1,6 @@
 # Gift budgets — product & implementation spec
 
-**Status:** Built (migration `130`), behind the `gift_budgets` feature flag
+**Status:** Built (migrations `130`, `131`), behind the `gift_budgets` feature flag
 (default **off**; see [FEATURE_FLAGS.md](./FEATURE_FLAGS.md)).
 
 **One vocabulary:** customers see **Gift budget**; Postgres, TypeScript and
@@ -26,8 +26,8 @@ to the bucket the money is saved in.
   wrapped present, so the parents can tell what's inside without the kids
   knowing.
 - **Prices include sales tax**, typed as `=6.99*1.06`. Almost every row does it.
-- **Status by color:** ordered and waiting to arrive, needs to be returned,
-  wrapped (no color + a tag #). An unpriced row ("Bitcoin") is an idea.
+- **Status by color:** orange = ordered and waiting to arrive, blue = needs to
+  be returned, white = we have it (a tag # means it's also wrapped).
 - **Total, Available and Remaining** per person (Remaining green when there's
   money left, red when over), and the same three for everyone.
 - **"Transfer from Christmas Fund to Expenses":** the money was saved in a
@@ -71,8 +71,8 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
 3. **Bucket** (when one is picked): its balance, and **Unbucket $X**
    when gifts already paid for can come out of it (below). If the bucket holds
    less than what's still to be spent, it says how much it's short instead.
-4. **Status filter:** chips with counts (To buy 3 · Ordered 5 · Return 1 …),
-   only for statuses in use. One tap shows only those gifts, everyone opened;
+4. **Status filter:** chips with counts (To buy 3 · Ordered 5 · Return 1),
+   only for the exceptions in use (no Bought chip: it's most of the list). One tap shows only those gifts, everyone opened;
    tap again for all. A filter whose last gift changes status turns off.
 5. **People:** one row each, collapsed by default: name with *gifts / budget*
    under it, and Left. Tap to open it: its gifts, then **Add gift**. While a
@@ -94,11 +94,14 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
 - **Hide amounts:** amounts in the card are masked like the rest of the app.
   An Edit person or gift sheet leaves the money field blank (shown as dots)
   rather than revealing it, and a blank field keeps the saved amount.
-- **Status:** **To buy · Ordered · Bought · Wrapped · Return**, default
-  **Bought** (most rows are added after buying). Shown as a small labeled chip
-  (text, never color alone): To buy (zinc), Ordered (amber), Bought (sky),
-  Wrapped (emerald), Return (red).
-- A row reads: tag box (`5`), name, status chip, price with tax.
+- **Status:** **Bought · To buy · Ordered · Return**, default **Bought** (most
+  rows are added after buying). Bought is the plain "we have it" state, like a
+  white cell: the row shows no chip. The others are the exceptions and show a
+  small labeled chip (text, never color alone): To buy (zinc), Ordered (amber,
+  the sheet's orange), Return (sky, the sheet's blue). There's no Wrapped: a
+  tag # already says it (migration `131` turned Wrapped gifts into Bought,
+  tags kept).
+- A row reads: tag box (`5`), name, status chip (exceptions only), price with tax.
 - A tag # names a wrapped package, so two gifts in one box share it. Typing a
   tag # the person already uses shows "Tag 2 is also on *gift*." under the
   field (amber, never blocks Save): it catches a typo without stopping a
@@ -115,7 +118,7 @@ All integer cents, BigInt in TypeScript (`src/lib/giftBudgetMath.ts`, pure).
   `price + round_half_up(price × rate)`, per gift (a receipt's rounding).
 - **Gifts** (per person and in total) = the cost of every priced gift, any
   status. **Left** = Budget − Gifts. This is the sheet's Total / Remaining.
-- **Paid** = the cost of gifts that are Ordered, Bought, Wrapped or Return
+- **Paid** = the cost of gifts that are Ordered, Bought or Return
   (money out the door; a return counts until it's refunded and deleted).
 - **Still to spend** for one person = the larger of their unspent budget
   (Budget − Paid) and the cost of their To buy gifts, never below $0. The
@@ -164,7 +167,7 @@ reference inside one family.
   `budget_cents` (0–$999,999,999.99), `sort_order`.
 - `gift_budget_items`: `person_id` (`on delete cascade`), `name` (1–80),
   `tag` (1–8), `price_cents` (nullable, same range), `add_tax`, `status`
-  (`to_buy|ordered|bought|wrapped|return`), `sort_order`.
+  (`to_buy|ordered|bought|return`; `wrapped` dropped in `131`), `sort_order`.
 
 **Security:** RLS on all three: adults (`admin`, `member`) of the family read
 and write; children get nothing. Plain table writes (no RPCs: nothing here

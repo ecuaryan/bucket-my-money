@@ -4,16 +4,24 @@
  * a percent (6% = 6000n, 8.875% = 8875n), so nothing is ever a float.
  */
 
-export type GiftStatus = 'to_buy' | 'ordered' | 'bought' | 'wrapped' | 'return'
+/**
+ * Bought is the plain state (we have it): rows show no chip for it, like a
+ * white cell in the old sheet. The others are the exceptions worth a chip.
+ * Wrapped isn't a status: a tag # means it's wrapped (migration 131).
+ */
+export type GiftStatus = 'to_buy' | 'ordered' | 'bought' | 'return'
 
-/** Display and filter order. */
-export const GIFT_STATUSES: readonly GiftStatus[] = ['to_buy', 'ordered', 'bought', 'wrapped', 'return']
+/** The gift sheet's order: the plain state first, then the exceptions. */
+export const GIFT_STATUSES: readonly GiftStatus[] = ['bought', 'to_buy', 'ordered', 'return']
+
+/** Statuses that get a chip on the row and a filter (every one but Bought), in order. */
+export const GIFT_FLAGGED_STATUSES: readonly GiftStatus[] = ['to_buy', 'ordered', 'return']
 
 /** A gift added with no status chosen is one already bought (most are added after buying). */
 export const DEFAULT_GIFT_STATUS: GiftStatus = 'bought'
 
 /** Statuses whose money is already out the door (a return counts until it's refunded and deleted). */
-const PAID_STATUSES: ReadonlySet<GiftStatus> = new Set(['ordered', 'bought', 'wrapped', 'return'])
+const PAID_STATUSES: ReadonlySet<GiftStatus> = new Set(['ordered', 'bought', 'return'])
 
 export function isGiftStatus(value: string): value is GiftStatus {
   return (GIFT_STATUSES as readonly string[]).includes(value)
@@ -77,7 +85,7 @@ export interface PersonTotals {
   giftsCents: bigint
   /** Budget − Gifts; negative when over. */
   leftCents: bigint
-  /** Gifts already paid for (ordered, bought, wrapped, return). */
+  /** Gifts already paid for (ordered, bought, return). */
   paidCents: bigint
   /** Money this person still needs from the bucket, never below 0. */
   stillToSpendCents: bigint

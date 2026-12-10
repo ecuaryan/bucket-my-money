@@ -26,7 +26,8 @@ import {
   budgetTotals,
   dollarsToCents,
   giftCostCents,
-  GIFT_STATUSES,
+  DEFAULT_GIFT_STATUS,
+  GIFT_FLAGGED_STATUSES,
   personTotals,
   readyToMoveCents,
   type GiftStatus,
@@ -90,28 +91,28 @@ type Bucket = Database['public']['Tables']['buckets']['Row']
 const OWN_CHANGE_WINDOW_MS = 4000
 const FLASH_MS = 1600
 
-/** Status chips: a label and a tint, never color alone. */
+/**
+ * Status chips: a label and a tint, never color alone. Ordered is orange and
+ * Return blue, as in the old sheet. Bought (we have it) gets no chip.
+ */
 const STATUS_TINT: Record<GiftStatus, string> = {
   to_buy: 'bg-zinc-800 text-zinc-300',
   ordered: 'bg-amber-500/10 text-amber-200',
-  bought: 'bg-sky-500/10 text-sky-200',
-  wrapped: 'bg-emerald-500/10 text-emerald-300',
-  return: 'bg-red-500/10 text-red-300',
+  bought: '',
+  return: 'bg-sky-500/10 text-sky-200',
 }
 const STATUS_RING: Record<GiftStatus, string> = {
   to_buy: 'ring-zinc-700',
   ordered: 'ring-amber-500/30',
-  bought: 'ring-sky-500/30',
-  wrapped: 'ring-emerald-500/30',
-  return: 'ring-red-500/30',
+  bought: '',
+  return: 'ring-sky-500/30',
 }
 /** A selected filter chip: the status tint with a full-strength ring. */
 const STATUS_RING_SELECTED: Record<GiftStatus, string> = {
   to_buy: 'ring-zinc-400',
   ordered: 'ring-amber-400',
-  bought: 'ring-sky-400',
-  wrapped: 'ring-emerald-400',
-  return: 'ring-red-400',
+  bought: '',
+  return: 'ring-sky-400',
 }
 
 const CARD_CLASS = 'rounded-2xl bg-zinc-950 ring-1 ring-zinc-800'
@@ -991,14 +992,16 @@ function GiftRowBody({ item, price }: { item: GiftItem; price: string }) {
         {item.tag ?? ''}
       </span>
       <span className="min-w-0 flex-1 break-words text-sm text-zinc-200">{wrapAtSlashes(item.name)}</span>
-      <span
-        className={
-          'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ' +
-          `${STATUS_TINT[item.status]} ${STATUS_RING[item.status]}`
-        }
-      >
-        {GIFT_STATUS_LABELS[item.status]}
-      </span>
+      {item.status !== DEFAULT_GIFT_STATUS ? (
+        <span
+          className={
+            'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ' +
+            `${STATUS_TINT[item.status]} ${STATUS_RING[item.status]}`
+          }
+        >
+          {GIFT_STATUS_LABELS[item.status]}
+        </span>
+      ) : null}
       <span className="min-w-16 shrink-0 text-right text-sm tabular-nums text-zinc-300">{price}</span>
     </>
   )
@@ -1149,7 +1152,10 @@ function GiftBudgetCard({
       : null
 
   const statusCounts = new Map<GiftStatus, number>()
-  for (const p of budget.people) for (const i of p.items) statusCounts.set(i.status, (statusCounts.get(i.status) ?? 0) + 1)
+  // Only the exceptions filter; Bought (we have it) is most of the list.
+  for (const p of budget.people)
+    for (const i of p.items)
+      if (i.status !== DEFAULT_GIFT_STATUS) statusCounts.set(i.status, (statusCounts.get(i.status) ?? 0) + 1)
   // A filter whose last gift changed status shows everything again.
   const activeFilter = filter && statusCounts.has(filter) ? filter : null
   const shownPeople = activeFilter ? budget.people.filter((p) => p.items.some((i) => i.status === activeFilter)) : budget.people
@@ -1283,7 +1289,7 @@ function GiftBudgetCard({
 
         {statusCounts.size > 0 ? (
           <div role="group" aria-label={GIFT_STATUS_FILTER_LABEL} className="flex flex-wrap gap-2 border-t border-zinc-800 py-3">
-            {GIFT_STATUSES.filter((s) => statusCounts.has(s)).map((status) => {
+            {GIFT_FLAGGED_STATUSES.filter((s) => statusCounts.has(s)).map((status) => {
               const selected = activeFilter === status
               return (
                 <button
