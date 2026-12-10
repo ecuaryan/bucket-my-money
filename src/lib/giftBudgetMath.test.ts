@@ -5,7 +5,6 @@ import {
   giftCostCents,
   parseTaxPercent,
   personTotals,
-  readyToMoveCents,
   taxMilliFromPercent,
   taxMilliToPercent,
   taxMilliToText,
@@ -77,54 +76,21 @@ describe('giftCostCents', () => {
 describe('personTotals', () => {
   it('counts every priced gift against the budget, any status', () => {
     const t = personTotals(15000n, [gift(4118, 'return', false), gift(5034, 'bought', false), gift(3020, 'to_buy', false)], 0n)
-    expect(t.giftsCents).toBe(12172n)
-    expect(t.leftCents).toBe(2828n)
-    expect(t.paidCents).toBe(9152n)
+    expect(t).toEqual({ budgetCents: 15000n, giftsCents: 12172n, leftCents: 2828n })
   })
   it('goes negative when over budget', () => {
-    const t = personTotals(20000n, [gift(20500, 'bought', false)], 0n)
-    expect(t.leftCents).toBe(-500n)
-    expect(t.stillToSpendCents).toBe(0n)
+    expect(personTotals(20000n, [gift(20500, 'bought', false)], 0n).leftCents).toBe(-500n)
   })
-  it('keeps the unspent budget set aside', () => {
-    const t = personTotals(10000n, [gift(3000, 'bought', false)], 0n)
-    expect(t.stillToSpendCents).toBe(7000n)
-  })
-  it('keeps more set aside when what’s still to buy runs past the budget', () => {
-    // $100 budget, $80 paid, $40 still to buy: $40 must stay, not $20.
-    const t = personTotals(10000n, [gift(8000, 'ordered', false), gift(4000, 'to_buy', false)], 0n)
-    expect(t.stillToSpendCents).toBe(4000n)
-  })
-  it('a return still counts as paid until it’s deleted', () => {
-    const t = personTotals(10000n, [gift(2500, 'return', false)], 0n)
-    expect(t.paidCents).toBe(2500n)
-    expect(t.stillToSpendCents).toBe(7500n)
-  })
-  it('an empty list sets the whole budget aside', () => {
-    const t = personTotals(15000n, [], SIX)
-    expect(t).toEqual({ budgetCents: 15000n, giftsCents: 0n, leftCents: 15000n, paidCents: 0n, stillToSpendCents: 15000n })
+  it('an unpriced gift costs nothing; an empty list leaves the whole budget', () => {
+    expect(personTotals(15000n, [gift(null)], SIX)).toEqual({ budgetCents: 15000n, giftsCents: 0n, leftCents: 15000n })
   })
 })
 
-describe('budgetTotals and readyToMoveCents', () => {
-  it('sums people; one person’s leftover never covers another’s overspend', () => {
+describe('budgetTotals', () => {
+  it('sums the people', () => {
     const over = personTotals(10000n, [gift(15000, 'bought', false)], 0n)
     const under = personTotals(10000n, [gift(2000, 'bought', false)], 0n)
-    const t = budgetTotals([over, under])
-    expect(t.budgetCents).toBe(20000n)
-    expect(t.giftsCents).toBe(17000n)
-    expect(t.leftCents).toBe(3000n)
-    expect(t.stillToSpendCents).toBe(8000n)
-  })
-  it('a fully funded bucket can release exactly what has been paid', () => {
-    const people = [personTotals(15000n, [gift(6000, 'bought', false)], 0n), personTotals(20000n, [], 0n)]
-    const t = budgetTotals(people)
-    expect(readyToMoveCents(35000n, t.stillToSpendCents)).toBe(6000n)
-    // After moving it, nothing more is ready.
-    expect(readyToMoveCents(29000n, t.stillToSpendCents)).toBe(0n)
-  })
-  it('is negative when the bucket is short', () => {
-    expect(readyToMoveCents(10000n, 15000n)).toBe(-5000n)
+    expect(budgetTotals([over, under])).toEqual({ budgetCents: 20000n, giftsCents: 17000n, leftCents: 3000n })
   })
 })
 

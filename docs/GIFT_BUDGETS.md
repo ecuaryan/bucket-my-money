@@ -31,8 +31,8 @@ to the bucket the money is saved in.
 - **Total, Available and Remaining** per person (Remaining green when there's
   money left, red when over), and the same three for everyone.
 - **"Transfer from Christmas Fund to Expenses":** the money was saved in a
-  bucket; once gifts are bought, that much moves out of it to cover the
-  spending.
+  bucket; once the season settles (returns done), what was spent moves out of
+  it in one transfer.
 - **Starts over each year** with the same people and roughly the same budgets.
 
 ## Who
@@ -68,9 +68,8 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
    status filter.
 2. **Totals:** **Budget · Gifts · Left** for everyone. Left is red with a minus
    sign when over.
-3. **Bucket** (when one is picked): its balance, and **Unbucket $X**
-   when gifts already paid for can come out of it (below). If the bucket holds
-   less than what's still to be spent, it says how much it's short instead.
+3. **Bucket** (when one is picked): its name and balance, so what's saved
+   sits beside what's spent. No move button: see **Settling up** below.
 4. **Status filter:** chips with counts (To buy 3 · Ordered 5 · Return 1),
    only for the exceptions in use (no Bought chip: it's most of the list). One tap shows only those gifts, everyone opened;
    tap again for all. A filter whose last gift changes status turns off.
@@ -118,27 +117,21 @@ All integer cents, BigInt in TypeScript (`src/lib/giftBudgetMath.ts`, pure).
   `price + round_half_up(price × rate)`, per gift (a receipt's rounding).
 - **Gifts** (per person and in total) = the cost of every priced gift, any
   status. **Left** = Budget − Gifts. This is the sheet's Total / Remaining.
-- **Paid** = the cost of gifts that are Ordered, Bought or Return
-  (money out the door; a return counts until it's refunded and deleted).
-- **Still to spend** for one person = the larger of their unspent budget
-  (Budget − Paid) and the cost of their To buy gifts, never below $0. The
-  card's is the sum over people (one person's leftover can't pay for another's
-  overspend).
-- **Ready to move** = bucket balance − still to spend. That's money for gifts
-  already paid for (or extra in the bucket), so it can cover the spending:
-  **Unbucket $X** opens the normal move sheet as a cover (bucket →
-  Unbucketed) with the amount filled in, so it can be changed and confirms
-  like any move. No running "already moved" total is stored: after the move,
-  the bucket drops by exactly that much and the button goes away. Negative =
-  the bucket is **short**. Neither shows until the budgets on the bucket have
-  a budget set (a new budget with no people doesn't offer the whole bucket).
+
+## Settling up
+
+Shop all season against the budget; don't move money per purchase (much of it
+comes back as returns, which would need moves the other way). Once returns are
+done and deleted from the list, **Gifts** is what Christmas cost: move that
+from the bucket to Unbucketed in one move from the Buckets tab, like any cover.
+The card used to offer **Unbucket $X** from what was paid so far; it was
+removed in v1.25.5 because it asked for a move every time something was bought.
 
 ## Year to year
 
 **Start over** (in Edit, with a confirm) deletes every gift and keeps the
 people and their budgets. Rename the budget for the new year. Do it once the
-season is done: until then everything is paid, so new savings landing in the
-bucket would read as **Unbucket**.
+season is settled and the one move is done.
 
 ## Sync
 
@@ -153,8 +146,7 @@ Reads page through the API's 1,000-row cap (ordered by id, total from the first
 page), since a household may have up to 10,000 gifts. Start over deletes in
 batches of 100 people, so its request URL stays short.
 
-Budgets can share a bucket: **Unbucket** and **Short** count what every budget
-on that bucket still needs, so one budget never offers money another needs.
+Budgets can share a bucket; each card shows the bucket's whole balance.
 
 ## Schema (migration `130`)
 

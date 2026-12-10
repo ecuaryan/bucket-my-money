@@ -121,8 +121,6 @@ interface Props {
   onLinkChanged: () => void
   /** The household has the `gift_budgets` flag: Gift budgets show under Notes. */
   giftBudgetsEnabled?: boolean
-  /** Open the move sheet as a cover from this bucket, amount filled in (Gift budgets). */
-  onCoverFromBucket?: (bucketId: string, amountCents: bigint) => void
   /** Show the gift budget on this bucket (a bucket's Gift list); a new nonce asks again. */
   giftFocus?: { bucketId: string; nonce: number } | null
   /** The buckets gift budgets use, whenever they load. */
@@ -142,7 +140,6 @@ export default function PlanSection({
   onLinkChanged,
   giftBudgetsEnabled = false,
   bucketsReady = true,
-  onCoverFromBucket,
   giftFocus = null,
   onGiftBucketsChange,
 }: Props) {
@@ -687,7 +684,7 @@ export default function PlanSection({
   // on their own, so a plan that fails to load never hides them, and they stay
   // second in every branch below so the plan loading never remounts them.
   const giftBudgets =
-    giftBudgetsEnabled && onCoverFromBucket ? (
+    giftBudgetsEnabled ? (
       <GiftBudgetsSection
         familyId={familyId}
         memberId={memberId}
@@ -700,7 +697,6 @@ export default function PlanSection({
         settled={lines !== null || loadError !== null}
         focusRequest={giftFocus}
         onBucketsInUse={onGiftBucketsChange}
-        onCoverFromBucket={onCoverFromBucket}
       />
     ) : null
 

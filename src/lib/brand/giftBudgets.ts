@@ -31,13 +31,7 @@ export const GIFT_BUDGET_TOTAL_BUDGET_LABEL = 'Budget'
 export const GIFT_BUDGET_TOTAL_GIFTS_LABEL = 'Gifts'
 export const GIFT_BUDGET_TOTAL_LEFT_LABEL = 'Left'
 
-/** The move sheet calls a bucket → Unbucketed move "Unbucket"; the button matches. */
-export function giftBudgetMoveLabel(amount: string): string {
-  return `Unbucket ${amount}`
-}
-export function giftBudgetBucketShort(amount: string): string {
-  return `Short ${amount}`
-}
+
 
 export const GIFT_STATUS_LABELS: Record<GiftStatus, string> = {
   to_buy: 'To buy',
