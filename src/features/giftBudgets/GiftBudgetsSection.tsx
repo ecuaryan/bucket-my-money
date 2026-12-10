@@ -29,7 +29,6 @@ import {
   DEFAULT_GIFT_STATUS,
   GIFT_FLAGGED_STATUSES,
   personTotals,
-  readyToMoveCents,
   type GiftStatus,
   type PersonTotals,
 } from '@/lib/giftBudgetMath'
@@ -48,13 +47,11 @@ import {
   readOpenPeople,
   reorderGiftItems,
   reorderGiftPeople,
-  needsByBucket,
   updateGiftBudget,
   updateGiftItem,
   updateGiftPerson,
   writeFoldedBudgets,
   writeOpenPeople,
-  type BucketNeeds,
   type GiftBudget,
   type GiftItem,
   type GiftPerson,
@@ -73,8 +70,6 @@ import {
   GIFT_PERSON_ADD_LABEL,
   GIFT_STATUS_FILTER_LABEL,
   GIFT_STATUS_LABELS,
-  giftBudgetBucketShort,
-  giftBudgetMoveLabel,
   giftEditAria,
   giftNewTitle,
   giftPersonSummaryAria,
@@ -99,12 +94,14 @@ const STATUS_TINT: Record<GiftStatus, string> = {
   to_buy: 'bg-zinc-800 text-zinc-300',
   ordered: 'bg-amber-500/10 text-amber-200',
   bought: '',
+  wrapped: 'bg-emerald-500/10 text-emerald-200',
   return: 'bg-sky-500/10 text-sky-200',
 }
 const STATUS_RING: Record<GiftStatus, string> = {
   to_buy: 'ring-zinc-700',
   ordered: 'ring-amber-500/30',
   bought: '',
+  wrapped: 'ring-emerald-500/30',
   return: 'ring-sky-500/30',
 }
 /** A selected filter chip: the status tint with a full-strength ring. */
@@ -112,6 +109,7 @@ const STATUS_RING_SELECTED: Record<GiftStatus, string> = {
   to_buy: 'ring-zinc-400',
   ordered: 'ring-amber-400',
   bought: '',
+  wrapped: 'ring-emerald-400',
   return: 'ring-sky-400',
 }
 
@@ -144,8 +142,6 @@ interface Props {
   focusRequest?: { bucketId: string; nonce: number } | null
   /** The buckets budgets use, after each load (the buckets' Gift list shortcut). */
   onBucketsInUse?: (bucketIds: string[]) => void
-  /** Open the move sheet as a cover from this bucket, with this amount filled in. */
-  onCoverFromBucket: (bucketId: string, amountCents: bigint) => void
 }
 
 /** Gift budgets under the plan's Notes (docs/GIFT_BUDGETS.md), for adults of a flagged household. */
@@ -159,7 +155,6 @@ export default function GiftBudgetsSection({
   settled = true,
   focusRequest = null,
   onBucketsInUse,
-  onCoverFromBucket,
 }: Props) {
   const top = flush ? '' : 'mt-4'
   const { formatMoney, hidden, peeking } = useHideAmounts()
@@ -485,8 +480,6 @@ export default function GiftBudgetsSection({
     return <ListSkeleton label={GIFT_BUDGET_LOADING_ARIA_LABEL} rows={2} className={top} />
   }
 
-  const bucketNeeds = needsByBucket(budgets)
-
   // ---- what an open sheet is about ----
   const sheetBudget =
     sheet?.kind === 'budget' && sheet.budgetId ? budgets.find((b) => b.id === sheet.budgetId) ?? null : null
@@ -526,7 +519,6 @@ export default function GiftBudgetsSection({
               className={index === 0 ? top : 'mt-4'}
               budget={budget}
               bucket={budget.bucketId ? bucketsById.get(budget.bucketId) ?? null : null}
-              bucketNeeds={budget.bucketId ? bucketNeeds.get(budget.bucketId) ?? null : null}
               money={money}
               openPeople={openPeople}
               folded={foldedBudgets.has(budget.id)}
@@ -542,7 +534,6 @@ export default function GiftBudgetsSection({
               onEditPerson={(person) => setSheet({ kind: 'person', budgetId: budget.id, personId: person.id })}
               onAddItem={(person) => setSheet({ kind: 'item', personId: person.id, itemId: null })}
               onEditItem={(item) => setSheet({ kind: 'item', personId: item.personId, itemId: item.id })}
-              onCover={onCoverFromBucket}
             />
           ))}
           <button
@@ -1100,7 +1091,6 @@ function GiftBudgetCard({
   className,
   budget,
   bucket,
-  bucketNeeds,
   money,
   openPeople,
   folded,
@@ -1116,13 +1106,10 @@ function GiftBudgetCard({
   onEditItem,
   onReorderPeople,
   onReorderItems,
-  onCover,
 }: {
   budget: GiftBudget
   className: string
   bucket: Bucket | null
-  /** What every budget on this bucket needs, this one included. */
-  bucketNeeds: BucketNeeds | null
   money: (cents: bigint) => string
   openPeople: ReadonlySet<string>
   /** One line (name and totals) until tapped open. */
@@ -1139,18 +1126,11 @@ function GiftBudgetCard({
   onEditItem: (item: GiftItem) => void
   onReorderPeople: (budgetId: string, people: readonly GiftPerson[], ids: string[]) => void
   onReorderItems: (personId: string, items: readonly GiftItem[], ids: string[]) => void
-  onCover: (bucketId: string, amountCents: bigint) => void
 }) {
   const perPerson = new Map<string, PersonTotals>(
     budget.people.map((p) => [p.id, personTotals(p.budgetCents, p.items, budget.taxMilli)]),
   )
   const totals = budgetTotals([...perPerson.values()])
-  // No budgets set on the bucket yet: nothing to compare it with.
-  const ready =
-    bucket && bucketNeeds && bucketNeeds.budgetCents > 0n
-      ? readyToMoveCents(dollarsToCents(bucket.allocated_amount), bucketNeeds.stillToSpendCents)
-      : null
-
   const statusCounts = new Map<GiftStatus, number>()
   // Only the exceptions filter; Bought (we have it) is most of the list.
   for (const p of budget.people)
@@ -1272,18 +1252,13 @@ function GiftBudgetCard({
         ) : null}
 
         {bucket ? (
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-zinc-800 py-2">
+          // What's saved, beside what's spent above. Settling up is one move
+          // from the bucket once returns are done (docs/GIFT_BUDGETS.md).
+          <div className="flex min-h-11 items-center border-t border-zinc-800 py-2">
             <p className="min-w-0 text-sm text-zinc-300">
               <span className="break-words">{bucket.name}</span>{' '}
               <span className="tabular-nums text-zinc-100">{money(dollarsToCents(bucket.allocated_amount))}</span>
             </p>
-            {ready !== null && ready > 0n ? (
-              <button type="button" onClick={() => onCover(bucket.id, ready)} className={COMPACT_PRIMARY_BUTTON}>
-                {giftBudgetMoveLabel(money(ready))}
-              </button>
-            ) : ready !== null && ready < 0n ? (
-              <span className="text-sm font-medium tabular-nums text-amber-300">{giftBudgetBucketShort(money(-ready))}</span>
-            ) : null}
           </div>
         ) : null}
 

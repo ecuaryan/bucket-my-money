@@ -182,7 +182,7 @@ type Account = Database['public']['Tables']['accounts']['Row']
 const BITCOIN_GLOW_RGB = '247 147 26'
 
 export default function BucketsPage() {
-  const { formatMoney, hidden: amountsHidden, peeking } = useHideAmounts()
+  const { formatMoney } = useHideAmounts()
   usePeekTarget()
   const auth = useAuth()
   const navigate = useNavigate()
@@ -235,8 +235,6 @@ export default function BucketsPage() {
   const [movePreferredIntent, setMovePreferredIntent] = useState<
     MoveMoneyIntent | undefined
   >(undefined)
-  // Gift budgets' "Move $X to Unbucketed" opens the move sheet with X filled in.
-  const [moveInitialAmount, setMoveInitialAmount] = useState<number | undefined>(undefined)
   // Buckets a gift budget uses (their menu offers Gift list), and the last one asked for.
   const [giftListBucketIds, setGiftListBucketIds] = useState<ReadonlySet<string>>(() => new Set())
   const [giftFocus, setGiftFocus] = useState<{ bucketId: string; nonce: number } | null>(null)
@@ -1482,12 +1480,6 @@ export default function BucketsPage() {
             onOpenAutoBucket={() => onBucketsPageTabChange('auto-bucket')}
             onLinkChanged={() => setAutoOrganizeRefreshToken((n) => n + 1)}
             giftBudgetsEnabled={giftBudgetsEnabled}
-            onCoverFromBucket={(bucketId, amountCents) => {
-              setMovePreferredIntent('cover')
-              // With amounts hidden, the sheet doesn't show the figure either.
-              setMoveInitialAmount(amountsHidden && !peeking ? undefined : Number(amountCents) / 100)
-              setMoveBucketId(bucketId)
-            }}
             giftFocus={giftFocus}
             onGiftBucketsChange={onGiftBucketsChange}
           />
@@ -1566,11 +1558,9 @@ export default function BucketsPage() {
         bucketsCanGoNegative={!isChild}
         initialBucketId={moveBucketId ?? ''}
         preferredIntent={movePreferredIntent}
-        initialAmount={moveInitialAmount}
         onClose={() => {
           setMoveBucketId(null)
           setMovePreferredIntent(undefined)
-          setMoveInitialAmount(undefined)
         }}
         onMoved={async () => {
           setSyncing(true)

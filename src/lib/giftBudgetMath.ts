@@ -7,21 +7,19 @@
 /**
  * Bought is the plain state (we have it): rows show no chip for it, like a
  * white cell in the old sheet. The others are the exceptions worth a chip.
- * Wrapped isn't a status: a tag # means it's wrapped (migration 131).
+ * Wrapped is its own status: a tag # is also the order to open gifts, so it's
+ * often set before wrapping (migration 132).
  */
-export type GiftStatus = 'to_buy' | 'ordered' | 'bought' | 'return'
+export type GiftStatus = 'to_buy' | 'ordered' | 'bought' | 'wrapped' | 'return'
 
 /** The gift sheet's order: the plain state first, then the exceptions. */
-export const GIFT_STATUSES: readonly GiftStatus[] = ['bought', 'to_buy', 'ordered', 'return']
+export const GIFT_STATUSES: readonly GiftStatus[] = ['bought', 'to_buy', 'ordered', 'wrapped', 'return']
 
 /** Statuses that get a chip on the row and a filter (every one but Bought), in order. */
-export const GIFT_FLAGGED_STATUSES: readonly GiftStatus[] = ['to_buy', 'ordered', 'return']
+export const GIFT_FLAGGED_STATUSES: readonly GiftStatus[] = ['to_buy', 'ordered', 'wrapped', 'return']
 
 /** A gift added with no status chosen is one already bought (most are added after buying). */
 export const DEFAULT_GIFT_STATUS: GiftStatus = 'bought'
-
-/** Statuses whose money is already out the door (a return counts until it's refunded and deleted). */
-const PAID_STATUSES: ReadonlySet<GiftStatus> = new Set(['ordered', 'bought', 'return'])
 
 export function isGiftStatus(value: string): value is GiftStatus {
   return (GIFT_STATUSES as readonly string[]).includes(value)
@@ -85,62 +83,28 @@ export interface PersonTotals {
   giftsCents: bigint
   /** Budget − Gifts; negative when over. */
   leftCents: bigint
-  /** Gifts already paid for (ordered, bought, return). */
-  paidCents: bigint
-  /** Money this person still needs from the bucket, never below 0. */
-  stillToSpendCents: bigint
-}
-
-function max(a: bigint, b: bigint): bigint {
-  return a > b ? a : b
 }
 
 export function personTotals(budgetCents: bigint, gifts: readonly GiftForMath[], taxMilli: bigint): PersonTotals {
   let giftsCents = 0n
-  let paidCents = 0n
-  let toBuyCents = 0n
-  for (const gift of gifts) {
-    const cost = giftCostCents(gift.priceCents, gift.addTax, taxMilli)
-    giftsCents += cost
-    if (PAID_STATUSES.has(gift.status)) paidCents += cost
-    else toBuyCents += cost
-  }
-  return {
-    budgetCents,
-    giftsCents,
-    leftCents: budgetCents - giftsCents,
-    paidCents,
-    // The rest of the budget stays set aside, or more if what's still to buy
-    // already runs past it.
-    stillToSpendCents: max(max(budgetCents - paidCents, toBuyCents), 0n),
-  }
+  for (const gift of gifts) giftsCents += giftCostCents(gift.priceCents, gift.addTax, taxMilli)
+  return { budgetCents, giftsCents, leftCents: budgetCents - giftsCents }
 }
 
 export interface BudgetTotals {
   budgetCents: bigint
   giftsCents: bigint
   leftCents: bigint
-  /** Summed per person: one person's leftover can't pay for another's overspend. */
-  stillToSpendCents: bigint
 }
 
 export function budgetTotals(people: readonly PersonTotals[]): BudgetTotals {
-  const totals: BudgetTotals = { budgetCents: 0n, giftsCents: 0n, leftCents: 0n, stillToSpendCents: 0n }
+  const totals: BudgetTotals = { budgetCents: 0n, giftsCents: 0n, leftCents: 0n }
   for (const p of people) {
     totals.budgetCents += p.budgetCents
     totals.giftsCents += p.giftsCents
-    totals.stillToSpendCents += p.stillToSpendCents
   }
   totals.leftCents = totals.budgetCents - totals.giftsCents
   return totals
-}
-
-/**
- * What can come out of the bucket now to cover gifts already paid for: its
- * balance less what's still to spend. Negative means the bucket is short.
- */
-export function readyToMoveCents(bucketCents: bigint, stillToSpendCents: bigint): bigint {
-  return bucketCents - stillToSpendCents
 }
 
 /** A bucket's balance (dollars from the database) in whole cents. */
