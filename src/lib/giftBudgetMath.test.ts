@@ -76,7 +76,7 @@ describe('giftCostCents', () => {
 
 describe('personTotals', () => {
   it('counts every priced gift against the budget, any status', () => {
-    const t = personTotals(15000n, [gift(4118, 'wrapped', false), gift(5034, 'bought', false), gift(3020, 'to_buy', false)], 0n)
+    const t = personTotals(15000n, [gift(4118, 'return', false), gift(5034, 'bought', false), gift(3020, 'to_buy', false)], 0n)
     expect(t.giftsCents).toBe(12172n)
     expect(t.leftCents).toBe(2828n)
     expect(t.paidCents).toBe(9152n)
