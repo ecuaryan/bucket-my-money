@@ -13,7 +13,7 @@ import { HIDDEN_MONEY_LABEL } from '@/lib/formatMoney'
 import { centsToInput, parseCents } from '@/lib/planMath'
 import {
   DEFAULT_GIFT_STATUS,
-  GIFT_STATUSES,
+  GIFT_FLAGGED_STATUSES,
   parseTaxPercent,
   taxMilliToText,
   type GiftStatus,
@@ -79,7 +79,11 @@ const DANGER_CLASS =
 const ERROR_CLASS =
   'rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-200 ring-1 ring-inset ring-red-500/30'
 
-const STATUS_CHOICES: readonly { value: GiftStatus; label: string }[] = GIFT_STATUSES.map((status) => ({
+/**
+ * Only the exceptions are chips; none picked is the plain "we have it" state
+ * (Bought), like the row. Tapping the picked one again clears it.
+ */
+const STATUS_CHOICES: readonly { value: GiftStatus; label: string }[] = GIFT_FLAGGED_STATUSES.map((status) => ({
   value: status,
   label: GIFT_STATUS_LABELS[status],
 }))
@@ -597,7 +601,13 @@ export function GiftItemSheet({
               <SwitchToggle checked={addTax} onChange={setAddTax} label={giftAddTaxLabel(taxMilliToText(taxMilli))} />
             </div>
           ) : null}
-          <ChoiceChips label={GIFT_STATUS_LABEL} choices={STATUS_CHOICES} value={status} onChange={setStatus} />
+          <ChoiceChips
+            label={GIFT_STATUS_LABEL}
+            choices={STATUS_CHOICES}
+            value={status}
+            onChange={setStatus}
+            deselectTo={DEFAULT_GIFT_STATUS}
+          />
           {submit.error ? (
             <p role="alert" className={ERROR_CLASS}>
               {submit.error}

@@ -93,13 +93,14 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
 - **Hide amounts:** amounts in the card are masked like the rest of the app.
   An Edit person or gift sheet leaves the money field blank (shown as dots)
   rather than revealing it, and a blank field keeps the saved amount.
-- **Status:** **Bought · To buy · Ordered · Return**, default **Bought** (most
-  rows are added after buying). Bought is the plain "we have it" state, like a
-  white cell: the row shows no chip. The others are the exceptions and show a
-  small labeled chip (text, never color alone): To buy (zinc), Ordered (amber,
-  the sheet's orange), Return (sky, the sheet's blue). There's no Wrapped: a
-  tag # already says it (migration `131` turned Wrapped gifts into Bought,
-  tags kept).
+- **Status:** most gifts have none: that's the plain "we have it" state
+  (`bought`), like a white cell, and the row shows no chip. The exceptions are
+  chips in the gift sheet: **To buy · Ordered · Return**. Tap one to set it;
+  tap it again to clear it (back to plain). On the row they show as a small
+  labeled chip (text, never color alone): To buy (zinc), Ordered (amber, the
+  sheet's orange), Return (sky, the sheet's blue). There's no Wrapped: a tag #
+  already says it (migration `131` turned Wrapped gifts into Bought, tags
+  kept). New gifts start plain.
 - A row reads: tag box (`5`), name, status chip (exceptions only), price with tax.
 - A tag # names a wrapped package, so two gifts in one box share it. Typing a
   tag # the person already uses shows "Tag 2 is also on *gift*." under the

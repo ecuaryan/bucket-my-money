@@ -83,11 +83,14 @@ export function ChoiceChips<T>({
   choices,
   value,
   onChange,
+  deselectTo,
 }: {
   label: string
   choices: readonly { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
+  /** Set: tapping the selected chip again turns it off, back to this value. */
+  deselectTo?: T
 }) {
   return (
     <fieldset>
@@ -100,7 +103,7 @@ export function ChoiceChips<T>({
               key={choice.label}
               type="button"
               aria-pressed={selected}
-              onClick={() => onChange(choice.value)}
+              onClick={() => onChange(selected && deselectTo !== undefined ? deselectTo : choice.value)}
               className={
                 'min-h-10 rounded-full px-3.5 text-sm font-semibold ring-1 ring-inset transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ' +
                 (selected
