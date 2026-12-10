@@ -94,12 +94,14 @@ const STATUS_TINT: Record<GiftStatus, string> = {
   to_buy: 'bg-zinc-800 text-zinc-300',
   ordered: 'bg-amber-500/10 text-amber-200',
   bought: '',
+  wrapped: 'bg-emerald-500/10 text-emerald-200',
   return: 'bg-sky-500/10 text-sky-200',
 }
 const STATUS_RING: Record<GiftStatus, string> = {
   to_buy: 'ring-zinc-700',
   ordered: 'ring-amber-500/30',
   bought: '',
+  wrapped: 'ring-emerald-500/30',
   return: 'ring-sky-500/30',
 }
 /** A selected filter chip: the status tint with a full-strength ring. */
@@ -107,6 +109,7 @@ const STATUS_RING_SELECTED: Record<GiftStatus, string> = {
   to_buy: 'ring-zinc-400',
   ordered: 'ring-amber-400',
   bought: '',
+  wrapped: 'ring-emerald-400',
   return: 'ring-sky-400',
 }
 

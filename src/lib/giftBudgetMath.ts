@@ -7,15 +7,16 @@
 /**
  * Bought is the plain state (we have it): rows show no chip for it, like a
  * white cell in the old sheet. The others are the exceptions worth a chip.
- * Wrapped isn't a status: a tag # means it's wrapped (migration 131).
+ * Wrapped is its own status: a tag # is also the order to open gifts, so it's
+ * often set before wrapping (migration 132).
  */
-export type GiftStatus = 'to_buy' | 'ordered' | 'bought' | 'return'
+export type GiftStatus = 'to_buy' | 'ordered' | 'bought' | 'wrapped' | 'return'
 
 /** The gift sheet's order: the plain state first, then the exceptions. */
-export const GIFT_STATUSES: readonly GiftStatus[] = ['bought', 'to_buy', 'ordered', 'return']
+export const GIFT_STATUSES: readonly GiftStatus[] = ['bought', 'to_buy', 'ordered', 'wrapped', 'return']
 
 /** Statuses that get a chip on the row and a filter (every one but Bought), in order. */
-export const GIFT_FLAGGED_STATUSES: readonly GiftStatus[] = ['to_buy', 'ordered', 'return']
+export const GIFT_FLAGGED_STATUSES: readonly GiftStatus[] = ['to_buy', 'ordered', 'wrapped', 'return']
 
 /** A gift added with no status chosen is one already bought (most are added after buying). */
 export const DEFAULT_GIFT_STATUS: GiftStatus = 'bought'

@@ -94,9 +94,12 @@ describe('gift budgets: writes', () => {
     expect(
       (await shared.from('gift_budget_items').update({ status: 'bought', price_cents: 12719 }).eq('id', item!.id)).error,
     ).toBeNull()
-    // Wrapped isn't a status (a tag # says it; migration 131).
+    // Wrapped is a status again (migration 132); an unknown one isn't.
     expect(
       (await shared.from('gift_budget_items').update({ status: 'wrapped' }).eq('id', item!.id)).error,
+    ).toBeNull()
+    expect(
+      (await shared.from('gift_budget_items').update({ status: 'opened' }).eq('id', item!.id)).error,
     ).not.toBeNull()
     expect((await shared.from('gift_budget_people').delete().eq('id', person!.id)).error).toBeNull()
     // Deleting a person takes their gifts with them.

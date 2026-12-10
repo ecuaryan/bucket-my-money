@@ -1,6 +1,6 @@
 # Gift budgets — product & implementation spec
 
-**Status:** Built (migrations `130`, `131`), behind the `gift_budgets` feature flag
+**Status:** Built (migrations `130`–`132`), behind the `gift_budgets` feature flag
 (default **off**; see [FEATURE_FLAGS.md](./FEATURE_FLAGS.md)).
 
 **One vocabulary:** customers see **Gift budget**; Postgres, TypeScript and
@@ -24,10 +24,11 @@ to the bucket the money is saved in.
   count too: "Brenda/Lonnie", "White Elephant/Random Crap".
 - **Gift rows:** what, a **tag #**, and the price. The tag # is written on the
   wrapped present, so the parents can tell what's inside without the kids
-  knowing.
+  knowing, and it's the order to open them (tag 1 first). It's often picked
+  before the gift is wrapped, so it doesn't mean wrapped.
 - **Prices include sales tax**, typed as `=6.99*1.06`. Almost every row does it.
 - **Status by color:** orange = ordered and waiting to arrive, blue = needs to
-  be returned, white = we have it (a tag # means it's also wrapped).
+  be returned, white = we have it.
 - **Total, Available and Remaining** per person (Remaining green when there's
   money left, red when over), and the same three for everyone.
 - **"Transfer from Christmas Fund to Expenses":** the money was saved in a
@@ -95,14 +96,15 @@ time the Buckets tab shows, and from the Plan tab's budgets while they're open.
   rather than revealing it, and a blank field keeps the saved amount.
 - **Status:** most gifts have none: that's the plain "we have it" state
   (`bought`), like a white cell, and the row shows no chip. The exceptions are
-  chips in the gift sheet: **To buy · Ordered · Return**. Tap one to set it;
-  tap it again to clear it (back to plain). On the row they show as a small
-  labeled chip (text, never color alone): To buy (zinc), Ordered (amber, the
-  sheet's orange), Return (sky, the sheet's blue). There's no Wrapped: a tag #
-  already says it (migration `131` turned Wrapped gifts into Bought, tags
-  kept). New gifts start plain.
+  chips in the gift sheet: **To buy · Ordered · Wrapped · Return**. Tap one to
+  set it; tap it again to clear it (back to plain). On the row they show as a
+  small labeled chip (text, never color alone): To buy (zinc), Ordered (amber,
+  the sheet's orange), Wrapped (emerald), Return (sky, the sheet's blue). New
+  gifts start plain. Wrapped was dropped in `131` (on the idea that a tag #
+  means wrapped) and is back in `132`, since the tag # is also the opening
+  order and is set before wrapping; `131` had turned Wrapped gifts into Bought.
 - A row reads: tag box (`5`), name, status chip (exceptions only), price with tax.
-- A tag # names a wrapped package, so two gifts in one box share it. Typing a
+- A tag # names a package and when it's opened, so two gifts in one box share it. Typing a
   tag # the person already uses shows "Tag 2 is also on *gift*." under the
   field (amber, never blocks Save): it catches a typo without stopping a
   shared box.
@@ -160,7 +162,7 @@ reference inside one family.
   `budget_cents` (0–$999,999,999.99), `sort_order`.
 - `gift_budget_items`: `person_id` (`on delete cascade`), `name` (1–80),
   `tag` (1–8), `price_cents` (nullable, same range), `add_tax`, `status`
-  (`to_buy|ordered|bought|return`; `wrapped` dropped in `131`), `sort_order`.
+  (`to_buy|ordered|bought|wrapped|return`; `wrapped` dropped in `131`, back in `132`), `sort_order`.
 
 **Security:** RLS on all three: adults (`admin`, `member`) of the family read
 and write; children get nothing. Plain table writes (no RPCs: nothing here

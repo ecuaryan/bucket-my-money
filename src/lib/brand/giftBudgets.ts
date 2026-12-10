@@ -37,6 +37,7 @@ export const GIFT_STATUS_LABELS: Record<GiftStatus, string> = {
   to_buy: 'To buy',
   ordered: 'Ordered',
   bought: 'Bought',
+  wrapped: 'Wrapped',
   return: 'Return',
 }
 export const GIFT_STATUS_FILTER_LABEL = 'Show gifts by status'
