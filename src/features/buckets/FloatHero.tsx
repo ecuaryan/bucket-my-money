@@ -8,6 +8,7 @@ import {
 import type { FloatHeroTile, FloatMathRow } from '@/lib/floatBreakdown'
 import {
   floatRefreshedLabel,
+  FLOAT_REFRESHING_LABEL,
   FLOAT_MATH_CARDS_NOTE,
   FLOAT_MATH_TOGGLE_LABEL,
   FLOAT_REFRESH_BALANCES_LABEL,
@@ -38,7 +39,9 @@ function floatRefreshAriaLabel(bankSyncedLabel: string | null): string {
   return FLOAT_REFRESH_BALANCES_LABEL
 }
 
-function floatRefreshVisibleLabel(bankSyncedLabel: string | null): string {
+function floatRefreshVisibleLabel(bankSyncedLabel: string | null, syncing: boolean): string {
+  // One bank can land (and reload the time) while another is still going.
+  if (syncing) return FLOAT_REFRESHING_LABEL
   if (bankSyncedLabel) {
     return floatRefreshedLabel(bankSyncedLabel)
   }
@@ -152,6 +155,7 @@ export default function FloatHero({
             type="button"
             onClick={onRefresh}
             disabled={syncing}
+            aria-busy={syncing}
             aria-label={floatRefreshAriaLabel(bankSyncedLabel)}
             className={
               '-my-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 ' +
@@ -160,7 +164,7 @@ export default function FloatHero({
             }
           >
             <span className="whitespace-nowrap">
-              {floatRefreshVisibleLabel(bankSyncedLabel)}
+              {floatRefreshVisibleLabel(bankSyncedLabel, syncing)}
             </span>
             <RefreshIcon spinning={syncing} className="h-3 w-3 shrink-0" />
           </button>
