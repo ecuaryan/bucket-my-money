@@ -56,7 +56,11 @@ test.describe('Refresh throttle feedback', () => {
     const refresh = page.getByRole('button', { name: 'Refresh balances' }).first()
     await refresh.click()
     await expect(refresh).toBeDisabled()
+    // The label never says "Refreshed" while the icon still spins.
+    await expect(refresh).toHaveText('Refreshing…')
+    await expect(refresh).toHaveAttribute('aria-busy', 'true')
     await expect(page.getByText('Updating…')).toHaveCount(0)
     await expect(refresh).toBeEnabled({ timeout: 10_000 })
+    await expect(refresh).not.toHaveText('Refreshing…')
   })
 })

@@ -156,7 +156,7 @@ export default function FloatHero({
             onClick={onRefresh}
             disabled={syncing}
             aria-busy={syncing}
-            aria-label={syncing ? FLOAT_REFRESHING_LABEL : floatRefreshAriaLabel(bankSyncedLabel)}
+            aria-label={floatRefreshAriaLabel(bankSyncedLabel)}
             className={
               '-my-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 ' +
               'text-[11.5px] leading-4 opacity-70 transition hover:opacity-100 ' +

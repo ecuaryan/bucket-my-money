@@ -301,7 +301,7 @@ export default function KidsPage() {
               onClick={() => void handleRefreshBalances()}
               disabled={syncing}
               aria-busy={syncing}
-              aria-label={syncing ? FLOAT_REFRESHING_LABEL : FLOAT_REFRESH_BALANCES_LABEL}
+              aria-label={FLOAT_REFRESH_BALANCES_LABEL}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11.5px] leading-4 text-zinc-400 transition hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <span className="whitespace-nowrap">
