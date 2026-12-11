@@ -119,6 +119,9 @@ export function floatCardsSubtextClause(
 /** Unbucketed hero: linked-balance refresh control when no prior sync time exists. */
 export const FLOAT_REFRESH_BALANCES_LABEL = 'Refresh balances'
 
+/** While the refresh icon spins: "Refreshed just now" waits until every bank is back. */
+export const FLOAT_REFRESHING_LABEL = 'Refreshing…'
+
 export function floatRefreshedLabel(relativeTime: string): string {
   return `Refreshed ${relativeTime}`
 }

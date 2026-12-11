@@ -18,6 +18,7 @@ import {
 } from '@/lib/availableBalance'
 import {
   floatRefreshedLabel,
+  FLOAT_REFRESHING_LABEL,
   FLOAT_REFRESH_BALANCES_LABEL,
   kidsGiveSuccessToast,
   kidsTakeSuccessToast,
@@ -299,13 +300,16 @@ export default function KidsPage() {
               type="button"
               onClick={() => void handleRefreshBalances()}
               disabled={syncing}
-              aria-label={FLOAT_REFRESH_BALANCES_LABEL}
+              aria-busy={syncing}
+              aria-label={syncing ? FLOAT_REFRESHING_LABEL : FLOAT_REFRESH_BALANCES_LABEL}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11.5px] leading-4 text-zinc-400 transition hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <span className="whitespace-nowrap">
-                {bankSyncedLabel
-                  ? floatRefreshedLabel(bankSyncedLabel)
-                  : FLOAT_REFRESH_BALANCES_LABEL}
+                {syncing
+                  ? FLOAT_REFRESHING_LABEL
+                  : bankSyncedLabel
+                    ? floatRefreshedLabel(bankSyncedLabel)
+                    : FLOAT_REFRESH_BALANCES_LABEL}
               </span>
               <RefreshIcon spinning={syncing} className="h-3 w-3 shrink-0" />
             </button>
