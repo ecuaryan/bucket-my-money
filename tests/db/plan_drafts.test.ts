@@ -211,23 +211,23 @@ describe('plan drafts: apply', () => {
     // the other phone types meanwhile
     expect((await setDraft(shared, lines.food, 'month', 70_000)).error).toBeNull()
     const stale = await apply(admin, shown)
-    expect(stale.error?.code).toBe('40001')
+    expect(stale.error?.code).toBe('55000')
     expect((await planLine(admin, lines.rent)).amount_cents).toBe(200_000)
     expect(await draftRows(admin)).toHaveLength(2)
 
     // a changed draft number is stale too
     const changedNumber = (await shownChanges(admin)).map((c) => ({ ...c, draft_amount_cents: 1 }))
-    expect((await apply(admin, changedNumber)).error?.code).toBe('40001')
+    expect((await apply(admin, changedNumber)).error?.code).toBe('55000')
 
     // so is a plan number that moved under the draft
     const before = await shownChanges(admin)
     const svc = serviceClient()
     expect((await svc.from('plan_lines').update({ amount_cents: 199_000 }).eq('id', lines.rent)).error).toBeNull()
-    expect((await apply(admin, before)).error?.code).toBe('40001')
+    expect((await apply(admin, before)).error?.code).toBe('55000')
 
     // and an apply with no draft open
     expect((await admin.rpc('discard_plan_draft')).error).toBeNull()
-    expect((await apply(admin, [])).error?.code).toBe('40001')
+    expect((await apply(admin, [])).error?.code).toBe('55000')
 
     // what's shown now applies
     expect((await setDraft(admin, lines.rent, 'month', 210_000)).error).toBeNull()

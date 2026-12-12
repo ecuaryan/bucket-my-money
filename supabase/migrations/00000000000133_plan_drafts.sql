@@ -231,7 +231,7 @@ $$;
 --     draft_unit, draft_amount_cents, draft_percent_bp }
 -- If it isn't exactly the draft's changes against the plan as it is now
 -- (the other phone typed, or a plan number moved), nothing is written and
--- the call fails with 40001.
+-- the call fails with 55000 (not 40001, which servers may retry on their own).
 -- ---------------------------------------------------------------------
 create or replace function public.apply_plan_draft(p_changes jsonb)
 returns void
@@ -248,7 +248,7 @@ begin
     raise exception 'changes must be a list' using errcode = '22023';
   end if;
   if not exists (select 1 from public.plans where id = v_plan and draft_started_at is not null) then
-    raise exception 'the draft changed' using errcode = '40001';
+    raise exception 'the draft changed' using errcode = '55000';
   end if;
 
   with sent as (
@@ -273,7 +273,7 @@ begin
     into v_stale;
 
   if v_stale then
-    raise exception 'the draft changed' using errcode = '40001';
+    raise exception 'the draft changed' using errcode = '55000';
   end if;
 
   update public.plan_lines l

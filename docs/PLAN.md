@@ -509,7 +509,7 @@ that shows the plan and the draft side by side:
     phone that hadn't heard of the draft yet saves the number to it instead.
   - `apply_plan_draft(p_changes jsonb)`: checks `p_changes` matches the draft
     rows and the plan's current numbers exactly (both ways: nothing missing,
-    nothing extra), else raises `40001` (`PlanDraftChangedError` in the
+    nothing extra), else raises `55000` (`PlanDraftChangedError` in the
     client) and writes nothing; then updates `plan_lines` in one statement
     (one linked-rule sync), deletes the draft rows and clears
     `draft_started_at`.

@@ -260,7 +260,7 @@ function amountJson(prefix: 'plan' | 'draft', amount: PlanAmount) {
 export async function applyPlanDraft(changes: readonly PlanDraftChange[]): Promise<void> {
   const p_changes = changes.map((c) => ({ line_id: c.lineId, ...amountJson('plan', c.plan), ...amountJson('draft', c.draft) }))
   const { error } = await supabase.rpc('apply_plan_draft', { p_changes })
-  if (error?.code === '40001') throw new PlanDraftChangedError(error.message)
+  if (error?.code === '55000') throw new PlanDraftChangedError(error.message)
   if (error) throw new Error(formatErrorMessage(error))
 }
 
