@@ -29,6 +29,12 @@ export function formatCellCents(cents: bigint, masked: boolean): string {
   return withCents.format(Number(cents) / 100)
 }
 
+/** A change in cents with its sign: +$100.00, −$50.00, $0.00. Masked like every amount. */
+export function formatSignedCellCents(cents: bigint, masked: boolean): string {
+  if (masked || cents === 0n) return formatCellCents(cents, masked)
+  return `${cents > 0n ? '+' : '−'}${formatCellCents(cents > 0n ? cents : -cents, false)}`
+}
+
 export function formatPercentBp(bp: bigint | null, masked: boolean): string {
   if (bp === null) return PLAN_EMPTY_VALUE
   if (masked) return PLAN_MASKED_PERCENT
@@ -46,6 +52,25 @@ export function cellText(
 ): string {
   if (column === 'percent') return formatPercentBp(cellPercentBp(yearlyUnits, grossCents), masked)
   return formatCellCents(cellCents(yearlyUnits, column), masked)
+}
+
+/**
+ * The plan's text for a cell a draft changes, or null when the draft leaves
+ * that cell's number alone. Compared by value, so it holds while masked.
+ */
+export function cellWasText(
+  draftYearly: bigint,
+  draftGross: bigint,
+  planYearly: bigint,
+  planGross: bigint,
+  column: PlanColumn,
+  masked: boolean,
+): string | null {
+  const same =
+    column === 'percent'
+      ? cellPercentBp(draftYearly, draftGross) === cellPercentBp(planYearly, planGross)
+      : cellCents(draftYearly, column) === cellCents(planYearly, column)
+  return same ? null : cellText(planYearly, column, planGross, masked)
 }
 
 /** The plain text an input starts with when a cell becomes editable. */
@@ -76,6 +101,8 @@ export interface PlanCellEdit {
   initial: string
   /** Set after Enter on text that isn't a valid amount; the cell stays open. */
   invalid: boolean
+  /** Opened in a draft: its number goes to a draft even if that one has since ended. */
+  inDraft: boolean
 }
 
 /** Stable id of a cell's button, so focus can return to it after an edit. */

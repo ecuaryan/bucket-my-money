@@ -199,4 +199,33 @@ describe('household limits', () => {
     expect(over.error?.code).toBe('54000')
     expect(over.error?.message).toBe('An Auto-bucket rule can have up to 300 buckets.')
   })
+
+  it('caps a plan draft at 300 changes', async () => {
+    const family = await createAdminFamily('limit-plan-draft')
+    const svc = serviceClient()
+    const { data: plan, error } = await svc.from('plans').insert({ family_id: family.familyId }).select('id').single()
+    expect(error).toBeNull()
+    // More lines than the plan RPCs allow, straight in, so the draft can exceed its cap.
+    const { data: planLines, error: linesError } = await svc
+      .from('plan_lines')
+      .insert(
+        names('Bill', 301).map((name, i) => ({
+          family_id: family.familyId,
+          plan_id: plan!.id,
+          section: 'bills',
+          name,
+          unit: 'month',
+          amount_cents: 0,
+          sort_order: i,
+        })),
+      )
+      .select('id')
+    expect(linesError).toBeNull()
+    const draftRows = (ids: { id: string }[]) =>
+      ids.map(({ id }) => ({ line_id: id, family_id: family.familyId, plan_id: plan!.id, unit: 'month', amount_cents: 1 }))
+    expect((await svc.from('plan_draft_lines').insert(draftRows(planLines!.slice(0, 300)))).error).toBeNull()
+    const over = await svc.from('plan_draft_lines').insert(draftRows(planLines!.slice(300)))
+    expect(over.error?.code).toBe('54000')
+    expect(over.error?.message).toBe('A plan draft can have up to 300 changes.')
+  })
 })

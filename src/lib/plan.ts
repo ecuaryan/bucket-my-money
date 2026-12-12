@@ -7,8 +7,10 @@
 import { supabase } from '@/lib/supabase'
 import { formatErrorMessage } from '@/lib/errorMessage'
 import type { PlanPaidBy } from '@/lib/brand'
+import type { PlanDraft, PlanDraftChange } from '@/lib/planDraft'
 import {
   PLAN_MONEY_UNITS,
+  type PlanAmount,
   type PlanAmountLine,
   type PlanMoneyUnit,
   type PlanSection,
@@ -79,13 +81,7 @@ export function sortPlanLines(lines: readonly PlanLine[]): PlanLine[] {
   )
 }
 
-export async function fetchPlanLines(): Promise<PlanLine[]> {
-  const { data, error } = await supabase
-    .from('plan_lines')
-    .select('id, section, name, unit, amount_cents, percent_bp, bucket_id, paid_by, notes, sort_order')
-  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t load your plan.'))
-  return sortPlanLines((data ?? []).map(planLineFromRow))
-}
+const PLAN_LINE_COLUMNS = 'id, section, name, unit, amount_cents, percent_bp, bucket_id, paid_by, notes, sort_order'
 
 /** Whether the household has a plan with any line (a shared member's tab shows only then). */
 export async function fetchPlanHasLines(): Promise<boolean> {
@@ -132,8 +128,13 @@ export async function addPlanLine(line: NewPlanLine): Promise<string> {
   return id as string
 }
 
+/** A draft opened (maybe on the other phone): the plan's numbers change only through it. */
+export class PlanDraftOpenError extends Error {}
+
 export async function setPlanLineAmount(lineId: string, unit: PlanUnit, value: bigint): Promise<void> {
-  await rpc('set_plan_line_amount', { p_line_id: lineId, ...amountArgs(unit, value) })
+  const { error } = await supabase.rpc('set_plan_line_amount' as never, { p_line_id: lineId, ...amountArgs(unit, value) } as never)
+  if (error?.code === '55000') throw new PlanDraftOpenError(error.message)
+  if (error) throw new Error(formatErrorMessage(error))
 }
 
 export async function updatePlanLineDetails(
@@ -186,6 +187,84 @@ export function withSectionOrder(
 }
 
 // ---------------------------------------------------------------------------
+// Drafts (migration 133, docs/PLAN.md § Drafts). Adults (admin or shared)
+// start, edit, apply and discard the household's one draft.
+// ---------------------------------------------------------------------------
+
+type PlanDraftRow = { line_id: string; unit: string; amount_cents: number | null; percent_bp: number | null }
+
+export interface PlanWithDraft {
+  lines: PlanLine[]
+  /** The household's open draft, or null when there is none (or no plan yet). */
+  draft: PlanDraft | null
+  /** When the open draft started: which draft this is. */
+  draftStartedAt: string | null
+}
+
+/**
+ * The plan's lines and its draft, in one read, so they always agree: an apply
+ * on the other phone never shows here as the old plan with no draft.
+ */
+export async function fetchPlanWithDraft(): Promise<PlanWithDraft> {
+  const { data, error } = await supabase
+    .from('plans')
+    .select(`draft_started_at, plan_lines(${PLAN_LINE_COLUMNS}), plan_draft_lines(line_id, unit, amount_cents, percent_bp)`)
+    .maybeSingle()
+  if (error) throw new Error(formatErrorMessage(error, 'Couldn’t load your plan.'))
+  const lines = sortPlanLines(((data?.plan_lines ?? []) as PlanLineRow[]).map(planLineFromRow))
+  const draftStartedAt = data?.draft_started_at ?? null
+  if (!draftStartedAt) return { lines, draft: null, draftStartedAt: null }
+  const rows = (data?.plan_draft_lines ?? []) as PlanDraftRow[]
+  const draft: PlanDraft = new Map(
+    rows.map((row) => [
+      row.line_id,
+      {
+        unit: row.unit as PlanUnit,
+        amountCents: row.amount_cents === null ? null : BigInt(row.amount_cents),
+        percentBp: row.percent_bp === null ? null : BigInt(row.percent_bp),
+      },
+    ]),
+  )
+  return { lines, draft, draftStartedAt }
+}
+
+export async function startPlanDraft(): Promise<void> {
+  await rpc('start_plan_draft', {})
+}
+
+/** A number typed in the draft; one equal to the plan's takes the line out of it. */
+export async function setPlanDraftAmount(lineId: string, unit: PlanUnit, value: bigint): Promise<void> {
+  await rpc('set_plan_draft_amount', { p_line_id: lineId, ...amountArgs(unit, value) })
+}
+
+export async function discardPlanDraft(): Promise<void> {
+  await rpc('discard_plan_draft', {})
+}
+
+/** The draft moved since the review sheet showed it: nothing was applied. */
+export class PlanDraftChangedError extends Error {}
+
+function amountJson(prefix: 'plan' | 'draft', amount: PlanAmount) {
+  return {
+    [`${prefix}_unit`]: amount.unit,
+    [`${prefix}_amount_cents`]: amount.amountCents === null ? null : Number(amount.amountCents),
+    [`${prefix}_percent_bp`]: amount.percentBp === null ? null : Number(amount.percentBp),
+  }
+}
+
+/**
+ * Write the changes the review sheet showed to the plan, all at once, and end
+ * the draft. Throws PlanDraftChangedError (writing nothing) if they aren't the
+ * draft's changes any more.
+ */
+export async function applyPlanDraft(changes: readonly PlanDraftChange[]): Promise<void> {
+  const p_changes = changes.map((c) => ({ line_id: c.lineId, ...amountJson('plan', c.plan), ...amountJson('draft', c.draft) }))
+  const { error } = await supabase.rpc('apply_plan_draft', { p_changes })
+  if (error?.code === '40001') throw new PlanDraftChangedError(error.message)
+  if (error) throw new Error(formatErrorMessage(error))
+}
+
+// ---------------------------------------------------------------------------
 // View preferences: per person, per device (like Hide amounts). They never
 // change the plan, so they live in localStorage, not the database.
 // ---------------------------------------------------------------------------
@@ -198,11 +277,19 @@ export interface PlanViewPrefs {
   compact: boolean
   /** Each section's lines biggest first, instead of the saved order (view only). */
   largestFirst: boolean
-  /** An admin's own safety lock: the plan reads like a shared member's until unlocked. */
+  /** A safety lock (admins; shared members in a draft): taps add up instead of editing. */
   locked: boolean
+  /** The draft review sheet's period; null opens it on the ⚡ linked column, else Monthly. */
+  draftPeriod: PlanMoneyUnit | null
 }
 
-export const DEFAULT_PLAN_VIEW: PlanViewPrefs = { hiddenColumns: [], compact: false, largestFirst: false, locked: false }
+export const DEFAULT_PLAN_VIEW: PlanViewPrefs = {
+  hiddenColumns: [],
+  compact: false,
+  largestFirst: false,
+  locked: false,
+  draftPeriod: null,
+}
 
 const PLAN_VIEW_STORAGE_PREFIX = 'bucketmymoney_plan_view:'
 
@@ -224,6 +311,9 @@ export function readPlanView(memberId: string): PlanViewPrefs {
       compact: parsed.compact === true,
       largestFirst: parsed.largestFirst === true,
       locked: parsed.locked === true,
+      draftPeriod: (PLAN_MONEY_UNITS as readonly unknown[]).includes(parsed.draftPeriod)
+        ? (parsed.draftPeriod as PlanMoneyUnit)
+        : null,
     }
   } catch {
     return DEFAULT_PLAN_VIEW

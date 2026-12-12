@@ -991,6 +991,51 @@ export type Database = {
           },
         ]
       }
+      plan_draft_lines: {
+        Row: {
+          amount_cents: number | null
+          family_id: string
+          line_id: string
+          percent_bp: number | null
+          plan_id: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents?: number | null
+          family_id: string
+          line_id: string
+          percent_bp?: number | null
+          plan_id: string
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number | null
+          family_id?: string
+          line_id?: string
+          percent_bp?: number | null
+          plan_id?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_draft_lines_line_plan_fk"
+            columns: ["line_id", "plan_id"]
+            isOneToOne: true
+            referencedRelation: "plan_lines"
+            referencedColumns: ["id", "plan_id"]
+          },
+          {
+            foreignKeyName: "plan_draft_lines_plan_family_fk"
+            columns: ["plan_id", "family_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id", "family_id"]
+          },
+        ]
+      }
       plan_lines: {
         Row: {
           amount_cents: number | null
@@ -1061,6 +1106,7 @@ export type Database = {
         Row: {
           auto_organize_id: string | null
           created_at: string
+          draft_started_at: string | null
           family_id: string
           id: string
           notes: string | null
@@ -1069,6 +1115,7 @@ export type Database = {
         Insert: {
           auto_organize_id?: string | null
           created_at?: string
+          draft_started_at?: string | null
           family_id: string
           id?: string
           notes?: string | null
@@ -1077,6 +1124,7 @@ export type Database = {
         Update: {
           auto_organize_id?: string | null
           created_at?: string
+          draft_started_at?: string | null
           family_id?: string
           id?: string
           notes?: string | null
@@ -1563,6 +1611,7 @@ export type Database = {
       auth_family_id: { Args: never; Returns: string }
       auth_member_id: { Args: never; Returns: string }
       auth_role: { Args: never; Returns: string }
+      apply_plan_draft: { Args: { p_changes: Json }; Returns: undefined }
       add_plan_line: {
         Args: {
           p_amount_cents?: number
@@ -1682,6 +1731,7 @@ export type Database = {
       }
       create_bucket_group: { Args: { p_name: string }; Returns: string }
       delete_bucket: { Args: { p_bucket_id: string }; Returns: undefined }
+      discard_plan_draft: { Args: never; Returns: undefined }
       delete_bucket_group: { Args: { p_group_id: string }; Returns: undefined }
       delete_household: { Args: never; Returns: undefined }
       delete_manual_account: {
@@ -1812,6 +1862,15 @@ export type Database = {
       run_due_auto_organizes: { Args: { p_as_of?: string }; Returns: number }
       save_bank_order: { Args: { p_keys: string[] }; Returns: undefined }
       save_bucket_layout: { Args: { p_layout: Json }; Returns: undefined }
+      set_plan_draft_amount: {
+        Args: {
+          p_amount_cents?: number
+          p_line_id: string
+          p_percent_bp?: number
+          p_unit: string
+        }
+        Returns: undefined
+      }
       set_plan_line_amount: {
         Args: {
           p_amount_cents?: number
@@ -1822,6 +1881,7 @@ export type Database = {
         Returns: undefined
       }
       start_demo: { Args: { p_timezone?: string }; Returns: string }
+      start_plan_draft: { Args: never; Returns: undefined }
       transaction_visible_to_caller: {
         Args: { p_transaction_id: string }
         Returns: boolean

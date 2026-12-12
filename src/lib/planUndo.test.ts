@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  EMPTY_PLAN_DRAFT_HISTORY,
   EMPTY_PLAN_HISTORY,
   clearPlanUndoHistories,
+  keepPlanDraftHistory,
+  openPlanDraftHistory,
+  planDraftHistoryFor,
   keepPlanHistory,
   openPlanHistory,
   recordStep,
@@ -84,5 +88,24 @@ describe('plan undo history', () => {
     const r = takeStep(EMPTY_PLAN_HISTORY, 'redo', () => null)
     expect(r.apply).toBeNull()
     expect(r.history).toEqual(EMPTY_PLAN_HISTORY)
+  })
+
+  it('a draft’s history belongs to that draft', () => {
+    const steps = recordStep(EMPTY_PLAN_HISTORY, { lineId: 'a', before: month(100), after: month(200) })
+    // Typed before the start time was known: it's this draft's.
+    const early = planDraftHistoryFor({ startedAt: null, history: steps }, 'T1')
+    expect(early).toEqual({ startedAt: 'T1', history: steps })
+    expect(planDraftHistoryFor(early, 'T1')).toBe(early)
+    // Another draft since (applied or discarded elsewhere): nothing to undo.
+    expect(planDraftHistoryFor(early, 'T2')).toEqual({ startedAt: 'T2', history: EMPTY_PLAN_HISTORY })
+  })
+
+  it('keeps each person’s draft history apart from their plan history until sign-out', () => {
+    const steps = recordStep(EMPTY_PLAN_HISTORY, { lineId: 'a', before: month(100), after: month(200) })
+    keepPlanDraftHistory('m1', { startedAt: 'T1', history: steps })
+    expect(openPlanHistory('m1')).toEqual(EMPTY_PLAN_HISTORY)
+    expect(openPlanDraftHistory('m1').history).toBe(steps)
+    clearPlanUndoHistories()
+    expect(openPlanDraftHistory('m1')).toEqual(EMPTY_PLAN_DRAFT_HISTORY)
   })
 })

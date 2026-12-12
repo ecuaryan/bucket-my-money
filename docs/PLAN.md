@@ -2,7 +2,7 @@
 
 **Status:** Built: foundation (migration `115`), the Plan tab, the link to
 Auto-bucket (migrations `116`, `117`), drag to reorder lines, hardening (`118`)
-and household Notes (`119`).
+household Notes (`119`) and **Drafts** (`133`, § Drafts).
 
 **One vocabulary:** customers see **Plan**; Postgres, RPCs, TypeScript and tests
 use **`plan_*`**.
@@ -25,7 +25,10 @@ Unplanned is income the plan hasn't given a job yet. The two names are
 deliberately different words.
 
 Partners review the plan together, each on their own phone, and agree out loud.
-No approval flow is needed, but **live sync between phones is essential**.
+No approval flow is needed, but **live sync between phones is essential**. A
+bigger change (a raise, a rebalance) is worked out as a **draft** first: one
+partner proposes numbers, the other looks them over and tweaks, and either
+applies them (§ Drafts).
 
 ### How households use a plan like this (the behavior to preserve)
 
@@ -57,7 +60,7 @@ No approval flow is needed, but **live sync between phones is essential**.
 | Role   | Plan tab | Edit |
 | ------ | -------- | ---- |
 | Admin  | Always   | Yes  |
-| Shared | Once the plan has at least one line (like Auto-bucket, which appears once a rule exists), or right away with the `gift_budgets` flag; an empty plan then shows only gift budgets | No: view only, on purpose, to avoid accidental changes (gift budgets excepted, see [GIFT_BUDGETS.md](./GIFT_BUDGETS.md)) |
+| Shared | Once the plan has at least one line (like Auto-bucket, which appears once a rule exists), or right away with the `gift_budgets` flag; an empty plan then shows only gift budgets | Not directly: the plan itself is view only, on purpose, so nothing changes by accident. Numbers change **through a draft**, which they can start, edit, apply or discard (§ Drafts). Lines, names, order and buckets stay admin-only (gift budgets excepted, see [GIFT_BUDGETS.md](./GIFT_BUDGETS.md)) |
 | Child  | Never    | No. Blocked in RLS, since the plan shows household income |
 
 Kids don't need a Plan. Their buckets plus their own Auto-bucket rules already
@@ -354,6 +357,202 @@ Each total appears once, and there's no Allocated row (it's Gross − Unplanned)
 
 ---
 
+## Drafts
+
+A **draft** is a proposed set of numbers laid over the plan. It's how a
+household reworks the plan together without touching it: one partner adjusts
+numbers until Unplanned is $0, the other looks it over (and tweaks it), and
+either one **applies** it. Until then, the plan, and the Auto-bucket rule it
+feeds, stay exactly as they were. The spreadsheet habit it replaces: "here are
+my proposed changes, are you OK with them?", then making them for real.
+
+Agreement stays out loud, like the rest of the plan: there's no sign-off, and
+either adult can apply.
+
+### What a draft holds
+
+- **Numbers only:** each changed line's amount and unit (a typed number in any
+  column, a unit switch included). Everything else (adding or deleting lines,
+  names, notes, Paid by, order, buckets, the Auto-bucket link) works exactly as
+  today, straight on the plan, and stays admin-only.
+  - A new line starts at $0 on the plan, as today; its number then goes in the
+    draft like any other.
+  - To drop a bill in a draft, set it to $0; delete the line once applied.
+- **One draft per household**, shared by both adults and live on both phones.
+- A line's draft number that equals the plan's number isn't a change: typing a
+  line back to what the plan has takes it out of the draft.
+
+### Who
+
+| Role   | Draft |
+| ------ | ----- |
+| Admin  | Start, edit, apply, discard |
+| Shared | Start, edit, apply, discard. This is the only way a shared member changes the plan's numbers |
+| Child  | Never (RLS, like the plan) |
+
+A shared member who'd rather not risk changing anything still can't by
+accident: nothing in a draft touches the plan until Apply, and Apply only
+appears on the review screen, with every change in front of them.
+
+### Starting and seeing a draft
+
+- **Draft** is a button in the edit pill, beside the lock. A shared member,
+  whose pill today shows only a running total, gets the pill whenever the plan
+  has a line, with **Draft** in it.
+- Starting one is immediate (no sheet) and shows on both phones. While a draft
+  is open, **the table is the draft for everyone in the household**: one mode,
+  never a per-person toggle, so neither partner wonders which numbers they're
+  looking at.
+- **Draft color is sky blue**, used nowhere else on the plan table, so it
+  means one thing there: "proposed." Existing colors keep their meaning: emerald (tapped to add
+  up, a remote change's glow, Unplanned at $0), red (Unplanned below $0),
+  amber (the lock).
+  - The table gets a thin sky ring.
+  - The pill's Draft button becomes **Draft · 3 changes** in sky (a count,
+    so it's never stale-looking at 0: **Draft · No changes**). The count is
+    every line with a changed number: the lines typed into the draft, plus %
+    lines whose amount follows a drafted income.
+- **Both numbers at once, no tapping.** A cell whose value the draft changes
+  shows the draft number in sky with the plan's number under it, smaller,
+  muted and struck through. Unchanged cells look exactly as they do today.
+  - It's per cell, in every column, % included: a changed income changes every
+    % line and the % column, and those cells show both numbers too.
+  - Section subtotals, Take-home and Unplanned do the same. Unplanned keeps its
+    own colors (green at exactly $0, red below), since they say whether the
+    plan balances; its old value sits under it like the rest.
+  - A row keeps its 44px height: the two numbers stack inside it (in Compact
+    too).
+- Everything else reads from the draft's numbers: Unplanned, subtotals, the ⚡
+  column, **Largest first**, and **Add up** totals.
+
+### Editing a draft
+
+- The same cells, the same input, the same rules (§ One input per line). The
+  only difference is where a number saves: to the draft
+  (`set_plan_draft_amount`), never the plan.
+- **Who can type:** in a draft, a shared member's cells open just like an
+  admin's. The **lock** works in a draft for everyone (a shared member gets it
+  too, while a draft is open): locked, taps add up instead of editing.
+- **Undo / Redo** work the same, through `planUndo.ts`, with a separate history
+  for the draft: steps typed into the draft never undo onto the plan, and the
+  draft's history ends when the draft does.
+- **The other phone's edits glow** emerald, as on the plan.
+- A cell opened in a draft saves to a draft, even if the other phone applied
+  or discarded it meanwhile (the number starts a new one); it never reaches
+  the plan. Apply and Discard wait for numbers still saving.
+- The draft's Undo history belongs to that draft (by when it started), so
+  coming back to the tab after a draft ended elsewhere never undoes an applied
+  change.
+- An admin's structural edits during a draft (add a line, delete one, rename)
+  go to the plan as usual. Deleting a line drops its draft change with it.
+
+### Review: the compare sheet
+
+Tapping **Draft · 3 changes** opens a sheet (`SheetHeader`, title **Draft**)
+that shows the plan and the draft side by side:
+
+- **Columns:** **Current**, **Draft**, **Change** (signed: +$100.00,
+  −$50.00), under each line's name (a name line, then the three numbers, so
+  the widest Yearly amounts fit a phone), for one period at a time, picked with the same chips and labels as
+  the table (Weekly … Yearly). It opens on the ⚡ linked column when there is
+  one, else Monthly, and remembers the choice per device with the View
+  settings.
+- **Rows:** **Unplanned** first, then every changed line in plan order. A line
+  whose draft number equals its plan number again (the other person typed it
+  back, or the plan caught up) drops off on its own.
+- **Draft numbers are sky** here too; Current is plain; Change is plain with
+  its sign.
+- **Hide amounts** masks it all, like every Plan number.
+- **Actions:** **Apply changes** (the sheet's one primary button) and
+  **Discard**. A draft with no changes shows only **Discard**, which needs no
+  confirm then (it loses nothing).
+
+### Apply and discard
+
+- **Apply changes** writes every change to the plan at once
+  (`apply_plan_draft`), so the plan is never half-updated, re-syncs the linked
+  Auto-bucket rule once, and ends the draft for both phones. Toast: **Plan
+  updated**.
+- **What you saw is what applies.** The sheet sends the changes it showed
+  (each line's current and draft numbers). If anything moved since (the other
+  phone typed into the draft, or a plan number changed), nothing is written and
+  the sheet says **The draft changed. Check it and apply again.** It's already
+  showing the new numbers by then (realtime), so checking is one look.
+- **Discard** (with changes) confirms with `ConfirmSheet`: **Discard the
+  draft?** / **Its 3 changes are lost.** The plan is untouched either way.
+
+### Data and security
+
+- `plans.draft_started_at timestamptz` (null when there's no draft). A draft
+  with no changes still exists, so both phones show it.
+- `plan_draft_lines` (migration `133`): `line_id` (primary key; `(line_id,
+  plan_id)` references `plan_lines` `on delete cascade`, so a draft row always
+  belongs to its line's plan), `family_id`, `plan_id` (`(plan_id, family_id)`
+  references `plans`), `unit`, `amount_cents` *or* `percent_bp` (exactly one,
+  the same checks as `plan_lines`), `updated_at`. At most 300 rows per
+  household (`_enforce_row_limit`, migration `120`), like the plan's lines.
+- **Same number** (`_plan_same_amount`, mirrored by `samePlanAmount`): the
+  same %, or money with the same yearly amount, whatever the unit. $100 a
+  month and $1,200 a year are the same number; a draft row equal to the plan
+  is deleted.
+- **RPCs** (SECURITY DEFINER, admin or shared, never child, through a new
+  `_plan_adult_family()` beside `_plan_admin_family()`; all take the plan lock
+  first, like every plan RPC):
+  - `start_plan_draft()`: no-op if one is open.
+  - `set_plan_draft_amount(line, unit, cents | bp)`: validates with
+    `_plan_check_amount`; deletes the row when it equals the plan's number.
+    Starts the draft if none is open (the other phone may have just discarded
+    it).
+  - `discard_plan_draft()`.
+  - `set_plan_line_amount` refuses while a draft is open (`55000`,
+    `PlanDraftOpenError`): the plan's numbers change only by applying. A
+    phone that hadn't heard of the draft yet saves the number to it instead.
+  - `apply_plan_draft(p_changes jsonb)`: checks `p_changes` matches the draft
+    rows and the plan's current numbers exactly (both ways: nothing missing,
+    nothing extra), else raises `40001` (`PlanDraftChangedError` in the
+    client) and writes nothing; then updates `plan_lines` in one statement
+    (one linked-rule sync), deletes the draft rows and clears
+    `draft_started_at`.
+- **RLS:** select for admin and shared, like `plan_lines`; no direct writes.
+  `plan_draft_lines` joins `supabase_realtime` (replica identity full), on the
+  Plan tab's existing channel.
+- **Export:** draft rows go in `export_household_data`. No privacy page change:
+  planned amounts are already listed.
+
+### Code (reuse first)
+
+- **`src/lib/planDraft.ts`** (pure, no React or Supabase):
+  `planLinesWithDraft(lines, draft)` returns the lines with draft numbers
+  swapped in, so every existing view (table, math, Largest first, Add up)
+  runs unchanged on them; `planDraftChanges(lines, draft)` lists the real
+  changes (what Apply sends); `planDraftChangedIds` adds the % lines that
+  follow a drafted income, for the count; `withDraftAmount` is the optimistic
+  local edit. Unit-tested.
+- **Data:** `fetchPlanDraft` and the RPC wrappers (`startPlanDraft`,
+  `setPlanDraftAmount`, `discardPlanDraft`, `applyPlanDraft`) sit in
+  `src/lib/plan.ts` beside the plan's. The review period is
+  `PlanViewPrefs.draftPeriod`.
+- **Table:** `PlanTable` gets the plan's line values for comparison and draws
+  the stacked "was" number in its cell renderer; no second table.
+- **Pill:** `PlanEditBar` gains the Draft button (icon only beside a running
+  total); **sheet:** `PlanDraftSheet` in `PlanSheets.tsx`, built from
+  `SheetHeader`, `ChoiceChips` and `ConfirmSheet`.
+- **Copy:** `src/lib/brand/plan.ts`. Sky classes are literal strings in one
+  place (`planDraftClasses`), like the gift status tints.
+
+### Tests
+
+- Unit: `planLinesWithDraft`, `planDraftChanges`, `planDraftChangedIds` (unit switches, % lines following
+  a drafted income, a draft equal to the plan, a deleted line).
+- `tests/db/plan_drafts.test.ts`: shared can start, edit, apply and discard;
+  child can't read or write; shared still can't write the plan directly;
+  equal-to-plan removes the row; apply is atomic and syncs the linked rule
+  once; a stale apply writes nothing; deleting a line drops its draft row;
+  household limit.
+- e2e: start a draft, change two numbers, see both values in the cells and the
+  count, open the compare sheet, apply, and the plan shows the new numbers;
+  discard confirms only with changes; a shared member applies a draft.
+
 ## Notes
 
 One free-text **Notes** section sits under the table, for what the table can't
@@ -519,7 +718,9 @@ changes for households that never open it.
 
 ## Out of scope
 
-- Approval or sign-off flow, and a change log of plan edits.
+- Sign-off on a draft (either adult applies; agreement is out loud), and a
+  change log of plan edits.
+- Structural changes in a draft (adding, deleting or renaming lines).
 - Kid Plans.
 - Calculated lines beyond %, such as a loan payment from balance × rate; type it
   as a monthly number.

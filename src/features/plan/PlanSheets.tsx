@@ -58,10 +58,33 @@ import {
   planDeleteLineTitle,
   type PlanPaidBy,
   PLAN_NOTES_TITLE,
+  PLAN_DRAFT_APPLIED,
+  PLAN_DRAFT_APPLY_LABEL,
+  PLAN_DRAFT_APPLYING_LABEL,
+  PLAN_DRAFT_CHANGE_LABEL,
+  PLAN_DRAFT_CURRENT_LABEL,
+  PLAN_DRAFT_DISCARD_LABEL,
+  PLAN_DRAFT_DISCARD_TITLE,
+  PLAN_DRAFT_DISCARDING_LABEL,
+  PLAN_DRAFT_DRAFT_LABEL,
+  PLAN_DRAFT_NO_CHANGES,
+  PLAN_DRAFT_STALE,
+  PLAN_DRAFT_TITLE,
+  PLAN_UNPLANNED_LABEL,
+  planDraftDiscardBody,
 } from '@/lib/brand'
-import type { PlanSection, PlanUnit } from '@/lib/planMath'
-import { PLAN_COLUMNS, PLAN_NOTES_MAX_LENGTH, type PlanColumn, type PlanLine, type PlanViewPrefs } from '@/lib/plan'
-import { parseCellInput } from './planCells'
+import { cellCents, PLAN_MONEY_UNITS, type PlanMoneyUnit, type PlanSection, type PlanUnit } from '@/lib/planMath'
+import {
+  PLAN_COLUMNS,
+  PLAN_NOTES_MAX_LENGTH,
+  PlanDraftChangedError,
+  type PlanColumn,
+  type PlanLine,
+  type PlanViewPrefs,
+} from '@/lib/plan'
+import { toast } from '@/lib/toast'
+import { formatCellCents, formatSignedCellCents, parseCellInput } from './planCells'
+import { planDraftClasses } from './planDraftClasses'
 import { FIELD } from '@/components/ui/fieldStyles'
 
 const INPUT_CLASS = FIELD
@@ -69,6 +92,9 @@ const PRIMARY_CLASS =
   'w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:opacity-50'
 const ERROR_CLASS =
   'rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-200 ring-1 ring-inset ring-red-500/30'
+/** Outlined red: an action that loses something (Delete line, Discard), confirmed in a ConfirmSheet. */
+const DANGER_OUTLINE_CLASS =
+  'w-full rounded-lg py-2.5 text-sm font-semibold text-red-300 ring-1 ring-inset ring-red-500/40 transition hover:bg-red-500/10 disabled:opacity-50'
 
 const PAID_BY_CHOICES: readonly { value: PlanPaidBy | null; label: string }[] = [
   { value: null, label: PLAN_PAID_BY_NONE },
@@ -514,7 +540,7 @@ export function PlanLineSheet({
             type="button"
             onClick={() => setConfirmDelete(true)}
             disabled={saving}
-            className="w-full rounded-lg py-2.5 text-sm font-semibold text-red-300 ring-1 ring-inset ring-red-500/40 transition hover:bg-red-500/10 disabled:opacity-50"
+            className={DANGER_OUTLINE_CLASS}
           >
             {PLAN_DELETE_LINE_LABEL}
           </button>
@@ -786,5 +812,196 @@ export function PlanNotesSheet({
         </button>
       </form>
     </Sheet>
+  )
+}
+
+/** One row of the draft review: a line (or Unplanned) by its yearly amounts on the plan and in the draft. */
+export interface PlanDraftReviewRow {
+  id: string
+  name: string
+  planUnits: bigint
+  draftUnits: bigint
+}
+
+const DRAFT_PERIOD_CHOICES: readonly { value: PlanMoneyUnit; label: string }[] = PLAN_MONEY_UNITS.map((unit) => ({
+  value: unit,
+  label: PLAN_COLUMN_LABELS[unit],
+}))
+
+/**
+ * Review a draft (docs/PLAN.md § Review): the plan and the draft side by side
+ * for one period, Unplanned first, then every line the draft changes. Apply
+ * writes what's shown, all at once; Discard confirms when it loses changes.
+ * The rows follow the household live, so the other phone's edits show here.
+ */
+export function PlanDraftSheet({
+  unplanned,
+  rows,
+  changeCount,
+  period,
+  masked,
+  onPeriodChange,
+  onApply,
+  onDiscard,
+  onClose,
+}: {
+  unplanned: { planUnits: bigint; draftUnits: bigint }
+  rows: readonly PlanDraftReviewRow[]
+  /** What the pill counts; 0 shows only Discard. */
+  changeCount: number
+  period: PlanMoneyUnit
+  masked: boolean
+  onPeriodChange: (period: PlanMoneyUnit) => void
+  /** Applies the changes shown; throws PlanDraftChangedError if they moved. */
+  onApply: () => Promise<void>
+  onDiscard: () => Promise<void>
+  onClose: () => void
+}) {
+  const [applying, setApplying] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [discardError, setDiscardError] = useState<string | null>(null)
+  const busy = applying || discarding
+  const hasChanges = changeCount > 0
+
+  async function apply() {
+    setApplying(true)
+    setError(null)
+    try {
+      await onApply()
+      toast.success(PLAN_DRAFT_APPLIED)
+    } catch (e) {
+      setError(e instanceof PlanDraftChangedError ? PLAN_DRAFT_STALE : e instanceof Error ? e.message : String(e))
+      setApplying(false)
+    }
+  }
+
+  async function discard() {
+    setDiscarding(true)
+    setDiscardError(null)
+    try {
+      await onDiscard()
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      if (hasChanges) setDiscardError(message)
+      else setError(message)
+      setDiscarding(false)
+    }
+  }
+
+  const unplannedPlan = cellCents(unplanned.planUnits, period)
+  const unplannedDraft = cellCents(unplanned.draftUnits, period)
+  const unplannedTone =
+    unplannedDraft === 0n ? 'text-emerald-300' : unplannedDraft < 0n ? 'text-red-300' : 'text-zinc-100'
+
+  return (
+    <>
+      <Sheet open onClose={busy ? () => {} : onClose} aria-label={PLAN_DRAFT_TITLE}>
+        <SheetHeader title={PLAN_DRAFT_TITLE} onClose={onClose} disabled={busy} />
+        <div className="space-y-4">
+          {hasChanges ? (
+            <>
+              <ChoiceChips label={PLAN_PER_LABEL} choices={DRAFT_PERIOD_CHOICES} value={period} onChange={onPeriodChange} />
+              {/* Each line's name over its three numbers, so a yearly total fits a phone. */}
+              <div role="table" aria-label={PLAN_DRAFT_TITLE} className="text-[13px] tabular-nums">
+                <div role="row" className="grid grid-cols-3 gap-x-3 pb-2 text-right text-xs font-medium text-zinc-400">
+                  <span role="columnheader">{PLAN_DRAFT_CURRENT_LABEL}</span>
+                  <span role="columnheader" className={planDraftClasses.value}>
+                    {PLAN_DRAFT_DRAFT_LABEL}
+                  </span>
+                  <span role="columnheader">{PLAN_DRAFT_CHANGE_LABEL}</span>
+                </div>
+                <div className="divide-y divide-zinc-800 border-y border-zinc-800">
+                  <DraftReviewRow
+                    name={PLAN_UNPLANNED_LABEL}
+                    plan={unplannedPlan}
+                    draft={unplannedDraft}
+                    draftTone={unplannedTone}
+                    masked={masked}
+                    bold
+                  />
+                  {rows.map((row) => (
+                    <DraftReviewRow
+                      key={row.id}
+                      name={row.name}
+                      plan={cellCents(row.planUnits, period)}
+                      draft={cellCents(row.draftUnits, period)}
+                      draftTone={planDraftClasses.value}
+                      masked={masked}
+                    />
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-zinc-400">{PLAN_DRAFT_NO_CHANGES}</p>
+          )}
+          {error ? (
+            <p role="alert" className={ERROR_CLASS}>
+              {error}
+            </p>
+          ) : null}
+          {hasChanges ? (
+            <button type="button" onClick={() => void apply()} disabled={busy} className={PRIMARY_CLASS}>
+              {applying ? PLAN_DRAFT_APPLYING_LABEL : PLAN_DRAFT_APPLY_LABEL}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            // An empty draft loses nothing: it ends on one tap.
+            onClick={() => (hasChanges ? setConfirmDiscard(true) : void discard())}
+            disabled={busy}
+            className={DANGER_OUTLINE_CLASS}
+          >
+            {discarding && !hasChanges ? PLAN_DRAFT_DISCARDING_LABEL : PLAN_DRAFT_DISCARD_LABEL}
+          </button>
+        </div>
+      </Sheet>
+      <ConfirmSheet
+        open={confirmDiscard}
+        title={PLAN_DRAFT_DISCARD_TITLE}
+        body={planDraftDiscardBody(changeCount)}
+        confirmLabel={PLAN_DRAFT_DISCARD_LABEL}
+        busyLabel={PLAN_DRAFT_DISCARDING_LABEL}
+        busy={discarding}
+        error={discardError}
+        onConfirm={() => void discard()}
+        onClose={() => setConfirmDiscard(false)}
+      />
+    </>
+  )
+}
+
+function DraftReviewRow({
+  name,
+  plan,
+  draft,
+  draftTone,
+  masked,
+  bold = false,
+}: {
+  name: string
+  plan: bigint
+  draft: bigint
+  draftTone: string
+  masked: boolean
+  bold?: boolean
+}) {
+  return (
+    <div role="row" className={`grid grid-cols-3 gap-x-3 gap-y-1 py-2.5 text-right ${bold ? 'font-bold' : ''}`}>
+      <span role="rowheader" className={`col-span-3 break-words text-left ${bold ? 'text-zinc-100' : 'text-zinc-300'}`}>
+        {name}
+      </span>
+      <span role="cell" className="text-zinc-300">
+        {formatCellCents(plan, masked)}
+      </span>
+      <span role="cell" className={draftTone}>
+        {formatCellCents(draft, masked)}
+      </span>
+      <span role="cell" className="text-zinc-300">
+        {formatSignedCellCents(draft - plan, masked)}
+      </span>
+    </div>
   )
 }
