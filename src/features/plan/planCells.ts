@@ -101,3 +101,34 @@ export function inHeldOrder(lines: readonly PlanLine[], heldIds: readonly string
   const rank = (l: PlanLine) => at.get(l.id) ?? heldIds.length
   return [...lines].sort((a, b) => rank(a) - rank(b))
 }
+
+/** A tapped cell in a read-only plan's running total (locked, or a shared member). */
+export function planSumKey(lineId: string, column: PlanColumn): string {
+  return `${lineId}:${column}`
+}
+
+/**
+ * The running total of the tapped money cells still on screen: a line that's
+ * gone or a column that's hidden drops out, so the total never counts a cell
+ * you can't see (or untap). Read from the lines each time, so it follows a
+ * number that changes on another phone.
+ */
+export function planSumTotal(
+  lines: readonly PlanLine[],
+  keys: ReadonlySet<string>,
+  columns: readonly PlanColumn[],
+  grossCents: bigint,
+): { count: number; cents: bigint } {
+  let count = 0
+  let cents = 0n
+  if (keys.size === 0) return { count, cents }
+  for (const line of lines) {
+    const yearly = lineYearlyUnits(line, grossCents)
+    for (const column of columns) {
+      if (column === 'percent' || !keys.has(planSumKey(line.id, column))) continue
+      count += 1
+      cents += cellCents(yearly, column)
+    }
+  }
+  return { count, cents }
+}

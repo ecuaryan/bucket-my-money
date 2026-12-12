@@ -84,6 +84,8 @@ import {
   inHeldOrder,
   largestFirst,
   parseCellInput,
+  planSumKey,
+  planSumTotal,
   type PlanCellEdit,
 } from './planCells'
 
@@ -457,7 +459,25 @@ export default function PlanSection({
     setLockedHint({ anchor: target, key: lockedHintKey.current })
   }
 
+  // Read-only (locked, or a shared member): tapped numbers add up in the pill.
+  const [summed, setSummed] = useState<ReadonlySet<string>>(() => new Set())
+  const sumOn = !canEdit && (lines?.length ?? 0) > 0
+  const sum = useMemo(
+    () => (sumOn && lines ? planSumTotal(lines, summed, columns, totals.grossCents) : null),
+    [sumOn, lines, summed, columns, totals.grossCents],
+  )
+  const toggleSum = useCallback((lineId: string, column: PlanColumn) => {
+    setSummed((prev) => {
+      const next = new Set(prev)
+      const key = planSumKey(lineId, column)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  }, [])
+
   function changeView(next: PlanViewPrefs) {
+    // Unlocking turns taps back into edits: the total goes with it.
+    if (!next.locked) setSummed(new Set())
     setView(next)
     writePlanView(memberId, next)
   }
@@ -753,6 +773,8 @@ export default function PlanSection({
               compact={view.compact}
               locked={isAdmin && view.locked}
               onLockedTap={showLockedHint}
+              onToggleSum={sumOn ? toggleSum : null}
+              summed={summed}
               canEdit={canEdit}
               flashIds={flashIds}
               editing={liveEditing}
@@ -776,16 +798,20 @@ export default function PlanSection({
               onOpenLink={() => setLinkOpen(true)}
             />
             </div>
-            {isAdmin ? (
+            {isAdmin || sumOn ? (
               <PlanEditBar
-                // Kept in place while a cell is open, so nothing below moves.
-                hidden={Boolean(liveEditing)}
+                // Kept in place while a cell is open (or, for a shared member,
+                // until there's a total), so nothing below moves.
+                hidden={Boolean(liveEditing) || (!isAdmin && !(sum && sum.count > 0))}
                 locked={view.locked}
                 canUndo={canUndo}
                 canRedo={canRedo}
                 onToggleLock={() => changeView({ ...view, locked: !view.locked })}
                 onUndo={() => void step('undo')}
                 onRedo={() => void step('redo')}
+                showLock={isAdmin}
+                sum={sum && sum.count > 0 ? { count: sum.count, total: formatCellCents(sum.cents, masked) } : null}
+                onClearSum={() => setSummed(new Set())}
               />
             ) : null}
           </div>

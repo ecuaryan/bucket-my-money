@@ -1,6 +1,14 @@
-import { PLAN_EDIT_BAR_STICKY_BOTTOM_CLASS } from '@/components/layout/navLayout'
+import { PLAN_EDIT_BAR_ABOVE_PEEK_BOTTOM_CLASS, PLAN_EDIT_BAR_STICKY_BOTTOM_CLASS } from '@/components/layout/navLayout'
+import { useHideAmounts } from '@/lib/HideAmountsProvider'
 import { useSheetBackdropOpen } from '@/hooks/useSheetBackdropOpen'
-import { PLAN_EDIT_BAR_LABEL, PLAN_LOCK_LABEL, PLAN_REDO_LABEL, PLAN_UNDO_LABEL } from '@/lib/brand'
+import {
+  PLAN_EDIT_BAR_LABEL,
+  PLAN_LOCK_LABEL,
+  PLAN_REDO_LABEL,
+  PLAN_SUM_CLEAR_LABEL,
+  PLAN_SUM_SELECTED,
+  PLAN_UNDO_LABEL,
+} from '@/lib/brand'
 
 /**
  * The lock, and while unlocked, undo and redo for typed numbers. It sits in its
@@ -8,7 +16,9 @@ import { PLAN_EDIT_BAR_LABEL, PLAN_LOCK_LABEL, PLAN_REDO_LABEL, PLAN_UNDO_LABEL 
  * so it floats over the table while the table runs past the screen and rests
  * in its spot at the table's end, never over what comes after. Centered (Peek
  * keeps the right corner; on the narrowest phones it moves left so the two
- * never touch).
+ * never touch). Read-only (locked, or a shared member, who has no lock), the
+ * numbers tapped in the table add up here, beside the lock that says why a tap
+ * adds instead of editing.
  */
 export function PlanEditBar({
   hidden,
@@ -18,6 +28,9 @@ export function PlanEditBar({
   onToggleLock,
   onUndo,
   onRedo,
+  showLock = true,
+  sum = null,
+  onClearSum,
 }: {
   /** Out of sight but still holding its spot, so nothing below moves. */
   hidden: boolean
@@ -27,31 +40,58 @@ export function PlanEditBar({
   onToggleLock: () => void
   onUndo: () => void
   onRedo: () => void
+  /** Admins only: a shared member's plan is always read-only. */
+  showLock?: boolean
+  /** The running total of tapped cells, once there's one (count and formatted total). */
+  sum?: { count: number; total: string } | null
+  onClearSum?: () => void
 }) {
   // Like Peek: out of the way while a sheet is up.
   const sheetOpen = useSheetBackdropOpen()
+  // A total makes the pill wide enough to reach Peek's corner: it rests above Peek then.
+  const { hidden: amountsHidden, hasPeekTarget } = useHideAmounts()
+  const bottom = sum && amountsHidden && hasPeekTarget ? PLAN_EDIT_BAR_ABOVE_PEEK_BOTTOM_CLASS : PLAN_EDIT_BAR_STICKY_BOTTOM_CLASS
 
   return (
     // z-25: over the table and its pinned headers (20), under the app's header
     // and bottom nav (APP_CHROME_Z_INDEX, 30) as it scrolls up past them.
     <div
-      className={`pointer-events-none sticky z-[25] mt-3 flex justify-center max-[359px]:justify-start ${PLAN_EDIT_BAR_STICKY_BOTTOM_CLASS} ${hidden || sheetOpen ? 'invisible' : ''}`}
+      className={`pointer-events-none sticky z-[25] mt-3 flex justify-center max-[359px]:justify-start ${bottom} ${hidden || sheetOpen ? 'invisible' : ''}`}
     >
       <div
         role="group"
         aria-label={PLAN_EDIT_BAR_LABEL}
         className="pointer-events-auto flex items-center rounded-full bg-zinc-900/95 p-1 shadow-lg ring-1 ring-zinc-700 backdrop-blur"
       >
-        <button
-          type="button"
-          aria-label={PLAN_LOCK_LABEL}
-          aria-pressed={locked}
-          onClick={onToggleLock}
-          className={`${buttonClass} ${locked ? 'bg-zinc-800 text-amber-300' : 'text-zinc-400 hover:text-zinc-200'}`}
-        >
-          {locked ? <LockIcon /> : <UnlockIcon />}
-        </button>
-        {locked ? null : (
+        {showLock ? (
+          <button
+            type="button"
+            aria-label={PLAN_LOCK_LABEL}
+            aria-pressed={locked}
+            onClick={onToggleLock}
+            className={`${buttonClass} ${locked ? 'bg-zinc-800 text-amber-300' : 'text-zinc-400 hover:text-zinc-200'}`}
+          >
+            {locked ? <LockIcon /> : <UnlockIcon />}
+          </button>
+        ) : null}
+        {sum ? (
+          <>
+            {showLock ? <span aria-hidden="true" className="mx-1 h-6 w-px bg-zinc-700" /> : null}
+            <p className={`whitespace-nowrap text-sm tabular-nums text-zinc-400 ${showLock ? 'pl-2' : 'pl-4'}`}>
+              <span className="font-semibold text-zinc-100">{sum.count}</span> {PLAN_SUM_SELECTED} ·{' '}
+              <span className="font-semibold text-zinc-100">{sum.total}</span>
+            </p>
+            <button
+              type="button"
+              aria-label={PLAN_SUM_CLEAR_LABEL}
+              onClick={onClearSum}
+              className={`${buttonClass} text-zinc-400 hover:text-zinc-200`}
+            >
+              <ClearIcon />
+            </button>
+          </>
+        ) : null}
+        {locked || !showLock ? null : (
           <>
             <span aria-hidden="true" className="mx-1 h-6 w-px bg-zinc-700" />
             <button
@@ -112,6 +152,15 @@ function UnlockIcon() {
     <svg {...iconProps}>
       <rect x="4" y="11" width="16" height="10" rx="2" />
       <path d="M8 11V7a4 4 0 0 1 7.75-1.4" />
+    </svg>
+  )
+}
+
+function ClearIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
     </svg>
   )
 }

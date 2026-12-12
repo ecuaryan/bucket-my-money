@@ -46,6 +46,10 @@ export const PEEK_FAB_FIXED_CLASS =
 export const PLAN_EDIT_BAR_STICKY_BOTTOM_CLASS =
   'bottom-[calc(5.25rem+max(0.5rem,env(safe-area-inset-bottom,0px)))]'
 
+/** Plan's pill holding a running total (wider) while Peek shows: it rests above Peek, like History's bar. */
+export const PLAN_EDIT_BAR_ABOVE_PEEK_BOTTOM_CLASS =
+  'bottom-[calc(8.25rem+max(0.5rem,env(safe-area-inset-bottom,0px)))]'
+
 export function navIconTransform(isActive: boolean, activeScale = NAV_ICON_ACTIVE_SCALE): string {
   return isActive
     ? `translateY(0) scale(${activeScale})`
