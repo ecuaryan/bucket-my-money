@@ -3,8 +3,11 @@ import { createPortal } from 'react-dom'
 import { blockShiftY } from '@/features/buckets/rowLongPressReorder'
 import { useRowLongPressReorder } from '@/features/buckets/useRowLongPressReorder'
 import { GripDots } from '@/components/ui/DragHandle'
+import { BucketIcon } from '@/components/ui/SegmentedTabIcons'
+import { formatMoney } from '@/lib/formatMoney'
 import { prefersReducedMotion } from '@/lib/motion'
 import {
+  PLAN_BUCKET_BALANCE_LABEL,
   PLAN_COLUMN_LABELS,
   PLAN_LINK_BUTTON_ARIA,
   PLAN_NOTE_ICON_LABEL,
@@ -78,6 +81,8 @@ interface Props {
   /** Display name and notes per line (bucket lines use their bucket's). */
   lineName: (line: PlanLine) => string
   lineHasNote: (line: PlanLine) => boolean
+  /** What's in a Buckets line's bucket now (dollars), shown under its name; null for other lines. */
+  bucketBalance: (line: PlanLine) => number | null
   /** Whether the line's sheet has anything to show (admins always; viewers need a note or Paid by). */
   lineHasDetails: (line: PlanLine) => boolean
   /** True while Hide amounts masks numbers (applies to % too). */
@@ -741,6 +746,7 @@ function LineRow({
   editing,
   lineName,
   lineHasNote,
+  bucketBalance,
   lineHasDetails,
   masked,
   onStartEdit,
@@ -817,14 +823,14 @@ function LineRow({
               (drag.pending ? 'bg-zinc-800/70 ring-2 ring-inset ring-emerald-400/45' : '')
             }
           >
-            <LineLabel name={name} hasNote={lineHasNote(line)} paidBy={line.paidBy} />
+            <LineLabel name={name} hasNote={lineHasNote(line)} paidBy={line.paidBy} balance={bucketBalance(line)} masked={masked} />
           </button>
         ) : (
           <span
             onClick={linesLocked ? (e) => onLockedTap(e.currentTarget) : undefined}
             className={`flex w-full min-w-0 flex-col items-start justify-center gap-0.5 ${drag.grip === 'none' ? 'px-3' : 'pr-3'} py-1.5 text-[13px] leading-tight text-zinc-300`}
           >
-            <LineLabel name={name} hasNote={false} paidBy={line.paidBy} />
+            <LineLabel name={name} hasNote={false} paidBy={line.paidBy} balance={bucketBalance(line)} masked={masked} />
           </span>
         )}
       </div>
@@ -937,7 +943,19 @@ function CellValue({ text, was, compact }: { text: string; was: string | null; c
   )
 }
 
-function LineLabel({ name, hasNote, paidBy }: { name: string; hasNote: boolean; paidBy: PlanLine['paidBy'] }) {
+function LineLabel({
+  name,
+  hasNote,
+  paidBy,
+  balance = null,
+  masked = false,
+}: {
+  name: string
+  hasNote: boolean
+  paidBy: PlanLine['paidBy']
+  balance?: number | null
+  masked?: boolean
+}) {
   return (
     <>
       <span className="flex max-w-full items-start gap-1">
@@ -949,6 +967,16 @@ function LineLabel({ name, hasNote, paidBy }: { name: string; hasNote: boolean; 
         ) : null}
       </span>
       {paidBy ? <span className="text-[11px] font-semibold text-zinc-400">{PLAN_PAID_BY_LABELS[paidBy]}</span> : null}
+      {balance === null ? null : (
+        // What's in the bucket now, marked with the Buckets tab's icon; red
+        // below $0, like the bucket's own row.
+        <span className={`flex items-center gap-1 text-[11px] tabular-nums ${balance < 0 ? 'text-red-500' : 'text-zinc-500'}`}>
+          <span role="img" aria-label={PLAN_BUCKET_BALANCE_LABEL} className="flex">
+            <BucketIcon className="size-3 shrink-0" />
+          </span>
+          {formatMoney(balance, masked)}
+        </span>
+      )}
     </>
   )
 }

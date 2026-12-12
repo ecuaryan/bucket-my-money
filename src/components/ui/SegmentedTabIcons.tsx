@@ -15,9 +15,10 @@ const svgProps = {
   className: 'size-[clamp(15px,4.2vw,16px)] shrink-0',
 } as const
 
-function BucketIcon() {
+/** The Buckets tab's bucket; also marks a bucket's balance elsewhere (the Plan). */
+export function BucketIcon({ className = svgProps.className }: { className?: string }) {
   return (
-    <svg {...svgProps}>
+    <svg {...svgProps} className={className}>
       <ellipse cx="12" cy="6.5" rx="8" ry="2.5" />
       <path d="M4 6.5 6 19.2c.2 1.2 2.9 2.3 6 2.3s5.8-1.1 6-2.3L20 6.5" />
     </svg>
@@ -81,7 +82,7 @@ function BitcoinIcon() {
   )
 }
 
-const ICONS: Record<string, () => ReactNode> = {
+const ICONS: Record<string, (props: { className?: string }) => ReactNode> = {
   buckets: BucketIcon,
   plan: PlanIcon,
   'auto-bucket': BoltIcon,

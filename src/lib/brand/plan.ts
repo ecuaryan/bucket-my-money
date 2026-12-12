@@ -122,6 +122,8 @@ export function planLineDetailsAriaLabel(lineName: string): string {
   return `${lineName}, details`
 }
 export const PLAN_NOTE_ICON_LABEL = 'Has a note'
+/** Read before a Buckets line's balance (under its name), which shows a bucket icon. */
+export const PLAN_BUCKET_BALANCE_LABEL = 'In the bucket'
 
 /** Shown where a value can't exist (a % with no income, a deleted bucket's name). */
 export const PLAN_EMPTY_VALUE = '—'

@@ -274,6 +274,11 @@ Each total appears once, and there's no Allocated row (it's Gross − Unplanned)
 - **Paid by** (Bills and Buckets lines, optional): **Autopay**, **Bill pay** or
   **By hand**, shown as a small label under the line name. A Buckets line can
   be By hand too, for example auto insurance paid once a year from its bucket.
+- **What's in the bucket.** A Buckets line shows its bucket's balance under its
+  name, small and muted, after the Buckets tab's bucket icon (read as "In the
+  bucket"). It's the same number as the bucket's row on the Buckets tab: live,
+  red below $0, masked by Hide amounts. It's what the bucket holds now, not a
+  plan number, so drafts and totals never touch it.
 - **Notes.** A thing has one note, never two. A Buckets line shows and edits its
   bucket's existing `notes`. Other lines have their own `notes` (same column
   name as buckets), holding where and how a bill is paid, the website, and

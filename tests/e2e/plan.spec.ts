@@ -1017,3 +1017,25 @@ test('a cell opened in a draft never writes to the plan, even once the other pho
   expect(rows).toEqual([{ amount_cents: 230_000 }])
   expect(pageErrors).toEqual([])
 })
+
+test('a Buckets line shows what’s in its bucket under its name, live', async ({ page }) => {
+  const family = await createAdminFamily('e2e-plan-balance')
+  const svc = serviceClient()
+  const groceries = await insertBucket(svc, family.familyId, 'Groceries', null, 412.5)
+  const admin = await userClient(family.adminEmail, family.adminPassword)
+  await admin.rpc('add_plan_line', { p_section: 'income', p_name: 'Salary', p_unit: 'year', p_amount_cents: 12_000_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Rent', p_unit: 'month', p_amount_cents: 200_000 })
+  await admin.rpc('add_plan_line', { p_section: 'buckets', p_unit: 'month', p_amount_cents: 80_000, p_bucket_id: groceries })
+
+  await signIn(page, family.adminEmail, family.adminPassword)
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  const groceriesName = page.getByRole('rowheader').filter({ hasText: 'Groceries' })
+  await expect(groceriesName).toContainText('$412.50')
+  await expect(groceriesName.getByRole('img', { name: 'In the bucket' })).toBeVisible()
+  // Only Buckets lines have a bucket.
+  await expect(page.getByRole('rowheader').filter({ hasText: 'Rent' }).getByRole('img', { name: 'In the bucket' })).toHaveCount(0)
+
+  // Money moving shows here without a reload.
+  expect((await svc.from('buckets').update({ allocated_amount: 380 }).eq('id', groceries)).error).toBeNull()
+  await expect(groceriesName).toContainText('$380')
+})
