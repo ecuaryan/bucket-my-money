@@ -371,6 +371,15 @@ export default function PlanSection({
   usePostgresChanges(accessToken, `plan:${familyId}`, realtimeSpecs, onRealtime)
 
   const bucketsById = useMemo(() => new Map(buckets.map((b) => [b.id, b])), [buckets])
+  // What's in a Buckets line's bucket now, from the same list the Buckets tab
+  // shows (and keeps live).
+  const bucketBalance = useCallback(
+    (line: PlanLine) => {
+      const bucket = line.bucketId ? bucketsById.get(line.bucketId) : undefined
+      return bucket ? Number(bucket.allocated_amount) : null
+    },
+    [bucketsById],
+  )
   const lineName = useCallback(
     (line: PlanLine) =>
       line.bucketId ? bucketsById.get(line.bucketId)?.name ?? PLAN_EMPTY_VALUE : line.name ?? '',
@@ -976,6 +985,7 @@ export default function PlanSection({
               editing={liveEditing}
               lineName={lineName}
               lineHasNote={(line) => Boolean(lineNotes(line)?.trim())}
+              bucketBalance={bucketBalance}
               lineHasDetails={(line) => canEdit || Boolean(line.paidBy) || Boolean(lineNotes(line)?.trim())}
               masked={masked}
               onStartEdit={startEdit}
