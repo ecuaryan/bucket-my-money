@@ -138,12 +138,25 @@ than the window. The rest of the page stays narrow.
   - **Lock editing** (off by default): the plan reads exactly as a shared
     member sees it (no **+**, no editable cells, read-only line sheets), so
     numbers can't be changed by accident. The household **Notes** under the
-    plan stay editable. Locked, the pill is just the lock. It's per device,
+    plan stay editable. Locked, the pill is just the lock (and a running total, below). It's per device,
     stored with the View settings, and it doesn't apply to the empty plan's
-    first **Add income**. Tapping a number while locked shows a small hint on
-    it ("Editing is locked. Tap the lock to unlock.", a `TapHint`, like
-    Peek's): it floats over the table, so nothing moves, and goes away after a
-    few seconds, on the next tap, or on scroll.
+    first **Add income**.
+  - **Add up (read-only):** while locked, and always for a shared member,
+    tapping a money cell adds it to a running total; tapping it again takes it
+    out. Any cells, any lines, any columns: it adds whatever you tap (to price
+    out combinations of bills). Tapped cells glow emerald (`aria-pressed`) and
+    the pill shows **3 selected · $1,850.00** and **✕** (Clear total) beside the
+    lock, which says why a tap adds instead of editing. A shared member, who has
+    no lock, sees the pill only while there's a total; its spot is always kept,
+    so the Notes below never move. The total is read from
+    the lines each render (`planSumTotal`), so it follows a number changed on
+    another phone and drops a deleted line or a hidden column; it's masked with
+    Hide amounts, and while Peek shows, the wider pill rests above it (like
+    History's bar). Unlocking clears it. A **%** cell doesn't add up: tapping
+    one (or a line's name) while locked shows the small hint ("Editing is
+    locked. Tap the lock to unlock.", a `TapHint`, like Peek's), which floats
+    over the table and goes away after a few seconds, on the next tap, or on
+    scroll.
   - **Undo / Redo**: step back and forward through the numbers typed into cells
     (a unit switch counts; adds, deletes, moves and renames go
     through their own sheets and aren't in it). Each step saves through

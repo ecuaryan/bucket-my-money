@@ -10,6 +10,8 @@ import {
   inHeldOrder,
   largestFirst,
   parseCellInput,
+  planSumKey,
+  planSumTotal,
 } from './planCells'
 
 const line = (over: Partial<PlanLine>): PlanLine => ({
@@ -118,5 +120,27 @@ describe('inHeldOrder', () => {
   it('keeps the held order and puts new lines after', () => {
     const rows = ['a', 'b', 'c', 'n'].map((id) => line({ id }))
     expect(inHeldOrder(rows, ['c', 'gone', 'a', 'b']).map((l) => l.id)).toEqual(['c', 'a', 'b', 'n'])
+  })
+})
+
+describe('planSumTotal', () => {
+  const rent = line({ id: 'rent', amountCents: 150000n })
+  const car = line({ id: 'car', amountCents: 35000n })
+  const all = ['month', 'year', 'percent'] as const
+
+  it('adds whatever money cells were tapped, any line, any column', () => {
+    const keys = new Set([planSumKey('rent', 'month'), planSumKey('car', 'month'), planSumKey('car', 'year')])
+    expect(planSumTotal([rent, car], keys, all, GROSS)).toEqual({ count: 3, cents: 150000n + 35000n + 420000n })
+  })
+  it('drops a cell whose line is gone or whose column is hidden, and never a %', () => {
+    const keys = new Set([planSumKey('rent', 'month'), planSumKey('gone', 'month'), planSumKey('car', 'year'), planSumKey('car', 'percent')])
+    expect(planSumTotal([rent, car], keys, ['month', 'percent'], GROSS)).toEqual({ count: 1, cents: 150000n })
+  })
+  it('follows a number that changed since it was tapped', () => {
+    const keys = new Set([planSumKey('rent', 'month')])
+    expect(planSumTotal([{ ...rent, amountCents: 160000n }], keys, all, GROSS).cents).toBe(160000n)
+  })
+  it('is empty with nothing tapped', () => {
+    expect(planSumTotal([rent], new Set(), all, GROSS)).toEqual({ count: 0, cents: 0n })
   })
 })

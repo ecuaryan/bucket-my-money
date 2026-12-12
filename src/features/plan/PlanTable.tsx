@@ -21,7 +21,7 @@ import {
 } from '@/lib/brand'
 import { cellCents, lineYearlyUnits, type PlanSection, type PlanTotals } from '@/lib/planMath'
 import { PLAN_SECTIONS, type PlanColumn, type PlanLine } from '@/lib/plan'
-import { canEditColumn, cellText, formatCellCents, planCellButtonId, type PlanCellEdit } from './planCells'
+import { canEditColumn, cellText, formatCellCents, planCellButtonId, planSumKey, type PlanCellEdit } from './planCells'
 
 /**
  * Compact pads cells thinly, so each row ends with an 8px spacer (a flex
@@ -79,6 +79,13 @@ interface Props {
   locked: boolean
   /** A tap on something that would be editable if editing weren't locked (the hint anchors to it). */
   onLockedTap: (target: HTMLElement) => void
+  /**
+   * Read-only (locked, or a shared member): tapping a money cell adds it to a
+   * running total, tapping it again takes it out. Null while editing.
+   */
+  onToggleSum: ((lineId: string, column: PlanColumn) => void) | null
+  /** The cells in the running total (`planSumKey`). */
+  summed: ReadonlySet<string>
   /** The column the linked Auto-bucket rule runs on (⚡), if linked. */
   linkedColumn: PlanColumn | null
   linkedRuleName: string | null
@@ -672,6 +679,8 @@ function LineRow({
   onOpenLine,
   locked,
   onLockedTap,
+  onToggleSum,
+  summed,
   compact,
   drag,
   nameCell,
@@ -780,6 +789,26 @@ function LineRow({
               {text}
             </button>
           )
+        } else if (onToggleSum && column !== 'percent') {
+          const picked = summed.has(planSumKey(line.id, column))
+          content = (
+            <button
+              type="button"
+              aria-pressed={picked}
+              onClick={() => onToggleSum(line.id, column)}
+              aria-label={`${label}, ${text}`}
+              className={
+                `min-h-11 w-full select-none self-stretch rounded-lg ${compact ? 'px-0.5' : 'px-2'} text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ` +
+                (picked
+                  ? 'bg-emerald-500/15 text-emerald-200 ring-1 ring-inset ring-emerald-500/50'
+                  : isInput
+                    ? 'text-zinc-100 hover:bg-zinc-900'
+                    : 'text-zinc-400 hover:bg-zinc-900')
+              }
+            >
+              {text}
+            </button>
+          )
         } else {
           content = <span className={(compact ? 'px-0.5 ' : 'px-2 ') + (isInput ? 'text-zinc-100' : 'text-zinc-400')}>{text}</span>
         }
@@ -787,8 +816,12 @@ function LineRow({
           <div
             key={column}
             role="cell"
-            // Locked: a tap on a number says why nothing opens.
-            onClick={locked && canEditColumn(line.section, column) ? (e) => onLockedTap(e.currentTarget) : undefined}
+            // Locked: a tap on a number that doesn't add up (%) says why nothing opens.
+            onClick={
+              locked && canEditColumn(line.section, column) && !(onToggleSum && column !== 'percent')
+                ? (e) => onLockedTap(e.currentTarget)
+                : undefined
+            }
             className={`${numCell(column)} flex items-center justify-end`}
           >
             {content}

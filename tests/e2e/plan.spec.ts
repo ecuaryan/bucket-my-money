@@ -73,7 +73,14 @@ test('an admin builds a plan; a shared member sees it read-only', async ({ brows
   await shared.getByRole('tab', { name: 'Plan' }).click()
   await expect(shared.getByRole('row').filter({ hasText: 'Unplanned' })).toContainText('$9,800.00')
   await expect(shared.getByRole('button', { name: /^Add line to/ })).toHaveCount(0)
-  await expect(shared.getByRole('button', { name: /^Medicare, Monthly/ })).toHaveCount(0)
+  // Read-only: a number doesn't open to edit, it adds up (in a pill with no lock).
+  const medicare = shared.getByRole('button', { name: /^Medicare, Monthly/ })
+  await expect(medicare).toHaveAttribute('aria-pressed', 'false')
+  await medicare.click()
+  await expect(shared.getByRole('textbox')).toHaveCount(0)
+  const sharedBar = shared.getByRole('group', { name: 'Plan editing' })
+  await expect(sharedBar).toContainText('1 selected')
+  await expect(sharedBar.getByRole('button', { name: 'Lock editing' })).toHaveCount(0)
 
   expect(pageErrors).toEqual([])
   await adminContext.close()
@@ -329,7 +336,9 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   // Locked, the pill is just the lock.
   await expect(bar.getByRole('button')).toHaveCount(1)
   await expect(page.getByRole('button', { name: /^Add line to/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Salary, Monthly/ })).toHaveCount(0)
+  // A number no longer opens to edit: it toggles into a running total.
+  await expect(page.getByRole('button', { name: 'Salary, Monthly, $10,000.00' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('textbox')).toHaveCount(0)
   await expect(page.getByRole('row').filter({ hasText: 'Salary' })).toContainText('$10,000.00')
   await expect(page.getByRole('table').locator('[data-reorder-grip]')).toHaveCount(0)
   // The household notes under the plan stay editable.
@@ -407,7 +416,43 @@ test('household notes under the plan: admins write, shared members read', async 
   await memberCtx.close()
 })
 
-test('tapping a number while editing is locked says why, in place', async ({ page }) => {
+test('locked, tapped numbers add up in the pill beside the lock', async ({ page }) => {
+  const family = await createAdminFamily('e2e-plan-locked-sum')
+  await signIn(page, family.adminEmail, family.adminPassword)
+  const admin = await userClient(family.adminEmail, family.adminPassword)
+  await admin.rpc('add_plan_line', { p_section: 'income', p_name: 'Salary', p_unit: 'year', p_amount_cents: 12_000_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Rent', p_unit: 'month', p_amount_cents: 150_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Phone', p_unit: 'month', p_amount_cents: 9_500 })
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  const bar = page.getByRole('group', { name: 'Plan editing' })
+  await bar.getByRole('button', { name: 'Lock editing' }).click()
+
+  const rent = page.getByRole('button', { name: 'Rent, Monthly, $1,500.00' })
+  const phone = page.getByRole('button', { name: 'Phone, Monthly, $95.00' })
+  const phoneYearly = page.getByRole('button', { name: 'Phone, Yearly, $1,140.00' })
+  await rent.click()
+  await phone.click()
+  await expect(rent).toHaveAttribute('aria-pressed', 'true')
+  await expect(bar).toContainText('2 selected · $1,595.00')
+  // Whatever is tapped adds, any column.
+  await phoneYearly.click()
+  await expect(bar).toContainText('3 selected · $2,735.00')
+  // Tapping one again takes it out; ✕ clears the rest.
+  await rent.click()
+  await expect(bar).toContainText('2 selected · $1,235.00')
+  await bar.getByRole('button', { name: 'Clear total' }).click()
+  await expect(bar).not.toContainText('selected')
+  await expect(page.locator('[role="cell"] button[aria-pressed="true"]')).toHaveCount(0)
+
+  // Unlocking turns taps back into edits, and the total goes with it.
+  await phone.click()
+  await bar.getByRole('button', { name: 'Lock editing' }).click()
+  await expect(bar).not.toContainText('selected')
+  await page.getByRole('button', { name: 'Phone, Monthly, $95.00' }).click()
+  await expect(page.getByRole('textbox', { name: /Phone, Monthly/ })).toBeVisible()
+})
+
+test('tapping a line’s name while locked says why, in place', async ({ page }) => {
   const family = await createAdminFamily('e2e-plan-locked-tap')
   await signIn(page, family.adminEmail, family.adminPassword)
   const admin = await userClient(family.adminEmail, family.adminPassword)
@@ -422,20 +467,21 @@ test('tapping a number while editing is locked says why, in place', async ({ pag
         parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h')),
     ),
   )
-  const salaryMonthly = page.getByRole('row').filter({ hasText: 'Salary' }).getByRole('cell').filter({ hasText: '$10,000.00' }).first()
+  // Money cells add up while locked; a name (or a %) has nothing to add.
+  const salaryName = page.getByRole('row').filter({ hasText: 'Salary' }).getByRole('rowheader')
   const scrollY = await page.evaluate(() => window.scrollY)
-  const cellTop = (await salaryMonthly.boundingBox())!.y
-  await salaryMonthly.click()
+  const cellTop = (await salaryName.boundingBox())!.y
+  await salaryName.click()
   const hint = page.getByRole('status').filter({ hasText: 'Editing is locked. Tap the lock to unlock.' })
   await expect(hint).toBeVisible()
   // On the cell, and nothing moved (a toast would push the page down).
   const hintBox = (await hint.boundingBox())!
   expect(Math.abs(hintBox.y + hintBox.height - cellTop)).toBeLessThan(20)
-  expect((await salaryMonthly.boundingBox())!.y).toBe(cellTop)
+  expect((await salaryName.boundingBox())!.y).toBe(cellTop)
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
   // Taps never stack hints; one elsewhere dismisses it.
-  await salaryMonthly.click()
-  await salaryMonthly.click()
+  await salaryName.click()
+  await salaryName.click()
   await expect(hint).toHaveCount(1)
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await page.getByRole('heading', { name: 'Notes' }).click()
