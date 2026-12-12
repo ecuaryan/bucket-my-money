@@ -90,7 +90,41 @@ export function keepPlanHistory(memberId: string, history: PlanUndoHistory): voi
   openHistories.set(memberId, history)
 }
 
+/**
+ * A person's draft history, kept apart from their plan history, and the
+ * draft it belongs to (by when that draft started; null for steps typed
+ * before this phone learned that).
+ */
+export interface PlanDraftHistory {
+  startedAt: string | null
+  history: PlanUndoHistory
+}
+
+export const EMPTY_PLAN_DRAFT_HISTORY: PlanDraftHistory = { startedAt: null, history: EMPTY_PLAN_HISTORY }
+
+const openDraftHistories = new Map<string, PlanDraftHistory>()
+
+export function openPlanDraftHistory(memberId: string): PlanDraftHistory {
+  return openDraftHistories.get(memberId) ?? EMPTY_PLAN_DRAFT_HISTORY
+}
+
+export function keepPlanDraftHistory(memberId: string, history: PlanDraftHistory): void {
+  openDraftHistories.set(memberId, history)
+}
+
+/**
+ * The history for the draft open now. Steps from another draft (applied or
+ * discarded while this phone looked away) are dropped, so Undo never reverts
+ * a change that's already on the plan; steps typed before the start time was
+ * known belong to this draft and stay.
+ */
+export function planDraftHistoryFor(current: PlanDraftHistory, startedAt: string): PlanDraftHistory {
+  if (current.startedAt === startedAt) return current
+  return { startedAt, history: current.startedAt === null ? current.history : EMPTY_PLAN_HISTORY }
+}
+
 /** On sign-out, like the page caches: the next person starts with nothing to undo. */
 export function clearPlanUndoHistories(): void {
   openHistories.clear()
+  openDraftHistories.clear()
 }

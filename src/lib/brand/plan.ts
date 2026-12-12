@@ -169,3 +169,38 @@ export const PLAN_UNLINK_CONFIRM_BODY = 'It keeps its current buckets and amount
 export const PLAN_LINK_ACTION = 'Link'
 export const PLAN_UNLINK_ACTION = 'Unlink'
 export const PLAN_LINKING_LABEL = 'Saving…'
+
+// Drafts (docs/PLAN.md § Drafts): proposed numbers, applied all at once
+export const PLAN_DRAFT_LABEL = 'Draft'
+export const PLAN_DRAFT_START_ARIA = 'Start a draft'
+function planChangeCount(count: number): string {
+  return count === 1 ? '1 change' : `${count} changes`
+}
+/** The pill while a draft is open: "Draft · 3 changes", never a bare 0. */
+export function planDraftPillLabel(count: number): string {
+  return `${PLAN_DRAFT_LABEL} · ${count === 0 ? 'No changes' : planChangeCount(count)}`
+}
+export function planDraftReviewAria(count: number): string {
+  return `Review the draft, ${count === 0 ? 'no changes' : planChangeCount(count)}`
+}
+/** Read out before the plan's number under a number a draft changes. */
+export const PLAN_DRAFT_WAS_LABEL = 'was'
+/** A cell the draft changes, read out with the plan's number too. */
+export function planDraftCellAria(label: string, draftText: string, planText: string): string {
+  return `${label}, ${draftText}, ${PLAN_DRAFT_WAS_LABEL} ${planText}`
+}
+export const PLAN_DRAFT_TITLE = 'Draft'
+export const PLAN_DRAFT_NO_CHANGES = 'No changes yet.'
+export const PLAN_DRAFT_CURRENT_LABEL = 'Current'
+export const PLAN_DRAFT_DRAFT_LABEL = 'Draft'
+export const PLAN_DRAFT_CHANGE_LABEL = 'Change'
+export const PLAN_DRAFT_APPLY_LABEL = 'Apply changes'
+export const PLAN_DRAFT_APPLYING_LABEL = 'Applying…'
+export const PLAN_DRAFT_DISCARD_LABEL = 'Discard'
+export const PLAN_DRAFT_DISCARDING_LABEL = 'Discarding…'
+export const PLAN_DRAFT_DISCARD_TITLE = 'Discard the draft?'
+export function planDraftDiscardBody(count: number): string {
+  return count === 1 ? 'Its 1 change is lost.' : `Its ${count} changes are lost.`
+}
+export const PLAN_DRAFT_APPLIED = 'Plan updated'
+export const PLAN_DRAFT_STALE = 'The draft changed. Check it and apply again.'

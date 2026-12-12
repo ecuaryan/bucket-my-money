@@ -333,8 +333,9 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   await expect(lockButton).toHaveAttribute('aria-pressed', 'false')
   await lockButton.click()
   await expect(lockButton).toHaveAttribute('aria-pressed', 'true')
-  // Locked, the pill is just the lock.
-  await expect(bar.getByRole('button')).toHaveCount(1)
+  // Locked, the pill is just the lock and Draft (no undo or redo).
+  await expect(bar.getByRole('button')).toHaveCount(2)
+  await expect(bar.getByRole('button', { name: 'Start a draft' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Add line to/ })).toHaveCount(0)
   // A number no longer opens to edit: it toggles into a running total.
   await expect(page.getByRole('button', { name: 'Salary, Monthly, $10,000.00' })).toHaveAttribute('aria-pressed', 'false')
@@ -867,4 +868,152 @@ test('Largest first lists every line going out together, on screen only, and hol
   expect(await headers()).toEqual(['Income', 'Withheld', 'Bills', 'Buckets'])
   await expect(takeHome).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: 'Phone' }).locator('[data-reorder-grip] svg')).toHaveCount(1)
+})
+
+/** Admin with a plan: $120,000/yr salary, $2,000/mo rent, Groceries at $800/mo. */
+async function draftHousehold(slug: string) {
+  const family = await createAdminFamily(slug)
+  const svc = serviceClient()
+  const groceries = await insertBucket(svc, family.familyId, 'Groceries', null)
+  const admin = await userClient(family.adminEmail, family.adminPassword)
+  await admin.rpc('add_plan_line', { p_section: 'income', p_name: 'Salary', p_unit: 'year', p_amount_cents: 12_000_000 })
+  await admin.rpc('add_plan_line', { p_section: 'bills', p_name: 'Rent', p_unit: 'month', p_amount_cents: 200_000 })
+  await admin.rpc('add_plan_line', { p_section: 'buckets', p_unit: 'month', p_amount_cents: 80_000, p_bucket_id: groceries })
+  const planAmount = async (name: string) => {
+    const { data } = await svc.from('plan_lines').select('amount_cents').eq('family_id', family.familyId).eq('name', name).single()
+    return data?.amount_cents
+  }
+  return { family, svc, planAmount }
+}
+
+async function typeCell(page: Page, line: string, column: string, value: string) {
+  await page.getByRole('button', { name: new RegExp(`^${line}, ${column},`) }).click()
+  const input = page.getByRole('textbox', { name: `${line}, ${column}` })
+  await input.fill(value)
+  await input.press('Enter')
+  await expect(input).toBeHidden()
+}
+
+test('a draft holds changes until applied: both numbers in each cell, a count, a review, one apply', async ({ page }) => {
+  const { family, planAmount } = await draftHousehold('e2e-plan-draft')
+  const pageErrors: string[] = []
+  page.on('pageerror', (err) => pageErrors.push(err.message))
+  await signIn(page, family.adminEmail, family.adminPassword)
+  await page.getByRole('tab', { name: 'Plan' }).click()
+
+  const bar = page.getByRole('group', { name: 'Plan editing' })
+  await bar.getByRole('button', { name: 'Start a draft' }).click()
+  await expect(bar.getByRole('button', { name: 'Review the draft, no changes' })).toContainText('Draft · No changes')
+
+  await typeCell(page, 'Rent', 'Monthly', '2100')
+  await typeCell(page, 'Groceries', 'Monthly', '700')
+  // The draft's number, with the plan's under it; totals too.
+  await expect(page.getByRole('button', { name: 'Rent, Monthly, $2,100.00, was $2,000.00' })).toBeVisible()
+  // +$100 rent and −$100 groceries: Unplanned doesn't move, so it shows one number.
+  const unplanned = page.getByRole('row').filter({ hasText: 'Unplanned' })
+  await expect(unplanned).toContainText('$7,200.00')
+  await expect(unplanned).not.toContainText('was')
+  await expect(bar.getByRole('button', { name: 'Review the draft, 2 changes' })).toContainText('Draft · 2 changes')
+  // Nothing reached the plan.
+  expect(await planAmount('Rent')).toBe(200_000)
+
+  // Typing a line back to the plan's number takes it out of the draft.
+  await typeCell(page, 'Groceries', 'Yearly', '9600')
+  await expect(bar.getByRole('button', { name: 'Review the draft, 1 change' })).toBeVisible()
+  await typeCell(page, 'Groceries', 'Monthly', '700')
+
+  await bar.getByRole('button', { name: /^Review the draft/ }).click()
+  const review = page.getByRole('dialog', { name: 'Draft', exact: true })
+  const unplannedRow = review.getByRole('row', { name: /^Unplanned / })
+  // $10,000 − $2,000 − $800 = $7,200 now; the draft moves $100 out and $100 back.
+  await expect(unplannedRow).toContainText('$7,200.00')
+  await expect(unplannedRow).toContainText('$0.00')
+  await expect(review.getByRole('row', { name: /^Rent / })).toContainText('+$100.00')
+  await expect(review.getByRole('row', { name: /^Groceries / })).toContainText('−$100.00')
+  await review.getByRole('button', { name: 'Yearly' }).click()
+  await expect(review.getByRole('row', { name: /^Rent / })).toContainText('$25,200.00')
+
+  await review.getByRole('button', { name: 'Apply changes' }).click()
+  await expect(review).toBeHidden()
+  await expect(page.getByText('Plan updated')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rent, Monthly, $2,100.00' })).toBeVisible()
+  await expect(bar.getByRole('button', { name: 'Start a draft' })).toBeVisible()
+  expect(await planAmount('Rent')).toBe(210_000)
+  expect(pageErrors).toEqual([])
+})
+
+test('a shared member changes the plan through a draft; discard confirms only when it loses changes', async ({ page }) => {
+  const { family, planAmount } = await draftHousehold('e2e-plan-draft-shared')
+  const member = await addMember(family.familyId, 'member', 'Partner')
+  const pageErrors: string[] = []
+  page.on('pageerror', (err) => pageErrors.push(err.message))
+  await signIn(page, member.email, member.password)
+  await page.getByRole('tab', { name: 'Plan' }).click()
+
+  // Outside a draft the plan reads only; the pill offers a draft and no lock.
+  const bar = page.getByRole('group', { name: 'Plan editing' })
+  await expect(bar.getByRole('button', { name: 'Lock editing' })).toHaveCount(0)
+  await bar.getByRole('button', { name: 'Start a draft' }).click()
+  await expect(bar.getByRole('button', { name: 'Lock editing' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Add line to/ })).toHaveCount(0)
+
+  // Discarding a draft with a change asks first.
+  await typeCell(page, 'Rent', 'Monthly', '1900')
+  await bar.getByRole('button', { name: 'Review the draft, 1 change' }).click()
+  const review = page.getByRole('dialog', { name: 'Draft', exact: true })
+  await review.getByRole('button', { name: 'Discard' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Discard the draft?' })
+  await expect(confirm).toContainText('Its 1 change is lost.')
+  await confirm.getByRole('button', { name: 'Discard' }).click()
+  await expect(review).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Rent, Monthly, $2,000.00' })).toBeVisible()
+
+  // An empty draft ends on one tap.
+  await bar.getByRole('button', { name: 'Start a draft' }).click()
+  await bar.getByRole('button', { name: 'Review the draft, no changes' }).click()
+  await expect(review).toContainText('No changes yet.')
+  await expect(review.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
+  await review.getByRole('button', { name: 'Discard' }).click()
+  await expect(review).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Discard the draft?' })).toHaveCount(0)
+
+  // And she can apply one.
+  await bar.getByRole('button', { name: 'Start a draft' }).click()
+  await typeCell(page, 'Rent', 'Monthly', '1950')
+  await bar.getByRole('button', { name: 'Review the draft, 1 change' }).click()
+  await review.getByRole('button', { name: 'Apply changes' }).click()
+  await expect(review).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Rent, Monthly, $1,950.00' })).toBeVisible()
+  expect(await planAmount('Rent')).toBe(195_000)
+  expect(pageErrors).toEqual([])
+})
+
+test('a cell opened in a draft never writes to the plan, even once the other phone ends the draft', async ({ page }) => {
+  const { family, svc, planAmount } = await draftHousehold('e2e-plan-draft-race')
+  const pageErrors: string[] = []
+  page.on('pageerror', (err) => pageErrors.push(err.message))
+  await signIn(page, family.adminEmail, family.adminPassword)
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  const bar = page.getByRole('group', { name: 'Plan editing' })
+  await bar.getByRole('button', { name: 'Start a draft' }).click()
+  await expect(bar.getByRole('button', { name: 'Review the draft, no changes' })).toBeVisible()
+
+  await page.getByRole('button', { name: /^Rent, Monthly,/ }).click()
+  const input = page.getByRole('textbox', { name: 'Rent, Monthly' })
+  await input.fill('2300')
+  // The other phone discards the draft while the cell is open.
+  const otherPhone = await userClient(family.adminEmail, family.adminPassword)
+  expect((await otherPhone.rpc('discard_plan_draft')).error).toBeNull()
+  // The pill hides while a cell is open; the table's sky ring going says the draft ended.
+  await expect(page.getByRole('table', { name: 'Plan' })).not.toHaveClass(/ring-sky/)
+  await expect(input).toHaveValue('2300')
+  await input.press('Enter')
+
+  // The number starts a new draft; the plan (and its rule) stay put.
+  await expect(bar.getByRole('button', { name: 'Review the draft, 1 change' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rent, Monthly, $2,300.00, was $2,000.00' })).toBeVisible()
+  expect(await planAmount('Rent')).toBe(200_000)
+  const { data: rows } = await svc.from('plan_draft_lines').select('amount_cents').eq('family_id', family.familyId)
+  expect(rows).toEqual([{ amount_cents: 230_000 }])
+  expect(pageErrors).toEqual([])
 })

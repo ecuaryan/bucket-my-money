@@ -16,12 +16,23 @@ import {
   PLAN_VIEW_LABEL,
   planAddLineAriaLabel,
   planCellAriaLabel,
+  planDraftCellAria,
+  PLAN_DRAFT_WAS_LABEL,
   planLineDetailsAriaLabel,
   planLinkedColumnAria,
 } from '@/lib/brand'
 import { cellCents, lineYearlyUnits, type PlanSection, type PlanTotals } from '@/lib/planMath'
 import { PLAN_SECTIONS, type PlanColumn, type PlanLine } from '@/lib/plan'
-import { canEditColumn, cellText, formatCellCents, planCellButtonId, planSumKey, type PlanCellEdit } from './planCells'
+import {
+  canEditColumn,
+  cellText,
+  cellWasText,
+  formatCellCents,
+  planCellButtonId,
+  planSumKey,
+  type PlanCellEdit,
+} from './planCells'
+import { planDraftClasses } from './planDraftClasses'
 
 /**
  * Compact pads cells thinly, so each row ends with an 8px spacer (a flex
@@ -43,14 +54,24 @@ function sumPerRun(lines: readonly PlanLine[], gross: bigint, column: PlanColumn
   return total
 }
 
-
+/** While a draft is open: the plan as it is, so each number the draft changes shows the plan's under it. */
+export interface PlanDraftBasis {
+  lines: readonly PlanLine[]
+  linesById: ReadonlyMap<string, PlanLine>
+  totals: PlanTotals
+}
 
 interface Props {
+  /** The lines as shown: the draft's numbers while one is open. */
   lines: readonly PlanLine[]
   totals: PlanTotals
   columns: readonly PlanColumn[]
   compact: boolean
+  /** The plan's structure can change here: add, reorder and open lines to edit (admins, unlocked). */
   canEdit: boolean
+  /** Numbers can be typed (admins; any adult while a draft is open), unless locked. */
+  canEditAmounts: boolean
+  draftBasis: PlanDraftBasis | null
   /** Lines glowing now; a new count restarts a line's glow. */
   flashIds: ReadonlyMap<string, number>
   editing: PlanCellEdit | null
@@ -75,8 +96,10 @@ interface Props {
   onReorder: (section: PlanSection, lineIds: string[]) => void
   onAdd: (section: PlanSection) => void
   onOpenView: () => void
-  /** Editing is locked on this device (View sheet): the View button shows a lock. */
+  /** The lock is on: a tap on a number that would otherwise be typed into says why nothing opens. */
   locked: boolean
+  /** The lock is on for someone who could otherwise edit lines (an admin): tapping a name says so too. */
+  linesLocked: boolean
   /** A tap on something that would be editable if editing weren't locked (the hint anchors to it). */
   onLockedTap: (target: HTMLElement) => void
   /**
@@ -233,11 +256,24 @@ export default function PlanTable(props: Props) {
       groupRefs.current.get(section)?.firstElementChild?.contains(target as Node) ? copies.current.get(section) : undefined,
     ).find(Boolean)
 
+  const basis = props.draftBasis
   const sectionHeader = (section: PlanSection, pinnedCopy: boolean) => (
     <SectionHeader
       section={section}
       subtotal={totals.sections[section]}
       {...{ columns, gross, masked, canEdit, compact, nameCell, numCell }}
+      basis={
+        basis
+          ? {
+              subtotal: basis.totals.sections[section],
+              gross: basis.totals.grossCents,
+              linkedRunCents:
+                section === 'buckets' && props.linkedColumn
+                  ? sumPerRun(basis.lines, basis.totals.grossCents, props.linkedColumn)
+                  : null,
+            }
+          : null
+      }
       onAdd={props.onAdd}
       linkedColumn={props.linkedColumn}
       linkedRunCents={
@@ -262,7 +298,7 @@ export default function PlanTable(props: Props) {
       // No vertical scroll of its own (a nested one eats the first swipe), and
       // `overflow: clip` rounds the corners without becoming a scroll box, so
       // the header can still pin to the page.
-      className="rounded-2xl bg-zinc-950 ring-1 ring-zinc-800 [overflow:clip] sm:mx-auto sm:w-max sm:max-w-full"
+      className={`rounded-2xl bg-zinc-950 ${props.draftBasis ? planDraftClasses.tableRing : 'ring-1 ring-zinc-800'} [overflow:clip] sm:mx-auto sm:w-max sm:max-w-full`}
     >
       <div
         ref={headRef}
@@ -316,7 +352,15 @@ export default function PlanTable(props: Props) {
                 role="cell"
                 className={`${numCell(column)} flex items-center justify-end text-sm font-bold ${unplannedTone}`}
               >
-                {cellText(unplanned, column, gross, masked)}
+                <CellValue
+                  text={cellText(unplanned, column, gross, masked)}
+                  was={
+                    basis
+                      ? cellWasText(unplanned, gross, basis.totals.unplannedUnits, basis.totals.grossCents, column, masked)
+                      : null
+                  }
+                  compact={compact}
+                />
               </div>
             ))}
           </div>
@@ -356,6 +400,7 @@ export default function PlanTable(props: Props) {
               <TotalRow
                 label={PLAN_TAKE_HOME_LABEL}
                 units={totals.takeHomeUnits}
+                basis={basis ? { units: basis.totals.takeHomeUnits, gross: basis.totals.grossCents } : null}
                 {...{ columns, gross, masked, compact, nameCell, numCell }}
               />
             ) : null}
@@ -421,8 +466,11 @@ function SectionHeader({
   linkedRunCents,
   onOpenLink,
   pinnedCopy,
+  basis,
 }: {
   section: PlanSection
+  /** The plan's subtotal (and ⚡ per-run sum) while a draft is open. */
+  basis: { subtotal: bigint; gross: bigint; linkedRunCents: bigint | null } | null
   /** The copy pinned under the table header: works by touch, hidden from screen readers and Tab (the real one is in the table). */
   pinnedCopy: boolean
   subtotal: bigint
@@ -484,13 +532,25 @@ function SectionHeader({
           </span>
         ) : null}
       </div>
-      {columns.map((column) => (
-        <div key={column} role="cell" className={`${numCell(column)} flex items-center justify-end font-bold text-zinc-200`}>
-          {column === linkedColumn && linkedRunCents !== null
-            ? formatCellCents(linkedRunCents, masked)
-            : cellText(subtotal, column, gross, masked)}
-        </div>
-      ))}
+      {columns.map((column) => {
+        const perRun = column === linkedColumn && linkedRunCents !== null
+        const text = perRun ? formatCellCents(linkedRunCents, masked) : cellText(subtotal, column, gross, masked)
+        let was: string | null = null
+        if (basis && perRun && basis.linkedRunCents !== null) {
+          was = basis.linkedRunCents === linkedRunCents ? null : formatCellCents(basis.linkedRunCents, masked)
+        } else if (basis) {
+          was = cellWasText(subtotal, gross, basis.subtotal, basis.gross, column, masked)
+        }
+        return (
+          <div
+            key={column}
+            role="cell"
+            className={`${numCell(column)} flex items-center justify-end font-bold ${was === null ? 'text-zinc-200' : planDraftClasses.value}`}
+          >
+            <CellValue text={text} was={was} compact={compact} />
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -498,6 +558,7 @@ function SectionHeader({
 function TotalRow({
   label,
   units,
+  basis,
   columns,
   gross,
   masked,
@@ -507,6 +568,8 @@ function TotalRow({
 }: {
   label: string
   units: bigint
+  /** The plan's total while a draft is open. */
+  basis: { units: bigint; gross: bigint } | null
   columns: readonly PlanColumn[]
   gross: bigint
   masked: boolean
@@ -519,11 +582,18 @@ function TotalRow({
       <div role="rowheader" className={`${nameCell} flex items-center bg-zinc-900 px-3 text-sm font-bold text-zinc-100`}>
         {label}
       </div>
-      {columns.map((column) => (
-        <div key={column} role="cell" className={`${numCell(column)} flex items-center justify-end text-sm font-bold text-zinc-100`}>
-          {cellText(units, column, gross, masked)}
-        </div>
-      ))}
+      {columns.map((column) => {
+        const was = basis ? cellWasText(units, gross, basis.units, basis.gross, column, masked) : null
+        return (
+          <div
+            key={column}
+            role="cell"
+            className={`${numCell(column)} flex items-center justify-end text-sm font-bold ${was === null ? 'text-zinc-100' : planDraftClasses.value}`}
+          >
+            <CellValue text={cellText(units, column, gross, masked)} was={was} compact={compact} />
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -666,7 +736,8 @@ function LineRow({
   flash,
   totals,
   columns,
-  canEdit,
+  canEditAmounts,
+  draftBasis,
   editing,
   lineName,
   lineHasNote,
@@ -678,6 +749,7 @@ function LineRow({
   onCancel,
   onOpenLine,
   locked,
+  linesLocked,
   onLockedTap,
   onToggleSum,
   summed,
@@ -694,6 +766,8 @@ function LineRow({
 }) {
   const gross = totals.grossCents
   const yearly = lineYearlyUnits(line, gross)
+  const planLine = draftBasis?.linesById.get(line.id)
+  const planYearly = planLine && draftBasis ? lineYearlyUnits(planLine, draftBasis.totals.grossCents) : null
   const name = lineName(line)
   const pressedWithDrag = useRef(false)
 
@@ -747,7 +821,7 @@ function LineRow({
           </button>
         ) : (
           <span
-            onClick={locked ? (e) => onLockedTap(e.currentTarget) : undefined}
+            onClick={linesLocked ? (e) => onLockedTap(e.currentTarget) : undefined}
             className={`flex w-full min-w-0 flex-col items-start justify-center gap-0.5 ${drag.grip === 'none' ? 'px-3' : 'pr-3'} py-1.5 text-[13px] leading-tight text-zinc-300`}
           >
             <LineLabel name={name} hasNote={false} paidBy={line.paidBy} />
@@ -758,9 +832,25 @@ function LineRow({
         const isInput = line.unit === column
         const isEditing = editing?.lineId === line.id && editing.column === column
         const text = cellText(yearly, column, gross, masked)
+        const was =
+          planYearly !== null && draftBasis
+            ? cellWasText(yearly, gross, planYearly, draftBasis.totals.grossCents, column, masked)
+            : null
         const label = planCellAriaLabel(name, PLAN_COLUMN_LABELS[column])
+        const ariaLabel = was === null ? `${label}, ${text}` : planDraftCellAria(label, text, was)
+        // The typed value reads brighter than the ones calculated from it; a
+        // number the draft changes reads in the draft's color.
+        const tone =
+          was === null
+            ? isInput
+              ? 'text-zinc-100'
+              : 'text-zinc-400'
+            : isInput
+              ? planDraftClasses.value
+              : planDraftClasses.derivedValue
+        const value = <CellValue text={text} was={was} compact={compact} />
         let content: ReactNode
-        if (canEdit && isEditing) {
+        if (canEditAmounts && isEditing) {
           content = (
             <CellInput
               column={column}
@@ -773,20 +863,16 @@ function LineRow({
               onCancel={onCancel}
             />
           )
-        } else if (canEdit && canEditColumn(line.section, column)) {
+        } else if (canEditAmounts && canEditColumn(line.section, column)) {
           content = (
             <button
               id={planCellButtonId(line.id, column)}
               type="button"
               onClick={() => onStartEdit(line, column)}
-              aria-label={`${label}, ${text}`}
-              className={
-                `min-h-11 w-full self-stretch rounded-lg ${compact ? 'px-0.5' : 'px-2'} text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ` +
-                // The typed value reads brighter than the ones calculated from it.
-                (isInput ? 'text-zinc-100 hover:bg-zinc-900' : 'text-zinc-400 hover:bg-zinc-900')
-              }
+              aria-label={ariaLabel}
+              className={`flex min-h-11 w-full items-center justify-end self-stretch rounded-lg ${compact ? 'px-0.5' : 'px-2'} text-right ${tone} hover:bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400`}
             >
-              {text}
+              {value}
             </button>
           )
         } else if (onToggleSum && column !== 'percent') {
@@ -796,21 +882,23 @@ function LineRow({
               type="button"
               aria-pressed={picked}
               onClick={() => onToggleSum(line.id, column)}
-              aria-label={`${label}, ${text}`}
+              aria-label={ariaLabel}
               className={
-                `min-h-11 w-full select-none self-stretch rounded-lg ${compact ? 'px-0.5' : 'px-2'} text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ` +
+                `flex min-h-11 w-full select-none items-center justify-end self-stretch rounded-lg ${compact ? 'px-0.5' : 'px-2'} text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ` +
                 (picked
                   ? 'bg-emerald-500/15 text-emerald-200 ring-1 ring-inset ring-emerald-500/50'
-                  : isInput
-                    ? 'text-zinc-100 hover:bg-zinc-900'
-                    : 'text-zinc-400 hover:bg-zinc-900')
+                  : `${tone} hover:bg-zinc-900`)
               }
             >
-              {text}
+              {value}
             </button>
           )
         } else {
-          content = <span className={(compact ? 'px-0.5 ' : 'px-2 ') + (isInput ? 'text-zinc-100' : 'text-zinc-400')}>{text}</span>
+          content = (
+            <span className={(compact ? 'px-0.5 ' : 'px-2 ') + tone}>
+              {value}
+            </span>
+          )
         }
         return (
           <div
@@ -829,6 +917,23 @@ function LineRow({
         )
       })}
     </div>
+  )
+}
+
+/**
+ * A number, and under it, smaller and struck through, the plan's number when a
+ * draft changes it. Both fit the row's 44px (Compact too), so rows never grow.
+ */
+function CellValue({ text, was, compact }: { text: string; was: string | null; compact: boolean }) {
+  if (was === null) return <>{text}</>
+  return (
+    <span className="flex flex-col items-end gap-0.5 leading-none">
+      <span>{text}</span>
+      <span className={`${compact ? 'text-[9px]' : 'text-[10px]'} font-normal ${planDraftClasses.was}`}>
+        <span className="sr-only">{PLAN_DRAFT_WAS_LABEL} </span>
+        {was}
+      </span>
+    </span>
   )
 }
 

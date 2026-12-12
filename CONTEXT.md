@@ -313,6 +313,7 @@ database, slowing the hourly Auto-bucket run, or eating the free tier.
 | --- | --- |
 | Household | 25 members, 500 buckets (kids' included), 100 accounts, 100 Auto-bucket rules, 2,000 Bitcoin entries, 300 Plan lines |
 | Auto-bucket rule | 300 lines |
+| Plan draft | 300 changes |
 | Member | 50 bucket groups, 20 passkeys |
 
 Enforced in the database (migration 120, `_enforce_row_limit()`): one
@@ -553,7 +554,10 @@ Take-home → Bills → Buckets, until **Unplanned** reaches $0. A spreadsheet-l
 table (every line in Weekly · Every 2 weeks · Twice a month · Monthly · Yearly · %),
 one typed amount per line, exact integer math (BigInt cents + basis points). Admins
 edit; shared members view (tab appears once a plan exists) and see the other
-person's changes flash live; children never see it. Schema `plans` / `plan_lines`
+person's changes flash live; children never see it. Either adult can work out
+new numbers in a household **draft** (migration `133`, `plan_draft_lines`),
+shown over the plan in sky until one of them applies or discards it; it's the
+only way a shared member changes the plan's numbers. Schema `plans` / `plan_lines`
 (migration `115`), admin-only definer RPCs, no client table writes. A plan can
 link one household Auto-bucket rule (migrations `116`–`117`): the database keeps
 that rule's lines equal to the plan's per-run amounts and refuses any other

@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { LoadErrorPanel } from '@/components/ui/LoadErrorPanel'
 import { TapHint } from '@/components/ui/TapHint'
 import { PlanEditBar } from '@/features/plan/PlanEditBar'
 import {
+  EMPTY_PLAN_DRAFT_HISTORY,
+  keepPlanDraftHistory,
   keepPlanHistory,
+  openPlanDraftHistory,
   openPlanHistory,
+  planDraftHistoryFor,
   recordStep,
   returnStep,
   takeStep,
   type PlanAmount,
   type PlanAmountStep,
+  type PlanUndoHistory,
 } from '@/lib/planUndo'
 import { usePostgresChanges, type PostgresChangePayload } from '@/hooks/usePostgresChanges'
 import { useHideAmounts } from '@/lib/HideAmountsProvider'
@@ -39,12 +44,29 @@ import {
   PLAN_NOTES_TITLE,
   planStepAnnouncement,
 } from '@/lib/brand'
-import { cellCents, lineYearlyUnits, planTotals, type PlanSection as Section } from '@/lib/planMath'
+import {
+  cellCents,
+  lineYearlyUnits,
+  planTotals,
+  type PlanAmount as PlanMathAmount,
+  type PlanSection as Section,
+} from '@/lib/planMath'
+import {
+  EMPTY_PLAN_DRAFT,
+  planDraftChangedIds,
+  planDraftChanges,
+  planLinesWithDraft,
+  samePlanAmount,
+  withDraftAmount,
+  type PlanDraft,
+} from '@/lib/planDraft'
 import { autoOrganizeDisplayName, fetchAutoOrganizes, type AutoOrganizeWithDetails } from '@/lib/autoOrganize'
 import {
   addPlanLine,
+  applyPlanDraft,
   deletePlanLine,
-  fetchPlanLines,
+  discardPlanDraft,
+  fetchPlanWithDraft,
   fetchPlanNotes,
   fetchPlanRuleId,
   isPlanLinkableRule,
@@ -55,8 +77,11 @@ import {
   PLAN_COLUMNS,
   readPlanView,
   reorderPlanLines,
+  setPlanDraftAmount,
   setPlanLineAmount,
+  PlanDraftOpenError,
   setPlanNotes,
+  startPlanDraft,
   updatePlanLineDetails,
   withSectionOrder,
   writePlanView,
@@ -65,16 +90,18 @@ import {
   type PlanViewPrefs,
 } from '@/lib/plan'
 import type { Database } from '@/types/database'
-import PlanTable from './PlanTable'
+import PlanTable, { type PlanDraftBasis } from './PlanTable'
 import GiftBudgetsSection from '@/features/giftBudgets/GiftBudgetsSection'
 import {
   PlanAddLineSheet,
+  PlanDraftSheet,
   PlanLineSheet,
   PlanLinkSheet,
   PlanNotesSheet,
   PlanViewSheet,
   type AddLineValues,
   type LineDetailsValues,
+  type PlanDraftReviewRow,
   type PlanLinkRule,
 } from './PlanSheets'
 import { prefersReducedMotion } from '@/lib/motion'
@@ -106,6 +133,13 @@ function lineAmount(line: PlanLine): PlanAmount {
   return { unit: line.unit, value: (line.unit === 'percent' ? line.percentBp : line.amountCents) ?? 0n }
 }
 
+/** A typed amount (unit and value) as a line stores it. */
+function storedAmount({ unit, value }: PlanAmount): PlanMathAmount {
+  return unit === 'percent'
+    ? { unit, percentBp: value, amountCents: null }
+    : { unit, amountCents: value, percentBp: null }
+}
+
 interface Props {
   familyId: string
   memberId: string
@@ -130,7 +164,10 @@ interface Props {
 }
 
 
-/** The Plan tab (docs/PLAN.md). Admins edit; shared members view. */
+/**
+ * The Plan tab (docs/PLAN.md). Admins edit; shared members view, and change
+ * numbers through the household's draft (§ Drafts).
+ */
 export default function PlanSection({
   familyId,
   memberId,
@@ -148,7 +185,10 @@ export default function PlanSection({
   const { formatMoney } = useHideAmounts()
   const masked = formatMoney(0) === HIDDEN_MONEY_LABEL
 
+  // The plan as it is; while a draft is open, the table shows `viewLines`.
   const [lines, setLines] = useState<PlanLine[] | null>(null)
+  const [draft, setDraft] = useState<PlanDraft | null>(null)
+  const [reviewOpen, setReviewOpen] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [view, setView] = useState<PlanViewPrefs>(() => readPlanView(memberId))
   const [editing, setEditingState] = useState<PlanCellEdit | null>(null)
@@ -172,6 +212,20 @@ export default function PlanSection({
   // Typed number changes to step back and forward through, kept while the app is open.
   const [history, setHistory] = useState(() => openPlanHistory(memberId))
   useEffect(() => keepPlanHistory(memberId, history), [memberId, history])
+  // A draft's typed changes have their own history, which ends with the draft.
+  const [draftSteps, setDraftSteps] = useState(() => openPlanDraftHistory(memberId))
+  useEffect(() => keepPlanDraftHistory(memberId, draftSteps), [memberId, draftSteps])
+  const draftHistory = draftSteps.history
+  const setDraftHistory = useCallback(
+    (next: SetStateAction<PlanUndoHistory>) =>
+      setDraftSteps((s) => ({ ...s, history: typeof next === 'function' ? next(s.history) : next })),
+    [],
+  )
+  // Which draft is open (when it started), so its history never outlives it.
+  const [draftStartedAt, setDraftStartedAt] = useState<string | null>(null)
+  useEffect(() => {
+    if (draftStartedAt) setDraftSteps((s) => planDraftHistoryFor(s, draftStartedAt))
+  }, [draftStartedAt])
   const [announcement, setAnnouncement] = useState('')
 
   const ownChanges = useRef(new Map<string, number>())
@@ -214,9 +268,11 @@ export default function PlanSection({
   const load = useCallback(async (): Promise<boolean> => {
     const seq = ++loadSeq.current
     try {
-      const next = await fetchPlanLines()
+      const next = await fetchPlanWithDraft()
       if (seq !== loadSeq.current) return false
-      setLines(next)
+      setLines(next.lines)
+      setDraft(next.draft)
+      setDraftStartedAt(next.draftStartedAt)
       // Remote changes glow once their numbers are on screen, whichever load
       // (realtime or after a local write) brings them.
       for (const id of pendingFlash.current) flash(id)
@@ -279,6 +335,11 @@ export default function PlanSection({
   const onRealtime = useCallback(
     (payload: PostgresChangePayload) => {
       if (payload.table === 'plans' || payload.table === 'auto_organizes') void loadLink()
+      if (payload.table === 'plan_draft_lines') {
+        // A number the other phone changed in the draft (or took back out).
+        const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as { line_id?: string }
+        if (row.line_id && !isOwn(row.line_id)) pendingFlash.current.add(row.line_id)
+      }
       if (payload.table === 'plan_lines' && payload.eventType !== 'DELETE') {
         const id = (payload.new as { id?: string }).id
         const ownAdd = payload.eventType === 'INSERT' && Date.now() - lastOwnAdd.current < OWN_CHANGE_WINDOW_MS
@@ -302,6 +363,7 @@ export default function PlanSection({
     () => [
       { event: '*' as const, table: 'plan_lines', filter: `family_id=eq.${familyId}` },
       { event: '*' as const, table: 'plans', filter: `family_id=eq.${familyId}` },
+      { event: '*' as const, table: 'plan_draft_lines', filter: `family_id=eq.${familyId}` },
       { event: '*' as const, table: 'auto_organizes', filter: `family_id=eq.${familyId}` },
     ],
     [familyId],
@@ -319,7 +381,18 @@ export default function PlanSection({
     [bucketsById],
   )
 
-  const totals = useMemo(() => planTotals(lines ?? []), [lines])
+  const draftOpen = draft !== null
+  // The table's lines: the plan with the draft's numbers swapped in.
+  const viewLines = useMemo(() => (lines && draft ? planLinesWithDraft(lines, draft) : lines), [lines, draft])
+  const totals = useMemo(() => planTotals(viewLines ?? []), [viewLines])
+  const basisTotals = useMemo(() => planTotals(lines ?? []), [lines])
+  const planLinesById = useMemo(() => new Map((lines ?? []).map((l) => [l.id, l])), [lines])
+  const draftBasis: PlanDraftBasis | null = useMemo(
+    () => (draftOpen && lines ? { lines, linesById: planLinesById, totals: basisTotals } : null),
+    [draftOpen, lines, planLinesById, basisTotals],
+  )
+  // Every line whose number the draft changes: what the pill counts and the review lists.
+  const changedIds = useMemo(() => (lines && draft ? planDraftChangedIds(lines, draft) : []), [lines, draft])
 
   const linkedRule = rules.find((r) => r.id === planRuleId) ?? null
   const linkedColumn = linkedRule ? planColumnForRule(linkedRule) : null
@@ -332,12 +405,13 @@ export default function PlanSection({
       bucketCount: new Set(r.lines.map((l) => l.bucket_id)).size,
     }))
   const planBucketCount = (lines ?? []).filter((l) => l.section === 'buckets').length
-  // What the linked rule moves each run: the same floors the sync writes.
+  // What the linked rule moves each run: the same floors the sync writes, from
+  // the plan itself (a draft changes the rule only once applied).
   const linkedRun = { cents: 0n, count: 0 }
   if (linkedColumn) {
     for (const line of lines ?? []) {
       if (line.section !== 'buckets' || !line.bucketId) continue
-      const perRun = cellCents(lineYearlyUnits(line, totals.grossCents), linkedColumn)
+      const perRun = cellCents(lineYearlyUnits(line, basisTotals.grossCents), linkedColumn)
       if (perRun >= 1n) {
         linkedRun.cents += perRun
         linkedRun.count += 1
@@ -353,12 +427,25 @@ export default function PlanSection({
     onLinkChanged()
   }
   const columns = PLAN_COLUMNS.filter((c) => !view.hiddenColumns.includes(c))
-  // An admin who locked editing sees the plan as a shared member does.
+  // Who can type numbers: admins, and any adult while a draft is open. They
+  // have the lock; locked, taps add up instead.
+  const hasLock = isAdmin || draftOpen
+  const locked = hasLock && view.locked
+  const canEditAmounts = hasLock && !view.locked
+  // The plan's lines themselves (add, delete, rename, reorder, link) stay an
+  // unlocked admin's, draft or not.
   const canEdit = isAdmin && !view.locked
   // An open cell whose line was deleted (or editing locked) is no longer open;
   // otherwise it would keep drag-to-reorder off everywhere.
   const liveEditing =
-    editing && canEdit && (lines ?? []).some((l) => l.id === editing.lineId) ? editing : null
+    editing && canEditAmounts && (lines ?? []).some((l) => l.id === editing.lineId) ? editing : null
+  // Losing the right to type (locked, or a shared member's draft ended)
+  // closes the cell for good, so it never reopens later with old text.
+  useEffect(() => {
+    if (canEditAmounts) return
+    editingRef.current = null
+    setEditingState(null)
+  }, [canEditAmounts])
 
   // Largest first (View). While a cell is open or a finger is on the table the
   // order holds still, so a row never moves under a tap; a moment after, it
@@ -368,8 +455,8 @@ export default function PlanSection({
   const busy = sorted && (liveEditing !== null || pressing)
   const [heldIds, setHeldIds] = useState<string[] | null>(null)
   const sortedLines = useMemo(
-    () => (lines && sorted ? largestFirst(lines, totals.grossCents) : lines),
-    [lines, sorted, totals.grossCents],
+    () => (viewLines && sorted ? largestFirst(viewLines, totals.grossCents) : viewLines),
+    [viewLines, sorted, totals.grossCents],
   )
   const shownLines = useMemo(
     () => (sortedLines && sorted && heldIds ? inHeldOrder(sortedLines, heldIds) : sortedLines),
@@ -459,12 +546,16 @@ export default function PlanSection({
     setLockedHint({ anchor: target, key: lockedHintKey.current })
   }
 
-  // Read-only (locked, or a shared member): tapped numbers add up in the pill.
+  // Read-only (locked, or a shared member outside a draft): tapped numbers add up in the pill.
   const [summed, setSummed] = useState<ReadonlySet<string>>(() => new Set())
-  const sumOn = !canEdit && (lines?.length ?? 0) > 0
+  const sumOn = !canEditAmounts && (viewLines?.length ?? 0) > 0
+  // Taps turning back into edits (unlocked, or a draft opened) end the total.
+  useEffect(() => {
+    if (!sumOn) setSummed((prev) => (prev.size === 0 ? prev : new Set()))
+  }, [sumOn])
   const sum = useMemo(
-    () => (sumOn && lines ? planSumTotal(lines, summed, columns, totals.grossCents) : null),
-    [sumOn, lines, summed, columns, totals.grossCents],
+    () => (sumOn && viewLines ? planSumTotal(viewLines, summed, columns, totals.grossCents) : null),
+    [sumOn, viewLines, summed, columns, totals.grossCents],
   )
   const toggleSum = useCallback((lineId: string, column: PlanColumn) => {
     setSummed((prev) => {
@@ -476,8 +567,6 @@ export default function PlanSection({
   }, [])
 
   function changeView(next: PlanViewPrefs) {
-    // Unlocking turns taps back into edits: the total goes with it.
-    if (!next.locked) setSummed(new Set())
     setView(next)
     writePlanView(memberId, next)
   }
@@ -486,7 +575,7 @@ export default function PlanSection({
     // While Hide amounts is on, opening a cell would reveal the real number.
     if (masked) return
     const text = cellInputText(line, column, totals.grossCents)
-    setEditing({ lineId: line.id, column, text, initial: text, invalid: false })
+    setEditing({ lineId: line.id, column, text, initial: text, invalid: false, inDraft: draftOpen })
   }
 
   function cancelEdit() {
@@ -500,6 +589,10 @@ export default function PlanSection({
   async function commitEdit(via: 'enter' | 'blur') {
     const edit = editingRef.current
     if (!edit || !lines) return
+    if (!canEditAmounts) {
+      setEditing(null)
+      return
+    }
     const text = edit.text.trim()
     if (text === '') {
       setEditing(null)
@@ -511,7 +604,7 @@ export default function PlanSection({
       return
     }
     setEditing(null)
-    const line = lines.find((l) => l.id === edit.lineId)
+    const line = viewLines?.find((l) => l.id === edit.lineId)
     if (!line) return
     // Tapping a cell stores nothing; only a new typed value does (no drift).
     // Compare with what the cell opened with, not with the line now: if the
@@ -519,28 +612,59 @@ export default function PlanSection({
     if (text === edit.initial.trim()) return
 
     const amount: PlanAmount = { unit: edit.column, value }
+    // A cell opened in a draft never writes to the plan, even if the other
+    // phone has since applied or discarded it: the number starts a new draft.
+    const inDraft = edit.inDraft || draftOpen
+    // A draft keeps numbers, not how they were typed: the same yearly amount
+    // in another column changes nothing.
+    if (inDraft && samePlanAmount(line, storedAmount(amount))) return
     const change: PlanAmountStep = { lineId: line.id, before: lineAmount(line), after: amount }
-    setHistory((h) => recordStep(h, change))
+    const record = inDraft ? setDraftHistory : setHistory
+    record((h) => recordStep(h, change))
     // Sorted, the line may move: it glows and stays in view where it lands.
     if (sorted) revealWhenSorted.current = { id: line.id, always: false }
-    if (!(await saveAmount(line, amount))) setHistory((h) => returnStep(h, change, 'record'))
+    const savedTo = await saveAmount(line.id, amount, inDraft)
+    if (savedTo === null) record((h) => returnStep(h, change, 'record'))
+    else if (savedTo === 'draft' && !inDraft) {
+      // A draft opened before this phone heard: the step is the draft's.
+      setHistory((h) => returnStep(h, change, 'record'))
+      setDraftHistory((h) => recordStep(h, change))
+    }
   }
 
   /**
-   * Show a line's new number at once, then save it. Saves run one after
-   * another, so quick Undo taps land in the order they were made, and the
-   * plan reloads once the last is done (never stepping back through older values).
+   * Show a line's new number at once, then save it: to the draft while one is
+   * open, else to the plan. Saves run one after another, so quick Undo taps
+   * land in the order they were made, and the plan reloads once the last is
+   * done (never stepping back through older values). Returns where it saved,
+   * or null if it didn't.
    */
-  async function saveAmount(line: PlanLine, { unit, value }: PlanAmount): Promise<boolean> {
-    const updated: PlanLine =
-      unit === 'percent'
-        ? { ...line, unit, percentBp: value, amountCents: null }
-        : { ...line, unit, amountCents: value, percentBp: null }
+  async function saveAmount(lineId: string, amount: PlanAmount, inDraft: boolean): Promise<'plan' | 'draft' | null> {
+    const { unit, value } = amount
+    const stored = storedAmount(amount)
     invalidateLoads()
-    setLines((prev) => prev?.map((l) => (l.id === line.id ? updated : l)) ?? prev)
-    markOwn(line.id)
+    if (inDraft) {
+      const planLine = planLinesById.get(lineId)
+      // The other phone may have just ended the draft: saving starts a new one.
+      if (planLine) setDraft((prev) => withDraftAmount(prev ?? EMPTY_PLAN_DRAFT, planLine, stored))
+    } else {
+      setLines((prev) => prev?.map((l) => (l.id === lineId ? { ...l, ...stored } : l)) ?? prev)
+    }
+    markOwn(lineId)
     amountsPending.current += 1
-    const save = amountQueue.current.then(() => setPlanLineAmount(line.id, unit, value))
+    let savedTo: 'plan' | 'draft' = inDraft ? 'draft' : 'plan'
+    const save = amountQueue.current.then(async () => {
+      if (inDraft) return setPlanDraftAmount(lineId, unit, value)
+      try {
+        await setPlanLineAmount(lineId, unit, value)
+      } catch (e) {
+        // A draft opened (on the other phone) before this one heard: while
+        // it's open the plan's numbers change only through it.
+        if (!(e instanceof PlanDraftOpenError)) throw e
+        savedTo = 'draft'
+        await setPlanDraftAmount(lineId, unit, value)
+      }
+    })
     amountQueue.current = save.catch(() => {})
     let saved = true
     try {
@@ -551,10 +675,10 @@ export default function PlanSection({
     }
     amountsPending.current -= 1
     if (amountsPending.current === 0) void load()
-    return saved
+    return saved ? savedTo : null
   }
 
-  const linesById = useMemo(() => new Map((lines ?? []).map((l) => [l.id, l])), [lines])
+  const linesById = useMemo(() => new Map((viewLines ?? []).map((l) => [l.id, l])), [viewLines])
   const currentAmount = useCallback(
     (id: string) => {
       const line = linesById.get(id)
@@ -563,13 +687,15 @@ export default function PlanSection({
     [linesById],
   )
   // Enabled only when a tap would change something: steps the other person
-  // has since overwritten don't count.
-  const canUndo = takeStep(history, 'undo', currentAmount).apply !== null
-  const canRedo = takeStep(history, 'redo', currentAmount).apply !== null
+  // has since overwritten don't count. A draft steps through its own history.
+  const steps = draftOpen ? draftHistory : history
+  const setSteps = draftOpen ? setDraftHistory : setHistory
+  const canUndo = takeStep(steps, 'undo', currentAmount).apply !== null
+  const canRedo = takeStep(steps, 'redo', currentAmount).apply !== null
 
   async function step(direction: 'undo' | 'redo') {
-    const result = takeStep(history, direction, currentAmount)
-    setHistory(result.history)
+    const result = takeStep(steps, direction, currentAmount)
+    setSteps(result.history)
     const line = result.apply ? linesById.get(result.apply.step.lineId) : undefined
     if (!result.apply || !line) return
     const { step: change, amount } = result.apply
@@ -580,7 +706,62 @@ export default function PlanSection({
     else requestAnimationFrame(() => revealLine(line.id))
     setAnnouncement('')
     requestAnimationFrame(() => setAnnouncement(planStepAnnouncement(direction, lineName(line))))
-    if (!(await saveAmount(line, amount))) setHistory((h) => returnStep(h, change, direction))
+    if ((await saveAmount(line.id, amount, draftOpen)) === null) setSteps((h) => returnStep(h, change, direction))
+  }
+
+  // The draft's history ends with the draft (applied, discarded, here or on
+  // the other phone); a new draft starts with nothing to undo.
+  // The review sheet closes with it too, so the next draft never opens on it.
+  const planLoaded = lines !== null
+  useEffect(() => {
+    if (!planLoaded || draftOpen) return
+    setDraftSteps(EMPTY_PLAN_DRAFT_HISTORY)
+    setReviewOpen(false)
+  }, [planLoaded, draftOpen])
+
+  /** Open the household's draft: at once here, then on the other phone. */
+  async function startDraft() {
+    invalidateLoads()
+    setDraft((prev) => prev ?? EMPTY_PLAN_DRAFT)
+    try {
+      await startPlanDraft()
+    } catch (e) {
+      toast.error(formatErrorMessage(e))
+    }
+    await load()
+  }
+
+  /** Apply the changes the review sheet shows; throws (writing nothing) if they moved. */
+  async function applyDraft() {
+    if (!lines || !draft) return
+    const changes = planDraftChanges(lines, draft)
+    // Numbers still saving are on screen (and in `changes`): let them land
+    // first, so the server checks against what the sheet shows.
+    await amountQueue.current
+    // Applying changes no number on this screen: nothing here glows.
+    for (const change of changes) markOwn(change.lineId)
+    invalidateLoads()
+    try {
+      await applyPlanDraft(changes)
+    } catch (e) {
+      // The sheet says why; the table and sheet show the newest numbers.
+      void load()
+      throw e
+    }
+    setReviewOpen(false)
+    setDraft(null)
+    await load()
+  }
+
+  async function discardDraft() {
+    // A number still saving would otherwise land after, and reopen the draft.
+    await amountQueue.current
+    for (const id of draft?.keys() ?? []) markOwn(id)
+    invalidateLoads()
+    await discardPlanDraft()
+    setReviewOpen(false)
+    setDraft(null)
+    await load()
   }
 
   function revealLine(lineId: string) {
@@ -613,11 +794,15 @@ export default function PlanSection({
       : null
     lastOwnAdd.current = Date.now()
     invalidateLoads()
+    // In a draft, a new line joins the plan at $0 and its number goes in the
+    // draft, so nothing reaches the plan's numbers before Apply.
+    const inDraft = draftOpen
+    let lineId: string
     try {
-      await addPlanLine({
+      lineId = await addPlanLine({
         section: values.section,
         unit: values.unit,
-        value: values.value,
+        value: inDraft ? 0n : values.value,
         name: values.name,
         bucketId: createdBucketId ?? values.bucketId,
         paidBy: values.paidBy,
@@ -632,6 +817,14 @@ export default function PlanSection({
         onBucketsChanged()
       }
       throw e
+    }
+    if (inDraft && values.value !== 0n) {
+      markOwn(lineId)
+      try {
+        await setPlanDraftAmount(lineId, values.unit, values.value)
+      } catch (e) {
+        toast.error(formatErrorMessage(e))
+      }
     }
     // An existing bucket's note changes only once its line is on the plan.
     const picked = values.bucketId ? bucketsById.get(values.bucketId) : undefined
@@ -766,16 +959,19 @@ export default function PlanSection({
           <div>
             <div onPointerDownCapture={sorted ? () => setPressing(true) : undefined}>
             <PlanTable
-              lines={shownLines ?? lines}
+              lines={shownLines ?? viewLines ?? lines}
               sorted={sorted}
               totals={totals}
               columns={columns}
               compact={view.compact}
-              locked={isAdmin && view.locked}
+              locked={locked}
+              linesLocked={isAdmin && view.locked}
               onLockedTap={showLockedHint}
               onToggleSum={sumOn ? toggleSum : null}
               summed={summed}
               canEdit={canEdit}
+              canEditAmounts={canEditAmounts}
+              draftBasis={draftBasis}
               flashIds={flashIds}
               editing={liveEditing}
               lineName={lineName}
@@ -798,22 +994,21 @@ export default function PlanSection({
               onOpenLink={() => setLinkOpen(true)}
             />
             </div>
-            {isAdmin || sumOn ? (
-              <PlanEditBar
-                // Kept in place while a cell is open (or, for a shared member,
-                // until there's a total), so nothing below moves.
-                hidden={Boolean(liveEditing) || (!isAdmin && !(sum && sum.count > 0))}
-                locked={view.locked}
-                canUndo={canUndo}
-                canRedo={canRedo}
-                onToggleLock={() => changeView({ ...view, locked: !view.locked })}
-                onUndo={() => void step('undo')}
-                onRedo={() => void step('redo')}
-                showLock={isAdmin}
-                sum={sum && sum.count > 0 ? { count: sum.count, total: formatCellCents(sum.cents, masked) } : null}
-                onClearSum={() => setSummed(new Set())}
-              />
-            ) : null}
+            <PlanEditBar
+              // Kept in place while a cell is open, so nothing below moves.
+              hidden={Boolean(liveEditing)}
+              locked={view.locked}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onToggleLock={() => changeView({ ...view, locked: !view.locked })}
+              onUndo={() => void step('undo')}
+              onRedo={() => void step('redo')}
+              showLock={hasLock}
+              sum={sum && sum.count > 0 ? { count: sum.count, total: formatCellCents(sum.cents, masked) } : null}
+              onClearSum={() => setSummed(new Set())}
+              draftCount={draftOpen ? changedIds.length : null}
+              onDraft={() => (draftOpen ? setReviewOpen(true) : void startDraft())}
+            />
           </div>
         )}
 
@@ -894,12 +1089,38 @@ export default function PlanSection({
           {announcement}
         </p>
 
-        {lockedHint && isAdmin && view.locked ? (
+        {lockedHint && locked ? (
           <TapHint
             key={lockedHint.key}
             anchor={lockedHint.anchor}
             text={PLAN_LOCKED_NOTICE}
             onDone={() => setLockedHint(null)}
+          />
+        ) : null}
+
+        {reviewOpen && draftOpen && viewLines ? (
+          <PlanDraftSheet
+            unplanned={{ planUnits: basisTotals.unplannedUnits, draftUnits: totals.unplannedUnits }}
+            rows={changedIds.flatMap((id): PlanDraftReviewRow[] => {
+              const planLine = planLinesById.get(id)
+              const draftLine = linesById.get(id)
+              if (!planLine || !draftLine) return []
+              return [
+                {
+                  id,
+                  name: lineName(planLine),
+                  planUnits: lineYearlyUnits(planLine, basisTotals.grossCents),
+                  draftUnits: lineYearlyUnits(draftLine, totals.grossCents),
+                },
+              ]
+            })}
+            changeCount={changedIds.length}
+            period={view.draftPeriod ?? linkedColumn ?? 'month'}
+            masked={masked}
+            onPeriodChange={(draftPeriod) => changeView({ ...view, draftPeriod })}
+            onApply={applyDraft}
+            onDiscard={discardDraft}
+            onClose={() => setReviewOpen(false)}
           />
         ) : null}
 

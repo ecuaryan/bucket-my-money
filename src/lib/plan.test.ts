@@ -60,9 +60,17 @@ describe('plan view preferences', () => {
   })
 
   it('round-trips per member', () => {
-    writePlanView('m1', { hiddenColumns: ['week', 'percent'], compact: true, largestFirst: true, locked: true })
-    expect(readPlanView('m1')).toEqual({ hiddenColumns: ['week', 'percent'], compact: true, largestFirst: true, locked: true })
+    const prefs = { hiddenColumns: ['week', 'percent'], compact: true, largestFirst: true, locked: true, draftPeriod: 'year' } as const
+    writePlanView('m1', { ...prefs, hiddenColumns: [...prefs.hiddenColumns] })
+    expect(readPlanView('m1')).toEqual(prefs)
     expect(readPlanView('m2')).toEqual(DEFAULT_PLAN_VIEW)
+  })
+
+  it('keeps a draft review period only when it is a money column', () => {
+    localStorage.setItem(planViewStorageKey('m1'), JSON.stringify({ draftPeriod: 'percent' }))
+    expect(readPlanView('m1').draftPeriod).toBeNull()
+    localStorage.setItem(planViewStorageKey('m1'), JSON.stringify({ draftPeriod: 'two_weeks' }))
+    expect(readPlanView('m1').draftPeriod).toBe('two_weeks')
   })
 
   it('ignores unknown columns and never hides every column', () => {
