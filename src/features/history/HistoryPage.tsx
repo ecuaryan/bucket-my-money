@@ -592,10 +592,6 @@ export default function HistoryPage() {
             </section>
           ))}
 
-          {loadMoreError && (
-            <p className="text-center text-xs text-red-300">{loadMoreError}</p>
-          )}
-
           {hasMore && (
             <button
               type="button"
@@ -612,6 +608,12 @@ export default function HistoryPage() {
                 'Load older'
               )}
             </button>
+          )}
+
+          {/* Below the button, so a failed load doesn't push it down under
+              the finger before a retry. */}
+          {loadMoreError && (
+            <p className="text-center text-xs text-red-300">{loadMoreError}</p>
           )}
         </div>
       )}

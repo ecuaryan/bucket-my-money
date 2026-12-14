@@ -126,6 +126,14 @@ export function floatRefreshedLabel(relativeTime: string): string {
   return `Refreshed ${relativeTime}`
 }
 
+/** The refresh pill's usual labels: it's as wide as the widest, so it never resizes after a tap. */
+export const FLOAT_REFRESH_LABEL_SIZERS: readonly string[] = [
+  FLOAT_REFRESH_BALANCES_LABEL,
+  FLOAT_REFRESHING_LABEL,
+  floatRefreshedLabel('just now'),
+  floatRefreshedLabel('59m ago'),
+]
+
 export const BUCKETS_PAGE_TABS_ARIA_LABEL = 'Buckets page sections'
 
 /** Tab label for the bank account activity view (adults see all family

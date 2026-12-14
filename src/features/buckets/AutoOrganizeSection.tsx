@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { StableLabel } from '@/components/ui/StableLabel'
 import { Sheet } from '@/components/ui/Sheet'
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
 import { LoadErrorPanel } from '@/components/ui/LoadErrorPanel'
@@ -591,9 +592,11 @@ export default function AutoOrganizeSection({
                   onClick={() => void confirmRunNow()}
                   className={SHEET_PRIMARY_BUTTON}
                 >
-                  {busyId === runConfirm.id
-                    ? AUTO_ORGANIZE_RUN_NOW_SUBMITTING_LABEL
-                    : AUTO_ORGANIZE_RUN_NOW_LABEL}
+                  <StableLabel labels={[AUTO_ORGANIZE_RUN_NOW_LABEL, AUTO_ORGANIZE_RUN_NOW_SUBMITTING_LABEL]}>
+                    {busyId === runConfirm.id
+                      ? AUTO_ORGANIZE_RUN_NOW_SUBMITTING_LABEL
+                      : AUTO_ORGANIZE_RUN_NOW_LABEL}
+                  </StableLabel>
                 </button>
               </div>
             </div>

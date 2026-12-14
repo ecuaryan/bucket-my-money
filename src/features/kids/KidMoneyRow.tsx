@@ -41,16 +41,17 @@ export function VirtualKidRow({
         >
           {KIDS_GIVE_ACTION}
         </button>
-        {canTake ? (
-          <button
-            type="button"
-            onClick={onTake}
-            aria-label={`Take from ${kid.name}`}
-            className={COMPACT_NEUTRAL_BUTTON}
-          >
-            {KIDS_TAKE_ACTION}
-          </button>
-        ) : null}
+        {/* Always there, disabled at $0, so the amount and Give don't jump
+            when the first Give lands and every row's columns line up. */}
+        <button
+          type="button"
+          onClick={onTake}
+          disabled={!canTake}
+          aria-label={`Take from ${kid.name}`}
+          className={COMPACT_NEUTRAL_BUTTON}
+        >
+          {KIDS_TAKE_ACTION}
+        </button>
       </span>
     </li>
   )

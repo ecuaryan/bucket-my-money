@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { StableLabel } from '@/components/ui/StableLabel'
 import { BUCKET_NOTES_MAX_LENGTH } from '@/lib/buckets'
 import { Sheet } from '@/components/ui/Sheet'
 import type { Database } from '@/types/database'
@@ -109,7 +110,7 @@ export default function BucketNotesSheet({
               disabled={saving}
               className={SHEET_PRIMARY_BUTTON}
             >
-              {saving ? 'Saving…' : 'Save'}
+              <StableLabel labels={['Save', 'Saving…']}>{saving ? 'Saving…' : 'Save'}</StableLabel>
             </button>
           </div>
         </div>

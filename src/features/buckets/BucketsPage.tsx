@@ -1,3 +1,4 @@
+import { StableLabel } from '@/components/ui/StableLabel'
 import {
   useCallback,
   useEffect,
@@ -1428,7 +1429,7 @@ export default function BucketsPage() {
                 disabled={creating || newBucketName.trim().length === 0}
                 className={SHEET_PRIMARY_BUTTON}
               >
-                {creating ? 'Adding…' : 'Add'}
+                <StableLabel labels={['Add', 'Adding…']}>{creating ? 'Adding…' : 'Add'}</StableLabel>
               </button>
             </form>
             {buckets.length === 0 ? (

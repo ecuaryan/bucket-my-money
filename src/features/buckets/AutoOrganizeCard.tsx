@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { StableLabel } from '@/components/ui/StableLabel'
 import {
   AUTO_ORGANIZE_DELETE_LABEL,
   AUTO_ORGANIZE_EDIT_LABEL,
@@ -204,12 +205,14 @@ export function AutoOrganizeCard({
           ) : null}
           {showPausedUi ? (
             <>
-              <p
-                id={pausedStatusId}
-                className="mt-1.5 text-xs font-medium text-amber-200/90"
-              >
-                {autoOrganizePausedStatus(!canAuthor)}
-              </p>
+              {!canAuthor ? (
+                <p
+                  id={pausedStatusId}
+                  className="mt-1.5 text-xs font-medium text-amber-200/90"
+                >
+                  {autoOrganizePausedStatus(true)}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-zinc-500">{row.nextRunLabel}</p>
               {lastRunContext ? (
                 <p
@@ -417,7 +420,9 @@ export function AutoOrganizeCard({
               onClick={onPause}
               className={COMPACT_NEUTRAL_BUTTON}
             >
-              {row.paused ? AUTO_ORGANIZE_RESUME_LABEL : AUTO_ORGANIZE_PAUSE_LABEL}
+              <StableLabel labels={[AUTO_ORGANIZE_PAUSE_LABEL, AUTO_ORGANIZE_RESUME_LABEL]}>
+                {row.paused ? AUTO_ORGANIZE_RESUME_LABEL : AUTO_ORGANIZE_PAUSE_LABEL}
+              </StableLabel>
             </button>
           ) : null}
           <button
@@ -429,6 +434,16 @@ export function AutoOrganizeCard({
             {AUTO_ORGANIZE_DELETE_LABEL}
           </button>
         </div>
+      ) : null}
+      {/* An author's paused note sits under the buttons, so Pause → Resume
+          doesn't push the row down under the finger. */}
+      {canAuthor && showPausedUi ? (
+        <p
+          id={pausedStatusId}
+          className="mt-2 text-xs font-medium text-amber-200/90"
+        >
+          {autoOrganizePausedStatus(false)}
+        </p>
       ) : null}
     </article>
   )

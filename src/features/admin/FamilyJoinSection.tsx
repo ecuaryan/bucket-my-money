@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { StableLabel } from '@/components/ui/StableLabel'
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
 import { useAuth } from '@/lib/auth'
 import { bindDeviceForPinSignIn } from '@/lib/familyDevice'
@@ -220,7 +221,7 @@ export default function FamilyJoinSection() {
               disabled={!joinUrl}
               className={COMPACT_NEUTRAL_BUTTON}
             >
-              {copied === 'link' ? 'Copied' : 'Copy link'}
+              <StableLabel labels={['Copy link', 'Copied']}>{copied === 'link' ? 'Copied' : 'Copy link'}</StableLabel>
             </button>
             <button
               type="button"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { StableLabel } from '@/components/ui/StableLabel'
 import { Link, Navigate } from 'react-router-dom'
 import { LoadErrorPanel } from '@/components/ui/LoadErrorPanel'
 import KidsPageSkeleton from '@/components/KidsPageSkeleton'
@@ -19,6 +20,7 @@ import {
 import {
   floatRefreshedLabel,
   FLOAT_REFRESHING_LABEL,
+  FLOAT_REFRESH_LABEL_SIZERS,
   FLOAT_REFRESH_BALANCES_LABEL,
   kidsGiveSuccessToast,
   kidsTakeSuccessToast,
@@ -304,13 +306,13 @@ export default function KidsPage() {
               aria-label={FLOAT_REFRESH_BALANCES_LABEL}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11.5px] leading-4 text-zinc-400 transition hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <span className="whitespace-nowrap">
+              <StableLabel labels={FLOAT_REFRESH_LABEL_SIZERS} align="end">
                 {syncing
                   ? FLOAT_REFRESHING_LABEL
                   : bankSyncedLabel
                     ? floatRefreshedLabel(bankSyncedLabel)
                     : FLOAT_REFRESH_BALANCES_LABEL}
-              </span>
+              </StableLabel>
               <RefreshIcon spinning={syncing} className="h-3 w-3 shrink-0" />
             </button>
           ) : null}
