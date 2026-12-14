@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useFadingError } from '@/hooks/useFadingError'
 import { useAuth } from '@/lib/auth'
 import PinInput from '@/components/ui/PinInput'
 import { Sheet } from '@/components/ui/Sheet'
@@ -22,7 +23,7 @@ export default function PinSettingsCard() {
   const [open, setOpen] = useState(false)
   const [pin, setPin] = useState('')
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { error, faded: errorFaded, setError, fade: fadeError } = useFadingError()
   const [removing, setRemoving] = useState(false)
 
   if (!member) return null
@@ -135,7 +136,10 @@ export default function PinSettingsCard() {
           {error && (
             <p
               role="alert"
-              className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30"
+              className={
+                'mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30' +
+                (errorFaded ? ' invisible' : '')
+              }
             >
               {error}
             </p>
@@ -144,9 +148,10 @@ export default function PinSettingsCard() {
             autoFocus
             aria-label="New 4-digit PIN"
             value={pin}
-            // The error stays until the next try: clearing it on a keystroke
-            // would pull the field up under the typing.
-            onChange={setPin}
+            onChange={(v) => {
+              setPin(v)
+              fadeError()
+            }}
             disabled={saving}
             className={'mt-4 ' + PIN_FIELD}
           />

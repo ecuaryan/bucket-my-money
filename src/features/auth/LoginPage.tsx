@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useFadingError } from '@/hooks/useFadingError'
 import {
   Link,
   Navigate,
@@ -121,7 +122,12 @@ export default function LoginPage() {
   const [fingerprintReady, setFingerprintReady] = useState(false)
   const [pinReady, setPinReady] = useState(false)
   const [biometricBusy, setBiometricBusy] = useState(false)
-  const [biometricError, setBiometricError] = useState<string | null>(null)
+  const {
+    error: biometricError,
+    faded: biometricErrorFaded,
+    setError: setBiometricError,
+    fade: fadeBiometricError,
+  } = useFadingError()
   // Inline 4-digit PIN entry for this device's member (routes through pin-login).
   const [pinMode, setPinMode] = useState(false)
   const [pinValue, setPinValue] = useState('')
@@ -482,10 +488,10 @@ export default function LoginPage() {
                       label="Email"
                       type="email"
                       value={email}
-                      // The passkey error under this field stays until the
-                      // next try (submit, passkey or PIN) so the password
-                      // field doesn't jump up on the first keystroke.
-                      onChange={setEmail}
+                      onChange={(v) => {
+                        setEmail(v)
+                        fadeBiometricError()
+                      }}
                       placeholder="you@example.com"
                       autoComplete="username"
                       name="email"
@@ -495,7 +501,9 @@ export default function LoginPage() {
                       trailingWide={biometricTrailingWide}
                     />
                     {biometricError && (
-                      <AuthMessage tone="error">{biometricError}</AuthMessage>
+                      <AuthMessage tone="error" faded={biometricErrorFaded}>
+                        {biometricError}
+                      </AuthMessage>
                     )}
                     <Field
                       label="Password"
@@ -590,9 +598,12 @@ function OrDivider() {
 
 function AuthMessage({
   tone,
+  faded = false,
   children,
 }: {
   tone: 'error' | 'info'
+  /** Cleared by typing but keeping its room until the next try. */
+  faded?: boolean
   children: string
 }) {
   const styles =
@@ -600,7 +611,9 @@ function AuthMessage({
       ? 'bg-red-500/10 text-red-300 ring-red-500/30'
       : 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30'
   return (
-    <p className={`rounded-lg px-3 py-2 text-sm ring-1 ${styles}`}>{children}</p>
+    <p className={`rounded-lg px-3 py-2 text-sm ring-1 ${styles}${faded ? ' invisible' : ''}`}>
+      {children}
+    </p>
   )
 }
 

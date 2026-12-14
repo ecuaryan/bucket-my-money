@@ -133,8 +133,8 @@ Entry point for AI coding agents (and humans) working in this repo.
   must not move what the user is touching or rewrap text beside it: a control
   that drops out keeps its room (a blank grip or chevron column, a disabled
   option), a button whose label changes (Save → Saving…) wraps it in
-  `StableLabel` so it keeps one width, and an error above a field stays until
-  the next try rather than clearing on a keystroke.
+  `StableLabel` so it keeps one width, and an error above a field still clears
+  on a keystroke but keeps its room until the next try (`useFadingError`).
 - **Ephemeral feedback:** use `toast` from `@/lib/toast` for action success/errors
   far from the user’s focus (toast sits below the top safe area app-wide); keep form
   validation inline. Short copy auto-dismisses after 7s; errors and long copy need
