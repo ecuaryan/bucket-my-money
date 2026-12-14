@@ -648,6 +648,9 @@ function SectionLines({
   const ids = rows.map((line) => line.id)
   const canDrag = table.canEdit && !table.sorted
   const dragEnabled = canDrag && rows.length >= 2 && table.editing === null
+  // Locked, an admin's rows keep the grip's column (blank): names wrap the same
+  // either way, so the lock never changes row heights and jumps the page.
+  const keepGripColumn = canDrag || (table.linesLocked && !table.sorted)
 
   const { pendingBucketId, manualDragBucketId, manualDragRowHeight, manualDragOverlay, manualDragOverIndex, getRowHandlers } =
     useRowLongPressReorder({
@@ -690,7 +693,7 @@ function SectionLines({
           const shift = shifting ? blockShiftY(index, activeIndex, manualDragOverIndex, measured.heights) : 0
           const drag: RowDrag = {
             handlers: dragEnabled ? getRowHandlers(line.id) : undefined,
-            grip: !canDrag ? 'none' : rows.length >= 2 ? 'shown' : 'blank',
+            grip: !keepGripColumn ? 'none' : canDrag && rows.length >= 2 ? 'shown' : 'blank',
             gripHandlers: dragEnabled ? getRowHandlers(line.id, true) : undefined,
             pending: pendingBucketId === line.id,
             dragging: manualDragBucketId === line.id,
@@ -798,7 +801,7 @@ function LineRow({
             aria-hidden="true"
             data-reorder-grip=""
             {...drag.gripHandlers}
-            className={`flex w-5 shrink-0 touch-none select-none items-center justify-center text-zinc-600 [-webkit-touch-callout:none] ${drag.gripHandlers ? 'cursor-grab active:cursor-grabbing' : ''}`}
+            className={`flex w-5 shrink-0 select-none items-center justify-center text-zinc-600 [-webkit-touch-callout:none] ${drag.gripHandlers ? 'touch-none cursor-grab active:cursor-grabbing' : ''}`}
           >
             {drag.grip === 'shown' ? <GripDots className="h-3.5 w-2" /> : null}
           </div>
