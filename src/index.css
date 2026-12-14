@@ -62,6 +62,12 @@ body {
  */
 html {
   scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  /*
+   * Desktop scrollbars take width: keep their gutter even when the page is short
+   * or a sheet locks scrolling, so the centered app never shifts sideways.
+   * Overlay scrollbars (phones, macOS) ignore this.
+   */
+  scrollbar-gutter: stable;
 }
 
 @layer base {

@@ -18,7 +18,7 @@ export function AmountLimitHint({
 }: Props) {
   if (overdraftMessage) {
     return (
-      <p id={id} role="alert" className="mt-1.5 text-sm text-red-300">
+      <p id={id} role="alert" className="mt-1.5 text-xs text-red-300">
         {overdraftMessage}
       </p>
     )

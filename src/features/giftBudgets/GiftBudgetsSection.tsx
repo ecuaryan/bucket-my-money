@@ -789,7 +789,8 @@ function useDragRows({
     const shift = active >= 0 && over >= 0 && extents ? blockShiftY(index, active, over, extents) : null
     return {
       handlers: enabled ? drag.getRowHandlers(id) : undefined,
-      grip: !canDrag ? 'none' : enabled ? 'shown' : 'blank',
+      // A filter pauses drag but keeps the grip's room, so names don't shift and rewrap.
+      grip: canDrag && enabled ? 'shown' : 'blank',
       gripHandlers: enabled ? drag.getRowHandlers(id, true) : undefined,
       pending: drag.pendingBucketId === id,
       dragging: drag.manualDragBucketId === id,
@@ -833,7 +834,7 @@ function Grip({ drag }: { drag: RowDrag }) {
       aria-hidden="true"
       data-reorder-grip=""
       {...drag.gripHandlers}
-      className={`flex w-5 shrink-0 touch-none select-none items-center justify-center text-zinc-600 [-webkit-touch-callout:none] ${drag.gripHandlers ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      className={`flex w-5 shrink-0 select-none items-center justify-center text-zinc-600 [-webkit-touch-callout:none] ${drag.gripHandlers ? 'touch-none cursor-grab active:cursor-grabbing' : ''}`}
     >
       {drag.grip === 'shown' ? <GripDots className="h-3.5 w-2" /> : null}
     </div>
@@ -899,7 +900,8 @@ function PersonBody({
 }) {
   return (
     <>
-      {chevron === null ? null : <Chevron open={chevron} />}
+      {/* No toggle (a filter shows everyone open): keep the chevron's room. */}
+      {chevron === null ? <span aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Chevron open={chevron} />}
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sm font-medium text-zinc-200">{wrapAtSlashes(name)}</span>
         <span className="block text-xs tabular-nums text-zinc-500">
@@ -944,8 +946,11 @@ function PersonHeader({
   const pad = drag.grip === 'none' ? 'px-4' : 'pr-4'
   if (!onToggle) {
     return (
-      <div role="group" aria-label={label} className={`relative flex min-h-12 items-center gap-2 ${pad} py-2`}>
-        {body}
+      <div className="flex">
+        <Grip drag={drag} />
+        <div role="group" aria-label={label} className={`relative flex min-h-12 w-full min-w-0 items-center gap-2 ${pad} py-2`}>
+          {body}
+        </div>
       </div>
     )
   }

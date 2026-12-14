@@ -168,7 +168,8 @@ export default function SortableBucketList({
     animateGroupRows(listRef.current, groupAnimation.keys, groupAnimation.dir)
   }, [groupAnimation, listRef])
   const buckets = useMemo(() => sections.flatMap((s) => s.buckets), [sections])
-  const dragEnabled = (buckets.length >= 2 || grouped) && renamingId === null
+  const reorderable = buckets.length >= 2 || grouped
+  const dragEnabled = reorderable && renamingId === null
   const visibleIds = useMemo(
     () => visibleRowIds(sections, grouped),
     [sections, grouped],
@@ -445,6 +446,8 @@ export default function SortableBucketList({
               }
             >
               <BucketHoleBackdrop bucket={bucket} />
+              {/* Renaming pauses drag: keep the grips' room so no row shifts. */}
+              {reorderable ? <div className="w-7 shrink-0" aria-hidden="true" /> : null}
               <BucketRowContent
                 bucket={bucket}
                 onRemoveFromGroup={removeFor(bucket.id, item.sectionKey)}

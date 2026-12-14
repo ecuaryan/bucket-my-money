@@ -183,10 +183,9 @@ export default function BiometricSettingsCard() {
             autoFocus
             aria-label="Your 4-digit PIN"
             value={pin}
-            onChange={(v) => {
-              setPin(v)
-              if (pinError) setPinError(null)
-            }}
+            // The error stays until the next try: clearing it on a keystroke
+            // would pull the field up under the typing.
+            onChange={setPin}
             disabled={busy}
             className={'mt-4 ' + PIN_FIELD}
           />
