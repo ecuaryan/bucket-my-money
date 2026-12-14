@@ -36,7 +36,7 @@ import { useHideAmounts } from '@/lib/HideAmountsProvider'
 import { scrollFocusedIntoView } from '@/lib/keyboardViewport'
 import { sanitizeAmountInput } from '@/lib/amountInput'
 import type { Database } from '@/types/database'
-import { SHEET_GHOST_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
+import { SHEET_SECONDARY_BUTTON, SHEET_PRIMARY_BUTTON } from '@/components/ui/buttonStyles'
 import { FIELD, FIELD_SHELL, FIELD_TONE, FIELD_TONE_INVALID } from '@/components/ui/fieldStyles'
 
 type Bucket = Database['public']['Tables']['buckets']['Row']
@@ -389,18 +389,21 @@ export default function MoveMoneyDialog({
               </p>
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-1">
+          {/* Cancel keeps its place while the submit label grows with the
+              amount and destination: the submit takes the rest of the row
+              and truncates instead of wrapping or shoving Cancel left. */}
+          <div className="flex gap-2 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className={SHEET_GHOST_BUTTON}
+              className={'shrink-0 ' + SHEET_SECONDARY_BUTTON}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className={SHEET_PRIMARY_BUTTON}
+              className={'min-w-0 flex-1 truncate ' + SHEET_PRIMARY_BUTTON}
             >
               {submitting
                 ? moveMoneyDialogSubmittingLabel(intent)

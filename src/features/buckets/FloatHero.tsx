@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { StableLabel } from '@/components/ui/StableLabel'
 import RefreshIcon from '@/components/ui/RefreshIcon'
 import {
   HERO_RADIUS,
@@ -9,6 +10,7 @@ import type { FloatHeroTile, FloatMathRow } from '@/lib/floatBreakdown'
 import {
   floatRefreshedLabel,
   FLOAT_REFRESHING_LABEL,
+  FLOAT_REFRESH_LABEL_SIZERS,
   FLOAT_MATH_CARDS_NOTE,
   FLOAT_MATH_TOGGLE_LABEL,
   FLOAT_REFRESH_BALANCES_LABEL,
@@ -163,9 +165,9 @@ export default function FloatHero({
               'disabled:cursor-not-allowed disabled:opacity-40'
             }
           >
-            <span className="whitespace-nowrap">
+            <StableLabel labels={FLOAT_REFRESH_LABEL_SIZERS} align="end">
               {floatRefreshVisibleLabel(bankSyncedLabel, syncing)}
-            </span>
+            </StableLabel>
             <RefreshIcon spinning={syncing} className="h-3 w-3 shrink-0" />
           </button>
         ) : null}

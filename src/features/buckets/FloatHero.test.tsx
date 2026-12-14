@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import FloatHero from './FloatHero'
 
+/** The hero's visible text: tags and attributes (the label's sizers) dropped. */
 function hero(syncing: boolean, bankSyncedLabel: string | null = 'just now') {
   return renderToStaticMarkup(
     <FloatHero
@@ -18,14 +19,14 @@ function hero(syncing: boolean, bankSyncedLabel: string | null = 'just now') {
       refreshError={null}
       onRefresh={() => {}}
     />,
-  )
+  ).replace(/<[^>]*>/g, '')
 }
 
 describe('FloatHero refresh label', () => {
   it('says Refreshing… while the icon spins, even once one bank has landed', () => {
-    const html = hero(true)
-    expect(html).toContain('Refreshing…')
-    expect(html).not.toContain('Refreshed just now')
+    const text = hero(true)
+    expect(text).toContain('Refreshing…')
+    expect(text).not.toContain('Refreshed just now')
   })
   it('says when it last refreshed once every bank is back', () => {
     expect(hero(false)).toContain('Refreshed just now')

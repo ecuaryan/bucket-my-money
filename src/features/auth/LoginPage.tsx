@@ -482,10 +482,10 @@ export default function LoginPage() {
                       label="Email"
                       type="email"
                       value={email}
-                      onChange={(v) => {
-                        setEmail(v)
-                        if (biometricError) setBiometricError(null)
-                      }}
+                      // The passkey error under this field stays until the
+                      // next try (submit, passkey or PIN) so the password
+                      // field doesn't jump up on the first keystroke.
+                      onChange={setEmail}
                       placeholder="you@example.com"
                       autoComplete="username"
                       name="email"

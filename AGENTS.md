@@ -132,8 +132,9 @@ Entry point for AI coding agents (and humans) working in this repo.
 - **Layout stays put.** A state change (lock, rename, filter, typing, saving)
   must not move what the user is touching or rewrap text beside it: a control
   that drops out keeps its room (a blank grip or chevron column, a disabled
-  option), and an error above a field stays until the next try rather than
-  clearing on a keystroke.
+  option), a button whose label changes (Save → Saving…) wraps it in
+  `StableLabel` so it keeps one width, and an error above a field stays until
+  the next try rather than clearing on a keystroke.
 - **Ephemeral feedback:** use `toast` from `@/lib/toast` for action success/errors
   far from the user’s focus (toast sits below the top safe area app-wide); keep form
   validation inline. Short copy auto-dismisses after 7s; errors and long copy need
