@@ -11,6 +11,12 @@ type BalanceBeforeAfterProps = {
   variant?: 'trail' | 'breakdown'
   /** Neutral zinc on the History surface, or retoned for the emerald success toast. */
   tone?: TransferTone
+  /**
+   * Inside an `@container` narrower than 12rem, put the after balance on its
+   * own line every time, so the row is the same height whatever the amounts
+   * (and when Hide amounts or Peek swaps them for dots).
+   */
+  stackWhenNarrow?: boolean
 }
 
 function BalanceTrailArrow({
@@ -50,6 +56,7 @@ export function BalanceBeforeAfter({
   className = '',
   variant = 'trail',
   tone = 'surface',
+  stackWhenNarrow = false,
 }: BalanceBeforeAfterProps) {
   const delta = after - before
   const changeLabel =
@@ -60,7 +67,12 @@ export function BalanceBeforeAfter({
   // On the success toast, the destination (right) balance pulses as the amount
   // lands. The right column is the move target; History (surface) never pulses.
   const landClass = tone === 'success' && align === 'right' ? 'move-transfer-land' : ''
-  const afterClass = `${tone === 'success' ? 'text-emerald-50' : 'text-zinc-400'} ${landClass}`.trim()
+  const stackClass = stackWhenNarrow
+    ? align === 'right'
+      ? '@max-[12rem]:basis-full @max-[12rem]:text-right'
+      : '@max-[12rem]:basis-full @max-[12rem]:text-left'
+    : ''
+  const afterClass = `${tone === 'success' ? 'text-emerald-50' : 'text-zinc-400'} ${landClass} ${stackClass}`.trim()
 
   return (
     <p

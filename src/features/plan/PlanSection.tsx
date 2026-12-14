@@ -206,6 +206,10 @@ export default function PlanSection({
   const [flashIds, setFlashIds] = useState<ReadonlyMap<string, number>>(new Map())
   const [rules, setRules] = useState<AutoOrganizeWithDetails[]>([])
   const [planRuleId, setPlanRuleId] = useState<string | null>(null)
+  // The first link/notes read has finished (or failed): until then the
+  // skeleton stays, so the linked column and the notes don't land a moment
+  // after the table and move it.
+  const [linkReady, setLinkReady] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
   const [notes, setNotes] = useState<string | null>(null)
   const [notesOpen, setNotesOpen] = useState(false)
@@ -305,6 +309,8 @@ export default function PlanSection({
       setNotes(planNotes)
     } catch {
       // keep what we had
+    } finally {
+      setLinkReady(true)
     }
   }, [])
 
@@ -916,7 +922,7 @@ export default function PlanSection({
         // A shared adult with an empty plan sees nothing above them.
         flush={lines !== null && lines.length === 0 && !isAdmin}
         // The plan above has its final height: a scroll to a budget lands.
-        settled={lines !== null || loadError !== null}
+        settled={(lines !== null && linkReady) || loadError !== null}
         focusRequest={giftFocus}
         onBucketsInUse={onGiftBucketsChange}
       />
@@ -930,7 +936,7 @@ export default function PlanSection({
       </>
     )
   }
-  if (lines === null) {
+  if (lines === null || !linkReady) {
     return (
       <>
         <ListSkeleton label={PLAN_LOADING_ARIA_LABEL} rows={6} />
