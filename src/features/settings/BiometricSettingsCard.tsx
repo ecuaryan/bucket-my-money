@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useFadingError } from '@/hooks/useFadingError'
 import { useAuth } from '@/lib/auth'
 import {
   clearBiometricBinding,
@@ -44,7 +45,8 @@ export default function BiometricSettingsCard() {
   const [error, setError] = useState<string | null>(null)
   const [pinOpen, setPinOpen] = useState(false)
   const [pin, setPin] = useState('')
-  const [pinError, setPinError] = useState<string | null>(null)
+  const { error: pinError, faded: pinErrorFaded, setError: setPinError, fade: fadePinError } =
+    useFadingError()
 
   useEffect(() => {
     let active = true
@@ -179,7 +181,10 @@ export default function BiometricSettingsCard() {
           {pinError && (
             <p
               role="alert"
-              className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30"
+              className={
+                'mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300 ring-1 ring-red-500/30' +
+                (pinErrorFaded ? ' invisible' : '')
+              }
             >
               {pinError}
             </p>
@@ -188,9 +193,10 @@ export default function BiometricSettingsCard() {
             autoFocus
             aria-label="Your 4-digit PIN"
             value={pin}
-            // The error stays until the next try: clearing it on a keystroke
-            // would pull the field up under the typing.
-            onChange={setPin}
+            onChange={(v) => {
+              setPin(v)
+              fadePinError()
+            }}
             disabled={busy}
             className={'mt-4 ' + PIN_FIELD}
           />
