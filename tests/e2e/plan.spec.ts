@@ -356,7 +356,8 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   await expect(lockButton).toHaveAttribute('aria-pressed', 'true')
   expect(unlockedX).toBeDefined()
   expect((await salaryName.boundingBox())?.x).toBe(unlockedX)
-  expect(await settledNotesTop()).toBe(unlockedNotesY)
+  // Within a pixel: sub-pixel easing above can still be settling. The jump was 8px.
+  expect(Math.abs((await settledNotesTop()) - unlockedNotesY)).toBeLessThan(1)
   // Locked, the pill is just the lock and Draft (no undo or redo).
   await expect(bar.getByRole('button')).toHaveCount(2)
   await expect(bar.getByRole('button', { name: 'Start a draft' })).toBeVisible()
