@@ -267,6 +267,7 @@ export default function PlanTable(props: Props) {
       section={section}
       subtotal={totals.sections[section]}
       {...{ columns, gross, masked, canEdit, compact, nameCell, numCell }}
+      keepActionRoom={props.linesLocked}
       basis={
         basis
           ? {
@@ -463,6 +464,7 @@ function SectionHeader({
   gross,
   masked,
   canEdit,
+  keepActionRoom,
   compact,
   nameCell,
   numCell,
@@ -487,6 +489,8 @@ function SectionHeader({
   gross: bigint
   masked: boolean
   canEdit: boolean
+  /** Locked for someone who could edit: the actions' room stays, so the header keeps its height. */
+  keepActionRoom: boolean
   compact: boolean
   nameCell: string
   numCell: (column: PlanColumn) => string
@@ -495,6 +499,8 @@ function SectionHeader({
   // 44pt tall; narrower so the label and both actions fit the name column
   // with the same 12px edge as every other row.
   const actionW = compact ? 'w-7' : 'w-10'
+  const actionRoom = <span aria-hidden className={`h-11 ${actionW}`} />
+  const showActions = canEdit || keepActionRoom || (section === 'buckets' && linkedColumn)
   return (
     <div
       role={pinnedCopy ? undefined : 'row'}
@@ -508,9 +514,11 @@ function SectionHeader({
         >
           {PLAN_SECTION_LABELS[section]}
         </span>
-        {canEdit || (section === 'buckets' && linkedColumn) ? (
+        {showActions ? (
           <span className="flex">
-            {section === 'buckets' ? (
+            {section === 'buckets' && !canEdit && !linkedColumn ? (
+              actionRoom
+            ) : section === 'buckets' ? (
               <button
                 type="button"
                 onClick={onOpenLink}
@@ -533,6 +541,8 @@ function SectionHeader({
               >
                 <PlusIcon />
               </button>
+            ) : keepActionRoom ? (
+              actionRoom
             ) : null}
           </span>
         ) : null}
