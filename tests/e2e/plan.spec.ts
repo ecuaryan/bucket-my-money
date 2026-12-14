@@ -335,10 +335,15 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   // has the same room: the lock never rewraps names and jumps the page.
   const salaryName = page.getByRole('rowheader').getByText('Salary', { exact: true }).first()
   const unlockedX = (await salaryName.boundingBox())?.x
+  // Section headers keep the room of their + too, so nothing below moves up.
+  const notesRegion = page.getByRole('region', { name: 'Notes' })
+  const unlockedNotesY = (await notesRegion.boundingBox())?.y
   await lockButton.click()
   await expect(lockButton).toHaveAttribute('aria-pressed', 'true')
   expect(unlockedX).toBeDefined()
   expect((await salaryName.boundingBox())?.x).toBe(unlockedX)
+  expect(unlockedNotesY).toBeDefined()
+  expect((await notesRegion.boundingBox())?.y).toBe(unlockedNotesY)
   // Locked, the pill is just the lock and Draft (no undo or redo).
   await expect(bar.getByRole('button')).toHaveCount(2)
   await expect(bar.getByRole('button', { name: 'Start a draft' })).toBeVisible()

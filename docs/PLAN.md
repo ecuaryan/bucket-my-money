@@ -142,7 +142,8 @@ than the window. The rest of the page stays narrow.
   - **Lock editing** (off by default): the plan reads exactly as a shared
     member sees it (no **+**, no editable cells, read-only line sheets), so
     numbers can't be changed by accident. The household **Notes** under the
-    plan stay editable. Locked, the pill is just the lock (and a running total, below). It's per device,
+    plan stay editable. Nothing moves when it locks: the grips' column and
+    each section's **+** keep their room, blank. Locked, the pill is just the lock (and a running total, below). It's per device,
     stored with the View settings, and it doesn't apply to the empty plan's
     first **Add income**.
   - **Add up (read-only):** while locked, and always for a shared member,
