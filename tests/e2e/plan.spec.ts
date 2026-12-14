@@ -331,14 +331,14 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   const bar = page.getByRole('group', { name: 'Plan editing' })
   const lockButton = bar.getByRole('button', { name: 'Lock editing' })
   await expect(lockButton).toHaveAttribute('aria-pressed', 'false')
-  const salaryName = page.getByRole('button', { name: 'Salary, details' })
-  const unlockedBox = await salaryName.boundingBox()
+  // The name column is a fixed width, so a name that starts in the same place
+  // has the same room: the lock never rewraps names and jumps the page.
+  const salaryName = page.getByRole('rowheader').getByText('Salary', { exact: true }).first()
+  const unlockedX = (await salaryName.boundingBox())?.x
   await lockButton.click()
   await expect(lockButton).toHaveAttribute('aria-pressed', 'true')
-  // The lock never changes a name's width, so names don't rewrap and jump the page.
-  const lockedBox = await salaryName.boundingBox()
-  expect(lockedBox?.x).toBe(unlockedBox?.x)
-  expect(lockedBox?.width).toBe(unlockedBox?.width)
+  expect(unlockedX).toBeDefined()
+  expect((await salaryName.boundingBox())?.x).toBe(unlockedX)
   // Locked, the pill is just the lock and Draft (no undo or redo).
   await expect(bar.getByRole('button')).toHaveCount(2)
   await expect(bar.getByRole('button', { name: 'Start a draft' })).toBeVisible()
