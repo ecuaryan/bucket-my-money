@@ -135,8 +135,11 @@ than the window. The rest of the page stays narrow.
   spot just under the table. It's natively sticky (`position: sticky`) to just
   above the bottom nav, so it floats over the table while the table runs past
   the screen, and rests in its spot at the table's end, never over the Notes.
-  Centered (Peek keeps the right corner; under 360px wide it sits left so the
-  two never touch). It hides while a sheet or a cell is open, keeping its spot
+  Its left edge never moves: it sits in a centered slot as wide as its widest
+  usual state (an open draft with undo/redo, or a total), so what it gains or
+  loses (undo/redo, a total, the draft's count, which keeps room for two
+  digits) grows to the right and nothing slides out from under a tap. On a
+  phone that's near the left edge, clear of Peek's corner. It hides while a sheet or a cell is open, keeping its spot
   so nothing below moves. Left to right:
   - **Lock editing** (off by default): the plan reads exactly as a shared
     member sees it (no **+**, no editable cells, read-only line sheets), so
@@ -154,8 +157,8 @@ than the window. The rest of the page stays narrow.
     so the Notes below never move. The total is read from
     the lines each render (`planSumTotal`), so it follows a number changed on
     another phone and drops a deleted line or a hidden column; it's masked with
-    Hide amounts, and while Peek shows, the wider pill rests above it (like
-    History's bar). Unlocking clears it. A **%** cell doesn't add up: tapping
+    Hide amounts, and while Peek shows, the pill always rests above it (like
+    History's bar), so it never hops up when it widens. Unlocking clears it. A **%** cell doesn't add up: tapping
     one (or a line's name) while locked shows the small hint ("Editing is
     locked. Tap the lock to unlock.", a `TapHint`, like Peek's), which floats
     over the table and goes away after a few seconds, on the next tap, or on
