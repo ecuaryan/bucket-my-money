@@ -144,10 +144,9 @@ export default function PinSettingsCard() {
             autoFocus
             aria-label="New 4-digit PIN"
             value={pin}
-            onChange={(v) => {
-              setPin(v)
-              if (error) setError(null)
-            }}
+            // The error stays until the next try: clearing it on a keystroke
+            // would pull the field up under the typing.
+            onChange={setPin}
             disabled={saving}
             className={'mt-4 ' + PIN_FIELD}
           />

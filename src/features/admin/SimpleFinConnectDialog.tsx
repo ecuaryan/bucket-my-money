@@ -249,25 +249,26 @@ export default function SimpleFinConnectDialog({
                         </span>
                       </span>
                     </label>
-                    {included ? (
-                      <div className="mt-2 flex gap-2 pl-7">
-                        {(['cash', 'card'] as const).map((k) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setKind(a.id, k)}
-                            className={
-                              kind === k ? COMPACT_PRIMARY_BUTTON : COMPACT_NEUTRAL_BUTTON
-                            }
-                            aria-pressed={kind === k}
-                          >
-                            {k === 'cash'
-                              ? SIMPLEFIN_CONFIRM_KIND_CASH
-                              : SIMPLEFIN_CONFIRM_KIND_CARD}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
+                    {/* Unchecked, the kind stays (disabled) so the next
+                        account never moves up under the finger. */}
+                    <div className="mt-2 flex gap-2 pl-7">
+                      {(['cash', 'card'] as const).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setKind(a.id, k)}
+                          disabled={!included}
+                          className={
+                            kind === k ? COMPACT_PRIMARY_BUTTON : COMPACT_NEUTRAL_BUTTON
+                          }
+                          aria-pressed={kind === k}
+                        >
+                          {k === 'cash'
+                            ? SIMPLEFIN_CONFIRM_KIND_CASH
+                            : SIMPLEFIN_CONFIRM_KIND_CARD}
+                        </button>
+                      ))}
+                    </div>
                   </li>
                 )
               })}

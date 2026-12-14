@@ -178,7 +178,8 @@ export function BucketRowContent({
   if (renaming) {
     return (
       <>
-        <div className="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 pl-1">
+        {/* As tall as a row (its tile plus padding), so renaming never moves the rows below. */}
+        <div className="relative flex min-h-[calc(clamp(28px,8.9vw,32px)_+_0.5rem)] min-w-0 flex-1 items-center gap-2 pl-1">
           <ClearableInput
             wrapperClassName="min-w-0 flex-1"
             autoFocus

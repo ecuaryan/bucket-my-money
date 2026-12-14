@@ -33,7 +33,7 @@ export function PinPickerPollIndicator({
     <svg
       viewBox="0 0 16 16"
       aria-hidden="true"
-      className={`h-5 w-5 shrink-0 -rotate-90 motion-reduce:hidden ${className}`.trim()}
+      className={`h-5 w-5 shrink-0 -rotate-90 motion-reduce:invisible ${className}`.trim()}
     >
       <circle
         cx={8}

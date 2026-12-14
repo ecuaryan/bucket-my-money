@@ -182,7 +182,7 @@ export default function FundKidSheet({
 
         <button
           type="submit"
-          disabled={submitting || overdraft}
+          disabled={submitting || overdraft || !amountValid}
           aria-describedby={amountLimitDescribedBy(
             'give-kid-amount-hint',
             availableHint,

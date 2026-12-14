@@ -188,7 +188,7 @@ export default function ReturnKidSheet({
 
         <button
           type="submit"
-          disabled={submitting || overdraft}
+          disabled={submitting || overdraft || !amountValid}
           aria-describedby={amountLimitDescribedBy(
             'take-kid-amount-hint',
             availableHint,

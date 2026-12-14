@@ -452,7 +452,7 @@ export default function GivePage() {
           )}
           <button
             type="submit"
-            disabled={submitting || overdraft}
+            disabled={submitting || overdraft || !amountValid}
             className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? KIDS_GIVE_SUBMITTING : KIDS_GIVE_SUBMIT}
