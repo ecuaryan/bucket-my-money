@@ -35,6 +35,7 @@ function BalanceTrail({
       formatMoney={formatMoney}
       align={align}
       tone={tone}
+      stackWhenNarrow
     />
   )
 }
@@ -57,7 +58,8 @@ function EntityColumn({
       <div className="min-w-0 overflow-hidden">
         <p className={`${entityLabelClass(tone)} ${textAlign}`}>{side.label}</p>
       </div>
-      <div className={`mt-0.5 leading-tight text-zinc-500 ${textAlign}`}>
+      {/* A container, so the trail stacks by column width, not by amount. */}
+      <div className={`@container mt-0.5 leading-tight text-zinc-500 ${textAlign}`}>
         <BalanceTrail side={side} formatMoney={formatMoney} align={align} tone={tone} />
       </div>
     </div>

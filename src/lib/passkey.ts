@@ -50,12 +50,24 @@ export async function isPlatformAuthenticatorAvailable(): Promise<boolean> {
       typeof window === 'undefined' ||
       typeof window.PublicKeyCredential === 'undefined'
     ) {
-      return false
+      return (lastPlatformAuthenticatorAnswer = false)
     }
-    return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+    return (lastPlatformAuthenticatorAnswer =
+      await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())
   } catch {
-    return false
+    return (lastPlatformAuthenticatorAnswer = false)
   }
+}
+
+let lastPlatformAuthenticatorAnswer: boolean | null = null
+
+/**
+ * The last answer from `isPlatformAuthenticatorAvailable` this page load, or
+ * null before the first. Lets a screen draw its first frame without waiting,
+ * so a card doesn't pop in and push the rest down on every visit.
+ */
+export function lastKnownPlatformAuthenticator(): boolean | null {
+  return lastPlatformAuthenticatorAnswer
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 import {
   isPasskeyCancellation,
   isPlatformAuthenticatorAvailable,
+  lastKnownPlatformAuthenticator,
   passkeySetupErrorMessage,
   registerPasskey,
 } from '@/lib/passkey'
@@ -31,7 +32,11 @@ export default function BiometricSettingsCard() {
   const auth = useAuth()
   const member = auth.status === 'signedIn' ? auth.member : null
 
-  const [available, setAvailable] = useState<boolean | null>(null)
+  // Starts from this page load's last answer (checked again below), so
+  // returning to Settings doesn't pop the card in under the PIN card.
+  const [available, setAvailable] = useState<boolean | null>(
+    lastKnownPlatformAuthenticator,
+  )
   const [enrolledCredentialId, setEnrolledCredentialId] = useState<string | null>(
     () => getBiometricBinding()?.credentialId ?? null,
   )
