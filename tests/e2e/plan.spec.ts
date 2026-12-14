@@ -331,8 +331,14 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   const bar = page.getByRole('group', { name: 'Plan editing' })
   const lockButton = bar.getByRole('button', { name: 'Lock editing' })
   await expect(lockButton).toHaveAttribute('aria-pressed', 'false')
+  // The name column is a fixed width, so a name that starts in the same place
+  // has the same room: the lock never rewraps names and jumps the page.
+  const salaryName = page.getByRole('rowheader').getByText('Salary', { exact: true }).first()
+  const unlockedX = (await salaryName.boundingBox())?.x
   await lockButton.click()
   await expect(lockButton).toHaveAttribute('aria-pressed', 'true')
+  expect(unlockedX).toBeDefined()
+  expect((await salaryName.boundingBox())?.x).toBe(unlockedX)
   // Locked, the pill is just the lock and Draft (no undo or redo).
   await expect(bar.getByRole('button')).toHaveCount(2)
   await expect(bar.getByRole('button', { name: 'Start a draft' })).toBeVisible()
@@ -341,7 +347,7 @@ test('an admin can lock editing on this device, and unlock it', async ({ page })
   await expect(page.getByRole('button', { name: 'Salary, Monthly, $10,000.00' })).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await expect(page.getByRole('row').filter({ hasText: 'Salary' })).toContainText('$10,000.00')
-  await expect(page.getByRole('table').locator('[data-reorder-grip]')).toHaveCount(0)
+  await expect(page.getByRole('table').locator('[data-reorder-grip] svg')).toHaveCount(0)
   // The household notes under the plan stay editable.
   const notes = page.getByRole('region', { name: 'Notes' })
   await notes.getByRole('button', { name: 'Add notes' }).click()
