@@ -178,7 +178,7 @@ or bucket → bucket, any adult role. Recording a spend bigger than the bucket p
 overspend on the bucket that paid (red row; a collapsed group holding it shows a pulsing
 red dot) instead of leaving it as red Unbucketed; the next Auto-bucket top-up
 (or a move) refills it. The Move sheet doesn't block or confirm — the line under Amount
-shows the bucket's resulting balance in red ("Groceries will be -$20."); tapping an
+shows the bucket's resulting balance in red ("Groceries will be −$20."); tapping an
 overspent bucket opens the sheet as a refill (like an empty one) with From blank — the
 money often comes from another bucket, so the move waits until From is picked — and the
 same line shows where the refill lands ("Fun will be $10.", red while still below $0). **Kids' buckets

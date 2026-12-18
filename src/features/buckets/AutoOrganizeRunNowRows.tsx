@@ -1,4 +1,5 @@
 import { AUTO_ORGANIZE_RUN_NOW_AFTER_LABEL, AUTO_ORGANIZE_RUN_NOW_CURRENT_LABEL, AUTO_ORGANIZE_RUN_NOW_MOVE_LABEL } from '@/lib/brand'
+import { MINUS_SIGN } from '@/lib/formatMoney'
 
 const runNowAmountGridClassName =
   'grid grid-cols-[minmax(0,1fr)_minmax(4rem,1fr)_minmax(4rem,1fr)_minmax(4rem,1fr)] items-baseline gap-x-2 px-2.5'
@@ -44,7 +45,7 @@ export function RunNowAmountRow({
   as?: 'li' | 'div'
 }) {
   const moveClassName = moveOut ? 'text-rose-400' : 'text-emerald-400'
-  const movePrefix = moveOut ? '−' : '+'
+  const movePrefix = moveOut ? MINUS_SIGN : '+'
 
   return (
     <Tag

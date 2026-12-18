@@ -1,4 +1,4 @@
-import { HIDDEN_MONEY_LABEL } from '@/lib/formatMoney'
+import { HIDDEN_MONEY_LABEL, MINUS_SIGN, withMinusSign } from '@/lib/formatMoney'
 import { PLAN_EMPTY_VALUE, PLAN_MASKED_PERCENT } from '@/lib/brand'
 import {
   cellCents,
@@ -26,19 +26,19 @@ const withCents = new Intl.NumberFormat('en-US', {
 export function formatCellCents(cents: bigint, masked: boolean): string {
   if (masked) return HIDDEN_MONEY_LABEL
   // Exact: cents fits a double well within 2^53, and /100 is display only.
-  return withCents.format(Number(cents) / 100)
+  return withMinusSign(withCents.format(Number(cents) / 100))
 }
 
 /** A change in cents with its sign: +$100.00, −$50.00, $0.00. Masked like every amount. */
 export function formatSignedCellCents(cents: bigint, masked: boolean): string {
   if (masked || cents === 0n) return formatCellCents(cents, masked)
-  return `${cents > 0n ? '+' : '−'}${formatCellCents(cents > 0n ? cents : -cents, false)}`
+  return `${cents > 0n ? '+' : MINUS_SIGN}${formatCellCents(cents > 0n ? cents : -cents, false)}`
 }
 
 export function formatPercentBp(bp: bigint | null, masked: boolean): string {
   if (bp === null) return PLAN_EMPTY_VALUE
   if (masked) return PLAN_MASKED_PERCENT
-  const sign = bp < 0n ? '-' : ''
+  const sign = bp < 0n ? MINUS_SIGN : ''
   const abs = bp < 0n ? -bp : bp
   return `${sign}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}%`
 }

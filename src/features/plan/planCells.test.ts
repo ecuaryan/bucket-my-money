@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIDDEN_MONEY_LABEL } from '@/lib/formatMoney'
+import { HIDDEN_MONEY_LABEL, MINUS_SIGN } from '@/lib/formatMoney'
 import type { PlanLine } from '@/lib/plan'
 import {
   canEditColumn,
@@ -35,7 +35,7 @@ describe('formatCellCents', () => {
     expect(formatCellCents(0n, false)).toBe('$0.00')
     expect(formatCellCents(9192n, false)).toBe('$91.92')
     expect(formatCellCents(1_520_001n, false)).toBe('$15,200.01')
-    expect(formatCellCents(-1n, false)).toBe('-$0.01')
+    expect(formatCellCents(-1n, false)).toBe(`${MINUS_SIGN}$0.01`)
   })
 
   it('masks while Hide amounts is on', () => {
@@ -47,7 +47,7 @@ describe('formatPercentBp', () => {
   it('formats basis points exactly, negatives included', () => {
     expect(formatPercentBp(1000n, false)).toBe('10.00%')
     expect(formatPercentBp(1217n, false)).toBe('12.17%')
-    expect(formatPercentBp(-20n, false)).toBe('-0.20%')
+    expect(formatPercentBp(-20n, false)).toBe(`${MINUS_SIGN}0.20%`)
   })
 
   it('shows a dash with no income, and masks while Hide amounts is on', () => {

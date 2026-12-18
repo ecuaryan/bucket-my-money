@@ -954,7 +954,7 @@ test('a draft holds changes until applied: both numbers in each cell, a count, a
   await expect(unplannedRow).toContainText('$7,200.00')
   await expect(unplannedRow).toContainText('$0.00')
   await expect(review.getByRole('row', { name: /^Rent / })).toContainText('+$100.00')
-  await expect(review.getByRole('row', { name: /^Groceries / })).toContainText('−$100.00')
+  await expect(review.getByRole('row', { name: /^Groceries / })).toContainText('\u2212\u2060$100.00')
   await review.getByRole('button', { name: 'Yearly' }).click()
   await expect(review.getByRole('row', { name: /^Rent / })).toContainText('$25,200.00')
 

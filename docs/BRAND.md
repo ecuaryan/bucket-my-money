@@ -148,7 +148,7 @@ If you're the kind of person who has ever looked at their bank account two days 
   imply the app moves money at the bank.
 - **Set aside:** Unbucketed → bucket may make Unbucketed negative; a household
   bucket may go below $0 (overspent — its amount reads red, no confirm; the Move
-  sheet says “Groceries will be -$20.”); a kid's bucket cannot exceed its
+  sheet says “Groceries will be −$20.”); a kid's bucket cannot exceed its
   balance; `give_money` allows Unbucketed minus the giver's overspent buckets. Confirm (consequential sheet) when a manual Set aside
   or Run now would take Unbucketed from ≥ 0 to negative; skip when already red;
   automatic runs never confirm.

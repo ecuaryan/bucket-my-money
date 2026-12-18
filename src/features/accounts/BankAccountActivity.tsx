@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/lib/auth'
 import { formatErrorMessage } from '@/lib/errorMessage'
 import { useHideAmounts } from '@/lib/HideAmountsProvider'
+import { MINUS_SIGN } from '@/lib/formatMoney'
 import {
   BankLinkReconnectError,
   type BankTransactionRow,
@@ -270,6 +271,6 @@ function formatSignedMoney(
 ): string {
   const abs = formatMoney(Math.abs(amount))
   if (amount > 0) return `+${abs}`
-  if (amount < 0) return `-${abs}`
+  if (amount < 0) return `${MINUS_SIGN}${abs}`
   return abs
 }
