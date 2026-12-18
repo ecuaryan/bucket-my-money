@@ -1,6 +1,7 @@
 import { type HistoryBalanceSide } from '@/lib/historyBalanceSides'
 import { BalanceBeforeAfter } from '@/components/ui/BalanceBeforeAfter'
 import { HistoryTransferAmountArrow } from '@/features/history/HistoryTransferAmountArrow'
+import { historyTrailFitWidth } from '@/features/history/historyTrailFit'
 import {
   entityLabelClass,
   ENTITY_TRANSFER_GRID,
@@ -20,11 +21,13 @@ function BalanceTrail({
   formatMoney,
   align,
   tone,
+  stackBelow,
 }: {
   side: HistoryBalanceSide
   formatMoney: (amount: number) => string
   align: 'left' | 'right'
   tone: TransferTone
+  stackBelow: string
 }) {
   if (side.before === null || side.after === null) return null
 
@@ -35,7 +38,7 @@ function BalanceTrail({
       formatMoney={formatMoney}
       align={align}
       tone={tone}
-      stackWhenNarrow
+      stackBelow={stackBelow}
     />
   )
 }
@@ -45,11 +48,13 @@ function EntityColumn({
   formatMoney,
   align,
   tone,
+  stackBelow,
 }: {
   side: HistoryBalanceSide
   formatMoney: (amount: number) => string
   align: 'left' | 'right'
   tone: TransferTone
+  stackBelow: string
 }) {
   const textAlign = align === 'right' ? 'text-right' : 'text-left'
 
@@ -58,9 +63,14 @@ function EntityColumn({
       <div className="min-w-0 overflow-hidden">
         <p className={`${entityLabelClass(tone)} ${textAlign}`}>{side.label}</p>
       </div>
-      {/* A container, so the trail stacks by column width, not by amount. */}
-      <div className={`@container mt-0.5 leading-tight text-zinc-500 ${textAlign}`}>
-        <BalanceTrail side={side} formatMoney={formatMoney} align={align} tone={tone} />
+      <div className={`mt-0.5 leading-tight text-zinc-500 ${textAlign}`}>
+        <BalanceTrail
+          side={side}
+          formatMoney={formatMoney}
+          align={align}
+          tone={tone}
+          stackBelow={stackBelow}
+        />
       </div>
     </div>
   )
@@ -78,10 +88,22 @@ function TwoSidedTransfer({
   tone: TransferTone
 }) {
   const [left, right] = sides
+  const stackBelow = historyTrailFitWidth(
+    sides,
+    amount,
+    tone === 'success' ? formatMoney : undefined,
+  )
 
   return (
-    <div className={ENTITY_TRANSFER_GRID}>
-      <EntityColumn side={left} formatMoney={formatMoney} align="left" tone={tone} />
+    // A container, so both trails stack by the row's width.
+    <div className={`@container ${ENTITY_TRANSFER_GRID}`}>
+      <EntityColumn
+        side={left}
+        formatMoney={formatMoney}
+        align="left"
+        tone={tone}
+        stackBelow={stackBelow}
+      />
       <div className="flex shrink-0 justify-center px-0.5">
         <HistoryTransferAmountArrow
           amount={amount}
@@ -89,7 +111,13 @@ function TwoSidedTransfer({
           tone={tone}
         />
       </div>
-      <EntityColumn side={right} formatMoney={formatMoney} align="right" tone={tone} />
+      <EntityColumn
+        side={right}
+        formatMoney={formatMoney}
+        align="right"
+        tone={tone}
+        stackBelow={stackBelow}
+      />
     </div>
   )
 }
@@ -115,7 +143,15 @@ export function HistoryEntityTransfer({
   if (sides.length === 1) {
     const side = sides[0]!
     return (
-      <EntityColumn side={side} formatMoney={formatMoney} align="left" tone={tone} />
+      <div className="@container">
+        <EntityColumn
+          side={side}
+          formatMoney={formatMoney}
+          align="left"
+          tone={tone}
+          stackBelow={historyTrailFitWidth([side], amount)}
+        />
+      </div>
     )
   }
 

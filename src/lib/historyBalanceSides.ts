@@ -1,4 +1,5 @@
 import { FLOAT_LABEL } from '@/lib/brand'
+import { MINUS_SIGN } from '@/lib/formatMoney'
 import {
   HISTORY_FLOAT_LABEL,
   type HistoryBalanceTxRow,
@@ -245,7 +246,7 @@ export function formatSignedDelta(
   formatMoney: (amount: number) => string,
 ): string {
   if (delta > 0) return `+${formatMoney(delta)}`
-  if (delta < 0) return `−${formatMoney(Math.abs(delta))}`
+  if (delta < 0) return `${MINUS_SIGN}${formatMoney(Math.abs(delta))}`
   return formatMoney(0)
 }
 

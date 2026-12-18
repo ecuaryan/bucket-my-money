@@ -3,9 +3,10 @@ export const HIDDEN_MONEY_LABEL = '$•••.••'
 
 /**
  * The sign for every amount below zero. A real minus is as wide as a digit and
- * sits at its mid-height; the hyphen Intl prints is short and easy to miss.
+ * sits at its mid-height; the hyphen Intl prints is short and easy to miss. The
+ * word joiner after it keeps a narrow cell from breaking between it and the "$".
  */
-export const MINUS_SIGN = '−'
+export const MINUS_SIGN = '\u2212\u2060'
 
 /** Swap the hyphen Intl prints for `MINUS_SIGN`. */
 export function withMinusSign(formatted: string): string {

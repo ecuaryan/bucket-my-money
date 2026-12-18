@@ -12,11 +12,10 @@ type BalanceBeforeAfterProps = {
   /** Neutral zinc on the History surface, or retoned for the emerald success toast. */
   tone?: TransferTone
   /**
-   * Inside an `@container` narrower than 12rem, put the after balance on its
-   * own line every time, so the row is the same height whatever the amounts
-   * (and when Hide amounts or Peek swaps them for dots).
+   * Inside an `@container` narrower than this CSS width, put the after balance
+   * on its own line, whatever is showing (real amounts or hidden ones).
    */
-  stackWhenNarrow?: boolean
+  stackBelow?: string
 }
 
 function BalanceTrailArrow({
@@ -56,7 +55,7 @@ export function BalanceBeforeAfter({
   className = '',
   variant = 'trail',
   tone = 'surface',
-  stackWhenNarrow = false,
+  stackBelow,
 }: BalanceBeforeAfterProps) {
   const delta = after - before
   const changeLabel =
@@ -67,11 +66,12 @@ export function BalanceBeforeAfter({
   // On the success toast, the destination (right) balance pulses as the amount
   // lands. The right column is the move target; History (surface) never pulses.
   const landClass = tone === 'success' && align === 'right' ? 'move-transfer-land' : ''
-  const stackClass = stackWhenNarrow
-    ? align === 'right'
-      ? '@max-[12rem]:basis-full @max-[12rem]:text-right'
-      : '@max-[12rem]:basis-full @max-[12rem]:text-left'
-    : ''
+  const stackClass = `whitespace-nowrap ${align === 'right' ? 'text-right' : 'text-left'}`
+  // Container queries can't take a per-row width, so: a basis far past the
+  // line when the container is narrower (wraps), below zero when it is not.
+  const stackStyle = stackBelow
+    ? { flexBasis: `calc((${stackBelow} - 100cqi) * 999)` }
+    : undefined
   const afterClass = `${tone === 'success' ? 'text-emerald-50' : 'text-zinc-400'} ${landClass} ${stackClass}`.trim()
 
   return (
@@ -85,13 +85,13 @@ export function BalanceBeforeAfter({
           <span className={beforeClass}>{formatMoney(before)}</span>
           <span className={balanceTrailArrowClass(delta, tone)}>{changeLabel}</span>
           <BalanceTrailArrow delta={delta} tone={tone} />
-          <span className={afterClass}>{formatMoney(after)}</span>
+          <span className={afterClass} style={stackStyle}>{formatMoney(after)}</span>
         </>
       ) : (
         <>
           <span className={beforeClass}>{formatMoney(before)}</span>
           <BalanceTrailArrow delta={delta} tone={tone} />
-          <span className={afterClass}>{formatMoney(after)}</span>
+          <span className={afterClass} style={stackStyle}>{formatMoney(after)}</span>
         </>
       )}
     </p>
