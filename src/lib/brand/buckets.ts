@@ -291,3 +291,6 @@ export function bucketGroupSummary(
 export const BUCKET_GROUPS_COLLAPSE_ALL = 'Collapse all'
 
 export const BUCKET_GROUPS_EXPAND_ALL = 'Expand all'
+
+/** Move sheet: a From or To picker left blank until the user chooses. */
+export const MOVE_MONEY_PICK_ENDPOINT_OPTION = 'Choose…'

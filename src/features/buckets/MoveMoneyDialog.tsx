@@ -7,6 +7,7 @@ import { AmountLimitHint } from '@/components/AmountLimitHint'
 import { amountLimitDescribedBy } from '@/lib/amountLimitHint'
 import {
   FLOAT_ENDPOINT_KEY,
+  UNPICKED_ENDPOINT_KEY,
   defaultMoveMoneyEndpoints,
   endpointKey,
 } from '@/features/buckets/moveMoneyDefaults'
@@ -21,6 +22,7 @@ import {
   TRANSACTION_NOTE_FIELD_LABEL,
   TRANSACTION_NOTE_PLACEHOLDER,
   MOVE_MONEY_SWAP_LABEL,
+  MOVE_MONEY_PICK_ENDPOINT_OPTION,
 } from '@/lib/brand'
 import {
   detectMoveMoneyIntent,
@@ -54,9 +56,9 @@ type Props = {
   /** Household buckets may go below $0 (an overspend until refilled); a
    *  kid's may not — the server enforces the same floor. */
   bucketsCanGoNegative: boolean
-  /** Bucket the user tapped to open the dialog. Usually pre-fills as
-   *  From; if that bucket or Unbucketed is $0, the empty side defaults
-   *  to To so funding an empty bucket is one less swap. */
+  /** Bucket the user tapped to open the dialog. With money in it, it opens
+   *  as From (to Unbucketed); at $0 or below it opens as To with From left
+   *  blank, so a refill waits for the user to pick its source. */
   initialBucketId: string
   /** Override intent for coach flows (e.g. force set-aside). */
   preferredIntent?: MoveMoneyIntent
@@ -137,7 +139,9 @@ export default function MoveMoneyDialog({
 
   const amount = parseFloat(amountStr)
   const amountValid = Number.isFinite(amount) && amount > 0
-  const sameEndpoint = fromKey === toKey
+  const unpicked =
+    fromKey === UNPICKED_ENDPOINT_KEY || toKey === UNPICKED_ENDPOINT_KEY
+  const sameEndpoint = !unpicked && fromKey === toKey
   const fromBalance = fromEndpoint?.balance
   const fromIsFloat = fromKey === FLOAT_ENDPOINT_KEY
   const fromBucketBalance =
@@ -202,7 +206,8 @@ export default function MoveMoneyDialog({
     float >= 0 &&
     amount > float
 
-  const canSubmit = amountValid && !sameEndpoint && !overdraft && !submitting
+  const canSubmit =
+    amountValid && !unpicked && !sameEndpoint && !overdraft && !submitting
 
   async function performMove() {
     setSubmitting(true)
@@ -441,6 +446,7 @@ function Picker({
   hideLabel?: boolean
 }) {
   const { formatMoney } = useHideAmounts()
+  const unpicked = value === UNPICKED_ENDPOINT_KEY
   return (
     <label className="block min-w-0">
       {!hideLabel && (
@@ -452,10 +458,17 @@ function Picker({
         aria-label={hideLabel ? label : undefined}
         className={
           embedded
-            ? 'w-full rounded-lg border-0 bg-zinc-900 px-2 py-2 text-sm text-zinc-300 focus:outline focus:outline-2 focus:outline-emerald-400'
+            ? `w-full rounded-lg border-0 bg-zinc-900 px-2 py-2 text-sm focus:outline focus:outline-2 focus:outline-emerald-400 ${
+                unpicked ? 'text-zinc-500 ring-1 ring-inset ring-amber-500/60' : 'text-zinc-300'
+              }`
             : FIELD
         }
       >
+        {unpicked && (
+          <option value={UNPICKED_ENDPOINT_KEY} disabled>
+            {MOVE_MONEY_PICK_ENDPOINT_OPTION}
+          </option>
+        )}
         {endpoints.map((e) => {
           const key = endpointKey(e.id)
           const balance =
@@ -463,7 +476,7 @@ function Picker({
               ? ` · ${formatMoney(e.balance)}`
               : ''
           return (
-            <option key={key} value={key}>
+            <option key={key} value={key} className="text-zinc-300">
               {e.label}
               {balance}
             </option>
