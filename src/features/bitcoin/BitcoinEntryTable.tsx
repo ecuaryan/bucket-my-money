@@ -1,4 +1,5 @@
 import type { BitcoinEntryRow } from '@/lib/bitcoinData'
+import { MINUS_SIGN } from '@/lib/formatMoney'
 import {
   entryCurrentValue,
   entryGainLoss,
@@ -72,7 +73,7 @@ function signedMoney(
 ): string {
   const label = formatMoney(Math.abs(value))
   if (value > 0) return `+${label}`
-  if (value < 0) return `-${label}`
+  if (value < 0) return `${MINUS_SIGN}${label}`
   return label
 }
 

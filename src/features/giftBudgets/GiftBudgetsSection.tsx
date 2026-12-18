@@ -700,7 +700,7 @@ function wrapAtSlashes(name: string): string {
   return name.replace(/\//g, '/\u200B')
 }
 
-/** "-$5" in red when below zero; the sign is always in the text too. */
+/** "−$5" in red when below zero; the sign is always in the text too. */
 function leftClass(cents: bigint): string {
   return cents < 0n ? 'text-red-300' : 'text-zinc-100'
 }

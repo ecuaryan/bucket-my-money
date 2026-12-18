@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { formatLoadErrorMessage } from '@/lib/authLockError'
 import { useAuth } from '@/lib/auth'
 import { useHideAmounts } from '@/lib/HideAmountsProvider'
+import { MINUS_SIGN } from '@/lib/formatMoney'
 import {
   fetchBitcoinEntries,
   type BitcoinEntryRow,
@@ -91,7 +92,7 @@ export default function BitcoinTab() {
                         : 'text-zinc-400'
                   }`}
                 >
-                  {totals.gainLoss > 0 ? '+' : totals.gainLoss < 0 ? '-' : ''}
+                  {totals.gainLoss > 0 ? '+' : totals.gainLoss < 0 ? MINUS_SIGN : ''}
                   {formatMoney(Math.abs(totals.gainLoss))}
                 </span>
               ) : null}

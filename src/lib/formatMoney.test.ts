@@ -19,7 +19,12 @@ describe('formatMoney', () => {
     expect(formatMoney(0.6 - (0.1 + 0.2 + 0.3), false)).toBe('$0')
     expect(formatMoney(-0, false)).toBe('$0')
     expect(formatMoney(-0.001, false)).toBe('$0')
-    expect(formatMoney(-0.01, false)).toBe('-$0.01')
+    expect(formatMoney(-0.01, false)).toBe('−$0.01')
+  })
+
+  it('marks amounts below zero with a real minus, not a hyphen', () => {
+    expect(formatMoney(-50, false)).toBe('−$50')
+    expect(formatMoney(-1234.5, false)).toBe('−$1,234.50')
   })
 
   it('masks when hidden', () => {

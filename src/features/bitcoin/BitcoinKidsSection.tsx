@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/auth'
 import { toast } from '@/lib/toast'
 import { formatLoadErrorMessage } from '@/lib/authLockError'
 import { useHideAmounts } from '@/lib/HideAmountsProvider'
+import { MINUS_SIGN } from '@/lib/formatMoney'
 import {
   deleteBitcoinEntry,
   fetchBitcoinEntries,
@@ -209,7 +210,7 @@ export default function BitcoinKidsSection({
                                   : 'text-zinc-400'
                             }`}
                           >
-                            {kidTotals.gainLoss > 0 ? '+' : kidTotals.gainLoss < 0 ? '-' : ''}
+                            {kidTotals.gainLoss > 0 ? '+' : kidTotals.gainLoss < 0 ? MINUS_SIGN : ''}
                             {formatMoney(Math.abs(kidTotals.gainLoss))}
                           </span>
                         ) : null}

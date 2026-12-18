@@ -471,9 +471,10 @@ function Picker({
         )}
         {endpoints.map((e) => {
           const key = endpointKey(e.id)
+          // An em space, not a dot: a dot beside the minus hides it.
           const balance =
             e.balance !== null && e.balance !== undefined
-              ? ` · ${formatMoney(e.balance)}`
+              ? `\u2003${formatMoney(e.balance)}`
               : ''
           return (
             <option key={key} value={key} className="text-zinc-300">
