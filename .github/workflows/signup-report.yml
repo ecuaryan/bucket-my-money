@@ -1,0 +1,79 @@
+name: Sign-up summary
+
+# Daily nudge about new sign-ups, so a wave of bots shows up the next morning.
+# Posts yesterday's (UTC) counts as a comment on the open "Sign-ups" issue this
+# workflow opened, or opens one; GitHub emails the owner. Numbers only: the repo
+# is public, so who signed up stays private, in the Supabase dashboard. Quiet
+# days post nothing. Details: docs/MAINTENANCE.md § Sign-up summary.
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: signup-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # The backup's connection secret, passed through the environment (never
+      # the command line); query.sql runs in a read-only transaction.
+      - name: Count yesterday's sign-ups
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          counts=$(docker run --rm -i -e BACKUP_DATABASE_URL postgres:17 \
+            sh -c 'psql "$BACKUP_DATABASE_URL" -X -q -At -v ON_ERROR_STOP=1 -f -' \
+            < scripts/signup-report/query.sql)
+          if ! [[ "$counts" =~ ^[0-9]+(\|[0-9]+){6}$ ]]; then
+            echo "::error::Unexpected query output."
+            exit 1
+          fi
+          echo "COUNTS=$counts" >> "$GITHUB_ENV"
+
+      - name: Post to the Sign-ups issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IFS='|' read -r households email google apple unconfirmed members demos <<< "$COUNTS"
+          day=$(date -u -d yesterday +%F)
+          # Demos are capped at 100 live; half of that is worth a look on its own.
+          if [ "$households" -eq 0 ] && [ "$members" -eq 0 ] && [ "$demos" -lt 50 ]; then
+            echo "No sign-ups on $day."
+            exit 0
+          fi
+          plural() { [ "$1" -eq 1 ] && echo "$2" || echo "$2s"; }
+          how=""
+          for pair in "$email:email" "$google:Google" "$apple:Apple"; do
+            n=${pair%%:*}
+            [ "$n" -gt 0 ] && how="${how:+$how, }$n ${pair#*:}"
+          done
+          line="**$day:** $households new $(plural "$households" household)"
+          [ -n "$how" ] && line="$line ($how)"
+          [ "$unconfirmed" -gt 0 ] && line="$line, $unconfirmed with the email not confirmed yet"
+          line="$line. $members $(plural "$members" member) added. $demos $(plural "$demos" demo) open now."
+          printf '%s\n' \
+            "$line" \
+            "" \
+            "See who in the Supabase dashboard: Authentication → Users (sort by Created)." \
+            > "$RUNNER_TEMP/report.md"
+          title="Sign-ups"
+          # Only an issue this workflow opened: anyone can open one with this title.
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author app/github-actions \
+            --search "in:title \"$title\"" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          fi
