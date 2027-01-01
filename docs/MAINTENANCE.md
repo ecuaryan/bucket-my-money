@@ -431,6 +431,28 @@ Stacks are minified. To read one, check out that version's merge commit
 (`git log --oneline --grep '^v<version>:'`), run `npx vite build --sourcemap`,
 and look up the line and column in the matching chunk's map.
 
+### Sign-up summary
+
+A daily heads-up about new sign-ups, so a wave of bot accounts shows up the
+next morning instead of at the end of the month. `signup-report.yml` (14:23 UTC,
+or **Actions → Sign-up summary → Run workflow**) counts yesterday's (UTC)
+sign-ups with `BACKUP_DATABASE_URL` in a read-only transaction
+(`scripts/signup-report/query.sql`) and comments one line on the open
+`Sign-ups` issue it opened, or opens one; GitHub emails the owner:
+
+- **New households:** real (non-demo) households created that day, split by how
+  the account owner signed up (email, Google, Apple), and how many email ones
+  haven't confirmed the address yet.
+- **Members added:** logins added to real households that day (PIN kids, other
+  adults), account owners left out.
+- **Demos open now:** a live count, not a daily one, because ending a demo
+  deletes it. `start_demo()` caps it at 100.
+
+Numbers only, because the repo is public: who signed up stays in the Supabase
+dashboard (Authentication → Users, sort by Created). Quiet days post nothing,
+unless 50 or more demos are open. Close the issue whenever; the next sign-up
+opens a fresh one.
+
 ## Security and production checklist
 
 ### Production deploy automation
